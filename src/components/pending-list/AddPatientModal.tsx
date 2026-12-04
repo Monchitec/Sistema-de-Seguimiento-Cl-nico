@@ -1,0 +1,243 @@
+"use client";
+
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { Check } from "lucide-react";
+import type { NewPatientPayload } from "@/components/shared/providers/PendingStoreProvider";
+import { Button } from "@/components/shared/ui/Button";
+import { Input } from "@/components/shared/ui/Input";
+import { Modal } from "@/components/shared/ui/Modal";
+import { cn } from "@/lib/cn";
+import { getTodayIsoDate } from "@/lib/dates";
+
+export interface AddPatientModalProps {
+  open: boolean;
+  defaultDate: string;
+  onClose: () => void;
+  onAddPatient: (patient: NewPatientPayload) => void;
+  onAddPatientAndPending: (
+    patient: NewPatientPayload,
+    title: string,
+    scheduledDate: string,
+  ) => void;
+}
+
+export function AddPatientModal({
+  open,
+  defaultDate,
+  onClose,
+  onAddPatient,
+  onAddPatientAndPending,
+}: AddPatientModalProps) {
+  const [dni, setDni] = useState("");
+  const [bedNumber, setBedNumber] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [includeFirstPending, setIncludeFirstPending] = useState(false);
+  const [pendingTitle, setPendingTitle] = useState("");
+  const [pendingDate, setPendingDate] = useState(defaultDate);
+
+  const effectiveDate = pendingDate || defaultDate;
+
+  function resetForm() {
+    setDni("");
+    setBedNumber("");
+    setFirstName("");
+    setLastName("");
+    setIncludeFirstPending(false);
+    setPendingTitle("");
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (
+      !dni.trim() ||
+      !bedNumber.trim() ||
+      !firstName.trim() ||
+      !lastName.trim()
+    ) {
+      return;
+    }
+
+    const cleanBed = bedNumber.trim();
+    const payload: NewPatientPayload = {
+      dni: dni.trim(),
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      bedNumber: cleanBed.toLowerCase().startsWith("cama")
+        ? cleanBed
+        : `Cama ${cleanBed}`,
+    };
+
+    if (includeFirstPending && pendingTitle.trim()) {
+      onAddPatientAndPending(
+        payload,
+        pendingTitle.trim(),
+        effectiveDate || getTodayIsoDate(),
+      );
+    } else {
+      onAddPatient(payload);
+    }
+
+    resetForm();
+    onClose();
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="md"
+      title="Registrar Nuevo Paciente"
+      subtitle="Ingresa los datos del paciente y opcionalmente registra su primer pendiente."
+    >
+      <form onSubmit={handleSubmit} className="space-y-3.5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="patient-dni"
+              className="text-muted-foreground mb-1.5 block text-xs font-semibold tracking-wide uppercase"
+            >
+              DNI
+            </label>
+            <Input
+              id="patient-dni"
+              type="text"
+              inputMode="numeric"
+              value={dni}
+              onChange={(event) => setDni(event.target.value)}
+              placeholder="Ej. 45819203"
+              required
+              className="font-mono tabular-nums"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="patient-bed"
+              className="text-muted-foreground mb-1.5 block text-xs font-semibold tracking-wide uppercase"
+            >
+              Nro. de Cama
+            </label>
+            <Input
+              id="patient-bed"
+              type="text"
+              value={bedNumber}
+              onChange={(event) => setBedNumber(event.target.value)}
+              placeholder="Ej. 304-A"
+              required
+              className="tabular-nums"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label
+            htmlFor="patient-first-name"
+            className="text-muted-foreground mb-1.5 block text-xs font-semibold tracking-wide uppercase"
+          >
+            Nombres
+          </label>
+          <Input
+            id="patient-first-name"
+            type="text"
+            value={firstName}
+            onChange={(event) => setFirstName(event.target.value)}
+            placeholder="Ej. Luis Alberto"
+            required
+          />
+        </div>
+
+        <div>
+          <label
+            htmlFor="patient-last-name"
+            className="text-muted-foreground mb-1.5 block text-xs font-semibold tracking-wide uppercase"
+          >
+            Apellidos
+          </label>
+          <Input
+            id="patient-last-name"
+            type="text"
+            value={lastName}
+            onChange={(event) => setLastName(event.target.value)}
+            placeholder="Ej. Morales Campos"
+            required
+          />
+        </div>
+
+        {/* Opción para registrar un primer pendiente en el mismo paso */}
+        <div className="border-border bg-muted space-y-3 rounded-xl border p-3">
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={includeFirstPending}
+            onClick={() => setIncludeFirstPending((prev) => !prev)}
+            className="text-foreground focus-visible:ring-primary flex w-full cursor-pointer items-center gap-2.5 rounded-lg text-left text-xs font-semibold focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <span
+              className={cn(
+                "flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
+                includeFirstPending
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card",
+              )}
+            >
+              {includeFirstPending ? (
+                <Check className="h-3 w-3" strokeWidth={2.5} />
+              ) : null}
+            </span>
+            <span>¿Agregar un primer pendiente ahora?</span>
+          </button>
+
+          {includeFirstPending ? (
+            <div className="grid grid-cols-1 gap-2.5 pt-0.5 sm:grid-cols-5">
+              <div className="sm:col-span-3">
+                <label
+                  htmlFor="first-pending-title"
+                  className="text-muted-foreground mb-1 block text-xs font-semibold tracking-wide uppercase"
+                >
+                  Pendiente / Estudio
+                </label>
+                <Input
+                  id="first-pending-title"
+                  type="text"
+                  value={pendingTitle}
+                  onChange={(event) => setPendingTitle(event.target.value)}
+                  placeholder="Ej. Tomografía s/c"
+                  required
+                  className="bg-card"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="first-pending-date"
+                  className="text-muted-foreground mb-1 block text-xs font-semibold tracking-wide uppercase"
+                >
+                  Fecha
+                </label>
+                <Input
+                  id="first-pending-date"
+                  type="date"
+                  value={effectiveDate}
+                  onChange={(event) => setPendingDate(event.target.value)}
+                  required
+                  className="bg-card tabular-nums"
+                />
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="flex justify-end gap-2 pt-1">
+          <Button variant="outline" size="sm" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" size="sm">
+            {includeFirstPending
+              ? "Registrar paciente y pendiente"
+              : "Registrar paciente"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

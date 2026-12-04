@@ -1,0 +1,520 @@
+@import "tailwindcss";
+
+:root,
+html[data-mode="light"] {
+  --background: #f4f5f7;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --card-hover: #f8fafc;
+  --foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --border: #e2e8f0;
+  --overlay: rgba(15, 23, 42, 0.55);
+
+  /* Tema por defecto: Azul Clínico (Royal Blue) */
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-foreground: #ffffff;
+  --primary-soft: #eff6ff;
+  --primary-border: #bfdbfe;
+  --secondary: #eff6ff;
+  --secondary-foreground: #1e3a8a;
+  --accent: #0284c7;
+  --ring: #2563eb;
+
+  /* Estados semánticos del flujo clínico */
+  --status-pending: #b45309;
+  --status-pending-soft: #fef3c7;
+  --status-pending-border: #fcd34d;
+  --status-pending-foreground: #ffffff;
+
+  --status-progress: #7c3aed;
+  --status-progress-soft: #f3e8ff;
+  --status-progress-border: #d8b4fe;
+  --status-progress-foreground: #ffffff;
+
+  --status-done: #15803d;
+  --status-done-soft: #dcfce7;
+  --status-done-border: #86efac;
+  --status-done-foreground: #ffffff;
+
+  --status-alert: #b91c1c;
+  --status-alert-soft: #fee2e2;
+  --status-alert-border: #fca5a5;
+  --status-alert-foreground: #ffffff;
+}
+
+html[data-mode="dark"] {
+  --background: #0a0d14;
+  --surface: #0e131f;
+  --card: #111622;
+  --card-hover: #182032;
+  --foreground: #f8fafc;
+  --muted: #161b26;
+  --muted-foreground: #94a3b8;
+  --border: #1e293b;
+  --overlay: rgba(2, 6, 23, 0.72);
+
+  /* Tema por defecto en Modo Guardia */
+  --primary: #2563eb;
+  --primary-hover: #3b82f6;
+  --primary-foreground: #ffffff;
+  --primary-soft: #172554;
+  --primary-border: #1d4ed8;
+  --secondary: #161b26;
+  --secondary-foreground: #f8fafc;
+  --accent: #38bdf8;
+  --ring: #38bdf8;
+
+  /* Estados semánticos en Modo Guardia */
+  --status-pending: #fbbf24;
+  --status-pending-soft: #451a03;
+  --status-pending-border: #92400e;
+  --status-pending-foreground: #0f172a;
+
+  --status-progress: #a78bfa;
+  --status-progress-soft: #2e1065;
+  --status-progress-border: #6d28d9;
+  --status-progress-foreground: #0f172a;
+
+  --status-done: #4ade80;
+  --status-done-soft: #052e16;
+  --status-done-border: #166534;
+  --status-done-foreground: #052e16;
+
+  --status-alert: #f87171;
+  --status-alert-soft: #450a0a;
+  --status-alert-border: #991b1b;
+  --status-alert-foreground: #ffffff;
+}
+
+/* 2. Verde Agua Clínico */
+html[data-theme="teal-care"][data-mode="light"] {
+  --primary: #0d9488;
+  --primary-hover: #0f766e;
+  --primary-foreground: #ffffff;
+  --primary-soft: #f0fdfa;
+  --primary-border: #99f6e4;
+  --secondary: #ccfbf1;
+  --secondary-foreground: #134e4a;
+  --accent: #0284c7;
+  --ring: #0d9488;
+}
+
+html[data-theme="teal-care"][data-mode="dark"] {
+  --primary: #14b8a6;
+  --primary-hover: #2dd4bf;
+  --primary-foreground: #042f2e;
+  --primary-soft: #042f2e;
+  --primary-border: #0f766e;
+  --secondary: #161b26;
+  --secondary-foreground: #f8fafc;
+  --accent: #38bdf8;
+  --ring: #2dd4bf;
+}
+
+/* 3. Índigo Guardia */
+html[data-theme="indigo-ward"][data-mode="light"] {
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-foreground: #ffffff;
+  --primary-soft: #eef2ff;
+  --primary-border: #c7d2fe;
+  --secondary: #e0e7ff;
+  --secondary-foreground: #312e81;
+  --accent: #2563eb;
+  --ring: #4f46e5;
+}
+
+html[data-theme="indigo-ward"][data-mode="dark"] {
+  --primary: #6366f1;
+  --primary-hover: #818cf8;
+  --primary-foreground: #ffffff;
+  --primary-soft: #1e1b4b;
+  --primary-border: #4338ca;
+  --secondary: #161b26;
+  --secondary-foreground: #f8fafc;
+  --accent: #60a5fa;
+  --ring: #818cf8;
+}
+
+/* 4. Esmeralda Sereno */
+html[data-theme="emerald-pulse"][data-mode="light"] {
+  --primary: #059669;
+  --primary-hover: #047857;
+  --primary-foreground: #ffffff;
+  --primary-soft: #ecfdf5;
+  --primary-border: #a7f3d0;
+  --secondary: #d1fae5;
+  --secondary-foreground: #064e3b;
+  --accent: #0d9488;
+  --ring: #059669;
+}
+
+html[data-theme="emerald-pulse"][data-mode="dark"] {
+  --primary: #10b981;
+  --primary-hover: #34d399;
+  --primary-foreground: #022c22;
+  --primary-soft: #022c22;
+  --primary-border: #047857;
+  --secondary: #161b26;
+  --secondary-foreground: #f8fafc;
+  --accent: #2dd4bf;
+  --ring: #34d399;
+}
+
+/* 5. Rosa Clínico Suave */
+html[data-theme="rose-soft"][data-mode="light"] {
+  --primary: #be185d;
+  --primary-hover: #9d174d;
+  --primary-foreground: #ffffff;
+  --primary-soft: #fdf2f8;
+  --primary-border: #fbcfe8;
+  --secondary: #fce7f3;
+  --secondary-foreground: #831843;
+  --accent: #9333ea;
+  --ring: #be185d;
+}
+
+html[data-theme="rose-soft"][data-mode="dark"] {
+  --primary: #ec4899;
+  --primary-hover: #f472b6;
+  --primary-foreground: #ffffff;
+  --primary-soft: #500724;
+  --primary-border: #9d174d;
+  --secondary: #161b26;
+  --secondary-foreground: #f8fafc;
+  --accent: #c084fc;
+  --ring: #f472b6;
+}
+
+/* 6. Grafito Minimal */
+html[data-theme="slate-minimal"][data-mode="light"] {
+  --primary: #334155;
+  --primary-hover: #1e293b;
+  --primary-foreground: #ffffff;
+  --primary-soft: #f1f5f9;
+  --primary-border: #cbd5e1;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --accent: #2563eb;
+  --ring: #334155;
+}
+
+html[data-theme="slate-minimal"][data-mode="dark"] {
+  --primary: #cbd5e1;
+  --primary-hover: #e2e8f0;
+  --primary-foreground: #0f172a;
+  --primary-soft: #1e293b;
+  --primary-border: #475569;
+  --secondary: #161b26;
+  --secondary-foreground: #f8fafc;
+  --accent: #60a5fa;
+  --ring: #94a3b8;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-card-hover: var(--card-hover);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-overlay: var(--overlay);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-border: var(--primary-border);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-ring: var(--ring);
+
+  --color-status-pending: var(--status-pending);
+  --color-status-pending-soft: var(--status-pending-soft);
+  --color-status-pending-border: var(--status-pending-border);
+  --color-status-pending-foreground: var(--status-pending-foreground);
+
+  --color-status-progress: var(--status-progress);
+  --color-status-progress-soft: var(--status-progress-soft);
+  --color-status-progress-border: var(--status-progress-border);
+  --color-status-progress-foreground: var(--status-progress-foreground);
+
+  --color-status-done: var(--status-done);
+  --color-status-done-soft: var(--status-done-soft);
+  --color-status-done-border: var(--status-done-border);
+  --color-status-done-foreground: var(--status-done-foreground);
+
+  --color-status-alert: var(--status-alert);
+  --color-status-alert-soft: var(--status-alert-soft);
+  --color-status-alert-border: var(--status-alert-border);
+  --color-status-alert-foreground: var(--status-alert-foreground);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+.rich-editor ul {
+  list-style-type: disc;
+  padding-left: 1.25rem;
+  margin: 0.25rem 0;
+}
+
+.rich-editor ol {
+  list-style-type: decimal;
+  padding-left: 1.25rem;
+  margin: 0.25rem 0;
+}
+
+.rich-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted-foreground);
+  pointer-events: none;
+}
+
+.report-content ul {
+  list-style-type: disc;
+  padding-left: 1.25rem;
+  margin: 0.25rem 0;
+}
+
+.report-content ol {
+  list-style-type: decimal;
+  padding-left: 1.25rem;
+  margin: 0.25rem 0;
+}
+
+@keyframes step-pop {
+  0% {
+    transform: scale(0.72);
+  }
+  55% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-step-pop {
+  animation: step-pop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Efecto visual de tabla de escritura (clipboard) exclusivamente para Interacciones y Reportes */
+.clipboard-board {
+  position: relative;
+  margin-top: 2.25rem;
+  border-radius: 1.5rem;
+  padding: 0.625rem;
+  background: linear-gradient(180deg, var(--surface) 0%, var(--muted) 100%);
+  border: 1px solid var(--border);
+  box-shadow:
+    0 18px 38px -16px rgba(15, 23, 42, 0.16),
+    0 4px 12px -2px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+html[data-mode="dark"] .clipboard-board {
+  box-shadow:
+    0 20px 42px -14px rgba(0, 0, 0, 0.65),
+    0 4px 14px -2px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.clipboard-paper {
+  position: relative;
+  border-radius: 1.125rem;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  padding: 2.5rem 1rem 1.25rem;
+  box-shadow:
+    0 2px 6px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+html[data-mode="dark"] .clipboard-paper {
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.clipboard-clip {
+  position: absolute;
+  top: -2.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  width: 14rem;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 8px 10px rgba(15, 23, 42, 0.22));
+}
+
+@media (min-width: 640px) {
+  .clipboard-board {
+    margin-top: 2.75rem;
+    padding: 0.875rem;
+  }
+
+  .clipboard-paper {
+    padding: 3rem 1.5rem 1.5rem;
+  }
+
+  .clipboard-clip {
+    top: -2.75rem;
+    width: 18rem;
+  }
+}
+
+/* Efecto visual de carpeta clínica (expediente) para Lista de Pacientes */
+.clinical-folder-wrapper {
+  position: relative;
+  padding-top: 2.5rem;
+}
+
+.clinical-folder-backtab {
+  position: absolute;
+  top: 0.75rem;
+  left: 12.5rem;
+  z-index: 1;
+  height: 2.35rem;
+  width: 6.5rem;
+  border-top-right-radius: 1rem;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--primary) 26%, var(--surface)) 0%,
+    color-mix(in srgb, var(--primary) 42%, var(--surface)) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
+  border-bottom: none;
+  transform: perspective(160px) rotateX(12deg);
+  transform-origin: bottom left;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 -2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.clinical-folder-tab {
+  position: absolute;
+  top: 0;
+  left: 1rem;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  height: 2.9rem;
+  padding: 0 1.45rem 0.25rem 1.2rem;
+  border-top-left-radius: 1rem;
+  border-top-right-radius: 1.15rem;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--primary) 80%, #ffffff) 0%,
+    var(--primary) 52%,
+    var(--primary-hover) 100%
+  );
+  color: var(--primary-foreground);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 -4px 14px -4px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+
+.clinical-folder-tab::before,
+.clinical-folder-tab::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 1rem;
+  height: 1rem;
+  pointer-events: none;
+}
+
+.clinical-folder-tab::before {
+  left: -0.95rem;
+  background: radial-gradient(
+    circle at 0 0,
+    transparent 0.95rem,
+    var(--primary-hover) 1rem
+  );
+}
+
+.clinical-folder-tab::after {
+  right: -0.95rem;
+  background: radial-gradient(
+    circle at 100% 0,
+    transparent 0.95rem,
+    var(--primary-hover) 1rem
+  );
+}
+
+.clinical-folder-frame {
+  position: relative;
+  z-index: 2;
+  border-radius: 1.35rem;
+  padding: 0.5rem 0.25rem 0.25rem;
+  background: linear-gradient(
+    180deg,
+    var(--primary) 0%,
+    var(--primary-hover) 0.9rem,
+    color-mix(in srgb, var(--primary) 32%, var(--border)) 2.5rem,
+    var(--primary-border) 100%
+  );
+  box-shadow:
+    0 18px 36px -14px
+      color-mix(in srgb, var(--primary) 26%, rgba(15, 23, 42, 0.16)),
+    0 4px 12px -2px rgba(15, 23, 42, 0.08);
+}
+
+html[data-mode="dark"] .clinical-folder-frame {
+  box-shadow:
+    0 20px 42px -14px rgba(0, 0, 0, 0.7),
+    0 4px 14px -2px rgba(0, 0, 0, 0.5);
+}
+
+.clinical-folder-body {
+  position: relative;
+  border-radius: 1.125rem;
+  background-color: var(--card);
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  overflow: hidden;
+}
+
+html[data-mode="dark"] .clinical-folder-body {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+@media (min-width: 640px) {
+  .clinical-folder-wrapper {
+    padding-top: 4.5rem;
+  }
+
+  .clinical-folder-tab {
+    top: 1.5rem;
+    left: 1.5rem;
+    height: 3.25rem;
+    padding: 0 1.85rem 0.3rem 1.4rem;
+    gap: 0.75rem;
+  }
+
+  .clinical-folder-backtab {
+    top: 2.3rem;
+    left: 15.5rem;
+    height: 2.55rem;
+    width: 9rem;
+  }
+
+  .clinical-folder-frame {
+    padding: 0.625rem 0.3rem 0.3rem;
+  }
+}

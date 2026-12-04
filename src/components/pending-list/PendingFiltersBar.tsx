@@ -1,0 +1,260 @@
+"use client";
+
+import {
+  CheckCircle2,
+  HardHat,
+  Hourglass,
+  Search,
+  UserPlus,
+  X,
+} from "lucide-react";
+import { Button } from "@/components/shared/ui/Button";
+import { Input } from "@/components/shared/ui/Input";
+import { cn } from "@/lib/cn";
+import type { PendingStatusCounts } from "@/lib/workflow";
+import type { PendingFilter, PendingStatus, RowDensity } from "@/types/pending";
+
+export interface PendingFiltersBarProps {
+  query: string;
+  onQueryChange: (value: string) => void;
+  filter: PendingFilter;
+  onFilterChange: (value: PendingFilter) => void;
+  counts: PendingStatusCounts;
+  density: RowDensity;
+  onDensityChange: (value: RowDensity) => void;
+  onOpenNewPatient: () => void;
+}
+
+const KPI_CARDS: readonly {
+  key: PendingStatus;
+  label: string;
+  cardClass: string;
+  activeRingClass: string;
+  iconClass: string;
+  valueClass: string;
+}[] = [
+  {
+    key: "pending",
+    label: "Pendiente",
+    cardClass:
+      "border-status-pending-border bg-status-pending-soft hover:border-status-pending",
+    activeRingClass:
+      "ring-2 ring-status-pending ring-offset-2 ring-offset-card",
+    iconClass: "text-status-pending",
+    valueClass: "text-status-pending",
+  },
+  {
+    key: "in_progress",
+    label: "En proceso",
+    cardClass:
+      "border-status-progress-border bg-status-progress-soft hover:border-status-progress",
+    activeRingClass:
+      "ring-2 ring-status-progress ring-offset-2 ring-offset-card",
+    iconClass: "text-status-progress",
+    valueClass: "text-status-progress",
+  },
+  {
+    key: "completed",
+    label: "Finalizado",
+    cardClass:
+      "border-status-done-border bg-status-done-soft hover:border-status-done",
+    activeRingClass: "ring-2 ring-status-done ring-offset-2 ring-offset-card",
+    iconClass: "text-status-done",
+    valueClass: "text-status-done",
+  },
+];
+
+function renderStatusIcon(
+  key: PendingStatus,
+  sizeClass = "h-4 w-4 sm:h-5 sm:w-5",
+) {
+  if (key === "pending") {
+    return (
+      <Hourglass className={cn(sizeClass, "shrink-0")} strokeWidth={1.85} />
+    );
+  }
+  if (key === "in_progress") {
+    return <HardHat className={cn(sizeClass, "shrink-0")} strokeWidth={1.85} />;
+  }
+  return (
+    <CheckCircle2 className={cn(sizeClass, "shrink-0")} strokeWidth={1.85} />
+  );
+}
+
+export function PendingFiltersBar({
+  query,
+  onQueryChange,
+  filter,
+  onFilterChange,
+  counts,
+  density,
+  onDensityChange,
+  onOpenNewPatient,
+}: PendingFiltersBarProps) {
+  function handleToggleCardFilter(status: PendingStatus) {
+    onFilterChange(filter === status ? "all" : status);
+  }
+
+  return (
+    <div className="border-border space-y-3 border-b p-3.5 sm:space-y-3.5 sm:p-5">
+      {/* Fila 1: Buscador + Switch de vista (escritorio) + Nuevo Paciente */}
+      <div className="flex items-center gap-2 sm:gap-3">
+        <div className="relative flex-1">
+          <Search
+            className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 sm:left-3.5"
+            strokeWidth={1.75}
+          />
+          <Input
+            type="text"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+            placeholder="Buscar por DNI, Nombre, Apellido o Cama..."
+            aria-label="Buscar paciente por DNI, nombre, apellido o cama"
+            className="pr-8 pl-9 sm:pr-9 sm:pl-10"
+          />
+          {query ? (
+            <button
+              type="button"
+              onClick={() => onQueryChange("")}
+              aria-label="Limpiar búsqueda"
+              className="text-muted-foreground hover:bg-card hover:text-foreground focus-visible:ring-primary absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer rounded-md p-1 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+          ) : null}
+        </div>
+
+        <div
+          className="border-border bg-muted hidden shrink-0 items-center gap-1 rounded-xl border p-1 lg:inline-flex"
+          role="group"
+          aria-label="Modo de visualización de filas"
+        >
+          <button
+            type="button"
+            aria-pressed={density === "states"}
+            onClick={() => onDensityChange("states")}
+            className={cn(
+              "cursor-pointer rounded-lg px-2.5 py-1 text-xs transition-colors",
+              density === "states"
+                ? "border-border bg-card text-foreground border font-semibold shadow-xs"
+                : "text-muted-foreground hover:text-foreground font-medium",
+            )}
+          >
+            Solo estados
+          </button>
+          <button
+            type="button"
+            aria-pressed={density === "quick"}
+            onClick={() => onDensityChange("quick")}
+            className={cn(
+              "cursor-pointer rounded-lg px-2.5 py-1 text-xs transition-colors",
+              density === "quick"
+                ? "border-border bg-card text-foreground border font-semibold shadow-xs"
+                : "text-muted-foreground hover:text-foreground font-medium",
+            )}
+          >
+            Detalle rápido
+          </button>
+        </div>
+
+        <Button
+          onClick={onOpenNewPatient}
+          title="Registrar nuevo paciente"
+          className="shrink-0 px-3 py-2 sm:px-4 sm:py-2.5"
+        >
+          <UserPlus className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+          <span className="sm:hidden">Nuevo</span>
+          <span className="hidden sm:inline">Nuevo Paciente</span>
+        </Button>
+      </div>
+
+      {/* Fila 2: 3 cuadros interactivos (Pendiente, En proceso, Finalizado) con filtro toggle */}
+      <div
+        className="grid grid-cols-3 gap-2 sm:gap-3"
+        role="group"
+        aria-label="Filtrar por estado"
+      >
+        {KPI_CARDS.map((card) => {
+          const isActive = filter === card.key;
+          return (
+            <button
+              key={card.key}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => handleToggleCardFilter(card.key)}
+              title={
+                isActive
+                  ? `Quitar filtro de ${card.label}`
+                  : `Filtrar pacientes en estado ${card.label}`
+              }
+              className={cn(
+                "flex cursor-pointer items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-all active:scale-[0.98] sm:gap-3.5 sm:px-4 sm:py-3",
+                "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
+                card.cardClass,
+                isActive && card.activeRingClass,
+              )}
+            >
+              <span
+                className={cn(
+                  "bg-card border-border flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border sm:h-10 sm:w-10 sm:rounded-xl",
+                  card.iconClass,
+                )}
+              >
+                {renderStatusIcon(card.key)}
+              </span>
+              <div className="min-w-0 leading-tight">
+                <div className="text-foreground truncate text-xs font-semibold">
+                  {card.label}
+                </div>
+                <div
+                  className={cn(
+                    "text-lg font-bold tabular-nums sm:text-2xl",
+                    card.valueClass,
+                  )}
+                >
+                  {counts[card.key]}
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Switch de vista en pantallas menores a lg */}
+      <div className="flex items-center justify-end lg:hidden">
+        <div
+          className="border-border bg-muted grid w-full grid-cols-2 items-center gap-1 rounded-xl border p-1 sm:inline-flex sm:w-auto"
+          role="group"
+          aria-label="Modo de visualización de filas"
+        >
+          <button
+            type="button"
+            aria-pressed={density === "states"}
+            onClick={() => onDensityChange("states")}
+            className={cn(
+              "cursor-pointer rounded-lg px-2.5 py-1 text-center text-xs transition-colors",
+              density === "states"
+                ? "border-border bg-card text-foreground border font-semibold shadow-xs"
+                : "text-muted-foreground hover:text-foreground font-medium",
+            )}
+          >
+            Solo estados
+          </button>
+          <button
+            type="button"
+            aria-pressed={density === "quick"}
+            onClick={() => onDensityChange("quick")}
+            className={cn(
+              "cursor-pointer rounded-lg px-2.5 py-1 text-center text-xs transition-colors",
+              density === "quick"
+                ? "border-border bg-card text-foreground border font-semibold shadow-xs"
+                : "text-muted-foreground hover:text-foreground font-medium",
+            )}
+          >
+            Detalle rápido
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
