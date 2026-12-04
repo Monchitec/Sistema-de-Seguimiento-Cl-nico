@@ -1,9 +1,10 @@
 "use client";
 
 import {
+  Activity,
   CheckCircle2,
-  HardHat,
   Hourglass,
+  Printer,
   Search,
   UserPlus,
   X,
@@ -22,6 +23,7 @@ export interface PendingFiltersBarProps {
   counts: PendingStatusCounts;
   density: RowDensity;
   onDensityChange: (value: RowDensity) => void;
+  onOpenPrintModal: () => void;
   onOpenNewPatient: () => void;
 }
 
@@ -74,7 +76,9 @@ function renderStatusIcon(
     );
   }
   if (key === "in_progress") {
-    return <HardHat className={cn(sizeClass, "shrink-0")} strokeWidth={1.85} />;
+    return (
+      <Activity className={cn(sizeClass, "shrink-0")} strokeWidth={1.85} />
+    );
   }
   return (
     <CheckCircle2 className={cn(sizeClass, "shrink-0")} strokeWidth={1.85} />
@@ -89,6 +93,7 @@ export function PendingFiltersBar({
   counts,
   density,
   onDensityChange,
+  onOpenPrintModal,
   onOpenNewPatient,
 }: PendingFiltersBarProps) {
   function handleToggleCardFilter(status: PendingStatus) {
@@ -156,6 +161,16 @@ export function PendingFiltersBar({
             Detalle rápido
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={onOpenPrintModal}
+          title="Exportar / Imprimir reporte PDF"
+          aria-label="Exportar o imprimir lista de pacientes en PDF"
+          className="border-border bg-muted text-foreground hover:border-primary hover:bg-primary-soft hover:text-primary focus-visible:ring-primary inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl border p-2 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:p-2.5"
+        >
+          <Printer className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+        </button>
 
         <Button
           onClick={onOpenNewPatient}

@@ -18,12 +18,13 @@ import {
   PatientPendingRow,
 } from "@/components/pending-list/PatientPendingRow";
 import { PendingFiltersBar } from "@/components/pending-list/PendingFiltersBar";
+import { PrintReportModal } from "@/components/pending-list/PrintReportModal";
 import { LiveClock } from "@/components/shared/layout/LiveClock";
 import { usePendingStore } from "@/components/shared/providers/PendingStoreProvider";
 import { EmptyState } from "@/components/shared/ui/EmptyState";
 import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/cn";
-import { getTodayIsoDate } from "@/lib/dates";
+import { formatClockTime, formatLongDate, getTodayIsoDate } from "@/lib/dates";
 import {
   DEFAULT_COLUMN_ORDER,
   isDefaultColumnOrder,
@@ -75,6 +76,7 @@ export function PendingListView() {
     patients,
     tasks,
     familyRecords,
+    reports,
     addPendingToPatient,
     addPatient,
     addPatientAndPending,
@@ -110,6 +112,8 @@ export function PendingListView() {
     null,
   );
   const [isNewPatientModalOpen, setIsNewPatientModalOpen] = useState(false);
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [printGeneratedAt, setPrintGeneratedAt] = useState("");
   const [modalDefaultDate, setModalDefaultDate] = useState("2026-12-03");
 
   const counts = useMemo(() => countPendingStatuses(tasks), [tasks]);
@@ -188,6 +192,12 @@ export function PendingListView() {
   function handleOpenNewPatient() {
     setModalDefaultDate(getTodayIsoDate());
     setIsNewPatientModalOpen(true);
+  }
+
+  function handleOpenPrintModal() {
+    const now = new Date();
+    setPrintGeneratedAt(`${formatLongDate(now)} · ${formatClockTime(now)}`);
+    setIsPrintModalOpen(true);
   }
 
   function handleOpenAddPendingForPatient(patientId: string) {
@@ -319,6 +329,7 @@ export function PendingListView() {
               counts={counts}
               density={config.rowDensity}
               onDensityChange={setRowDensity}
+              onOpenPrintModal={handleOpenPrintModal}
               onOpenNewPatient={handleOpenNewPatient}
             />
 
@@ -515,6 +526,17 @@ export function PendingListView() {
         defaultDate={modalDefaultDate}
         onClose={() => setAddPendingPatientId(null)}
         onAddPending={addPendingToPatient}
+      />
+
+      <PrintReportModal
+        key={isPrintModalOpen ? "print-open" : "print-closed"}
+        open={isPrintModalOpen}
+        patients={patients}
+        tasks={tasks}
+        familyRecords={familyRecords}
+        reports={reports}
+        generatedAtLabel={printGeneratedAt}
+        onClose={() => setIsPrintModalOpen(false)}
       />
     </section>
   );

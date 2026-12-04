@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { Check, MessageSquareText } from "lucide-react";
-import { Badge } from "@/components/shared/ui/Badge";
 import { Button } from "@/components/shared/ui/Button";
+import { HospitalBedBadge } from "@/components/shared/ui/HospitalBedBadge";
 import { Input } from "@/components/shared/ui/Input";
 import { cn } from "@/lib/cn";
 import type { FamilyContactRecord, FamilyNotifyStatus } from "@/types/family";
@@ -28,6 +28,7 @@ export function FamilyStatusRow({
   const status = record?.status ?? "unregistered";
   const isInformed = status === "informed";
   const isNotInformed = status === "not_informed";
+  const hasNoteChanges = draftNote.trim() !== (record?.note ?? "").trim();
 
   function handleSaveNote() {
     onSaveNote(patient.id, draftNote);
@@ -58,9 +59,7 @@ export function FamilyStatusRow({
         </div>
 
         <div className="md:col-span-2">
-          <Badge variant="primary" className="rounded-lg">
-            {patient.bedNumber}
-          </Badge>
+          <HospitalBedBadge bedNumber={patient.bedNumber} />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 md:col-span-6 md:justify-end">
@@ -150,7 +149,14 @@ export function FamilyStatusRow({
             >
               Cancelar
             </Button>
-            <Button size="sm" onClick={handleSaveNote}>
+            <Button
+              size="sm"
+              disabled={!hasNoteChanges}
+              title={
+                !hasNoteChanges ? "Edita la nota para poder guardar" : undefined
+              }
+              onClick={handleSaveNote}
+            >
               Guardar nota
             </Button>
           </div>

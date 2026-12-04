@@ -265,6 +265,25 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
+/* Escalado proporcional de tipografía y componentes en monitores grandes y TV */
+@media (min-width: 1600px) {
+  html {
+    font-size: 17.5px;
+  }
+}
+
+@media (min-width: 1920px) {
+  html {
+    font-size: 19px;
+  }
+}
+
+@media (min-width: 2560px) {
+  html {
+    font-size: 22px;
+  }
+}
+
 .rich-editor ul {
   list-style-type: disc;
   padding-left: 1.25rem;

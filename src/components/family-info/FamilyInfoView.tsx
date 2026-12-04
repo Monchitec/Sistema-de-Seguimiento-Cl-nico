@@ -107,7 +107,7 @@ export function FamilyInfoView() {
         <div className="border-border bg-muted text-muted-foreground hidden grid-cols-12 gap-3 border-b px-4 py-2.5 text-xs font-semibold tracking-wide uppercase md:grid">
           <div className="col-span-4">Paciente / DNI</div>
           <div className="col-span-2">Cama</div>
-          <div className="col-span-6 text-right">
+          <div className="col-span-6 text-center">
             Estado de Información Familiar
           </div>
         </div>

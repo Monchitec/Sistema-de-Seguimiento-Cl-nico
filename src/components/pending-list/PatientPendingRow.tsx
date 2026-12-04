@@ -1,13 +1,8 @@
 "use client";
 
-import {
-  CheckCircle2,
-  ClipboardPlus,
-  Eye,
-  HardHat,
-  Hourglass,
-} from "lucide-react";
+import { Activity, CheckCircle2, Eye, Hourglass, Plus } from "lucide-react";
 import { Badge } from "@/components/shared/ui/Badge";
+import { HospitalBedBadge } from "@/components/shared/ui/HospitalBedBadge";
 import { cn } from "@/lib/cn";
 import { formatShortDateDM } from "@/lib/dates";
 import { countPendingStatuses } from "@/lib/workflow";
@@ -43,7 +38,7 @@ function renderStatusContent(tasks: PendingTask[], density: RowDensity) {
         ) : null}
         {counts.in_progress > 0 ? (
           <Badge variant="progress">
-            <HardHat className="h-3 w-3 shrink-0" strokeWidth={2} />
+            <Activity className="h-3 w-3 shrink-0" strokeWidth={2} />
             <span>{counts.in_progress} En proceso</span>
           </Badge>
         ) : null}
@@ -81,7 +76,7 @@ function renderStatusContent(tasks: PendingTask[], density: RowDensity) {
               variant="progress"
               className="rounded-lg font-medium"
             >
-              <HardHat className="h-3 w-3 shrink-0" strokeWidth={2} />
+              <Activity className="h-3 w-3 shrink-0" strokeWidth={2} />
               <span>
                 {task.title} · {formatShortDateDM(task.scheduledDate)}
               </span>
@@ -105,11 +100,112 @@ function renderStatusContent(tasks: PendingTask[], density: RowDensity) {
   );
 }
 
-function renderStudyCountCell(total: number) {
-  const label = total === 1 ? "1 estudio" : `${total} estudios`;
+function MicroscopeIcon() {
   return (
-    <span className="text-foreground text-xs font-semibold tabular-nums">
-      {label}
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="h-5 w-5 shrink-0"
+    >
+      {/* Base redondeada liviana */}
+      <rect
+        x="4.5"
+        y="18.5"
+        width="15"
+        height="2.2"
+        rx="1.1"
+        stroke="currentColor"
+        strokeWidth="1.15"
+      />
+      {/* Soporte bajo platina y platina */}
+      <path
+        d="M7 18.5V16H9.8V18.5"
+        stroke="currentColor"
+        strokeWidth="1.1"
+        strokeLinejoin="round"
+      />
+      <rect
+        x="5"
+        y="14.2"
+        width="7"
+        height="1.6"
+        rx="0.5"
+        stroke="currentColor"
+        strokeWidth="1.1"
+      />
+      {/* Articulación inferior */}
+      <path
+        d="M11 18.5C11.8 15.8 15.2 15.8 16 18.5"
+        stroke="currentColor"
+        strokeWidth="1.1"
+        strokeLinecap="round"
+      />
+      <circle cx="13.5" cy="17" r="0.7" stroke="currentColor" strokeWidth="1" />
+      {/* Brazo curvo con aire interior */}
+      <path
+        d="M16.2 8.2C19.6 9.4 20 14.4 16 17"
+        stroke="currentColor"
+        strokeWidth="1.15"
+        strokeLinecap="round"
+      />
+      <path
+        d="M15.2 10C17.2 10.8 17.4 13.6 15 15.3"
+        stroke="currentColor"
+        strokeWidth="1.1"
+        strokeLinecap="round"
+      />
+      {/* Tubo óptico inclinado liviano */}
+      <g transform="rotate(34 11.2 7.5)">
+        <rect
+          x="9.5"
+          y="1"
+          width="3.4"
+          height="1.9"
+          rx="0.8"
+          stroke="currentColor"
+          strokeWidth="1.1"
+        />
+        <path
+          d="M10.6 2.9V4M11.8 2.9V4"
+          stroke="currentColor"
+          strokeWidth="1.1"
+        />
+        <path
+          d="M9.2 4H13.2V9.6L12 11.1H10.4L9.2 9.6V4Z"
+          stroke="currentColor"
+          strokeWidth="1.15"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M10.2 11.1H12.2V12.4C12.2 12.8 11.9 13 11.5 13H10.9C10.5 13 10.2 12.8 10.2 12.4V11.1Z"
+          stroke="currentColor"
+          strokeWidth="1.1"
+        />
+      </g>
+      {/* Perilla de enfoque */}
+      <circle
+        cx="14.6"
+        cy="8.2"
+        r="1.85"
+        fill="var(--muted)"
+        stroke="currentColor"
+        strokeWidth="1.15"
+      />
+    </svg>
+  );
+}
+
+function renderStudyCountCell(total: number) {
+  const title = total === 1 ? "1 estudio" : `${total} estudios`;
+  return (
+    <span
+      title={title}
+      className="border-border bg-muted text-foreground inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-0.5 text-xs font-bold tabular-nums"
+    >
+      <MicroscopeIcon />
+      <span>{total}</span>
     </span>
   );
 }
@@ -162,9 +258,7 @@ export function PatientPendingRow({
             key={columnId}
             className={cn(highlightClass, "whitespace-nowrap")}
           >
-            <Badge variant="primary" className="rounded-lg">
-              {patient.bedNumber}
-            </Badge>
+            <HospitalBedBadge bedNumber={patient.bedNumber} />
           </td>
         );
       case "studyCount":
@@ -210,9 +304,10 @@ export function PatientPendingRow({
                 }}
                 title="Agregar pendiente"
                 aria-label={`Agregar pendiente a ${patient.firstName} ${patient.lastName}`}
-                className="border-primary-border bg-primary-soft text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-primary inline-flex cursor-pointer items-center justify-center rounded-xl border p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                className="border-primary-border bg-primary-soft text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
-                <ClipboardPlus className="h-4 w-4" strokeWidth={1.75} />
+                <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                <span>Pendiente</span>
               </button>
             </div>
           </td>
@@ -248,9 +343,6 @@ export function PatientPendingMobileCard({
   onInspect,
   onAddPending,
 }: PatientPendingMobileCardProps) {
-  const studyLabel =
-    totalPatientTasks === 1 ? "1 estudio" : `${totalPatientTasks} estudios`;
-
   return (
     <div
       onClick={() => onInspect(patient.id)}
@@ -265,9 +357,7 @@ export function PatientPendingMobileCard({
           <span className="border-border bg-muted text-muted-foreground shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-xs tabular-nums">
             {patient.dni}
           </span>
-          <Badge variant="primary" className="rounded-lg">
-            {patient.bedNumber}
-          </Badge>
+          <HospitalBedBadge bedNumber={patient.bedNumber} />
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
@@ -291,16 +381,17 @@ export function PatientPendingMobileCard({
             }}
             title="Agregar pendiente"
             aria-label={`Agregar pendiente a ${patient.firstName} ${patient.lastName}`}
-            className="border-primary-border bg-primary-soft text-primary inline-flex cursor-pointer items-center justify-center rounded-xl border p-1.5"
+            className="border-primary-border bg-primary-soft text-primary inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold"
           >
-            <ClipboardPlus className="h-4 w-4" strokeWidth={1.75} />
+            <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+            <span>Pendiente</span>
           </button>
         </div>
       </div>
 
       {/* Fila 2: Solo cantidad de estudios y estados */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <Badge variant="neutral">{studyLabel}</Badge>
+        {renderStudyCountCell(totalPatientTasks)}
         {renderStatusContent(tasks, density)}
       </div>
     </div>
