@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { AddPatientModal } from "@/components/pending-list/AddPatientModal";
 import { AddPendingModal } from "@/components/pending-list/AddPendingModal";
+import { PatientAttachmentsModal } from "@/components/pending-list/PatientAttachmentsModal";
 import { PatientDetailModal } from "@/components/pending-list/PatientDetailModal";
 import {
   PatientPendingMobileCard,
@@ -78,6 +79,8 @@ export function PendingListView() {
     familyRecords,
     reports,
     addPendingToPatient,
+    addAttachmentsToTask,
+    removeAttachmentFromTask,
     addPatient,
     addPatientAndPending,
     deletePending,
@@ -108,6 +111,10 @@ export function PendingListView() {
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(
     null,
   );
+  const [attachmentsModalState, setAttachmentsModalState] = useState<{
+    patientId: string;
+    initialAttachmentId?: string;
+  } | null>(null);
   const [addPendingPatientId, setAddPendingPatientId] = useState<string | null>(
     null,
   );
@@ -129,10 +136,15 @@ export function PendingListView() {
         const completedPatientTasks = patientTasks.filter(
           (task) => task.status === "completed",
         ).length;
+        const attachmentCount = patientTasks.reduce(
+          (acc, task) => acc + (task.attachments?.length ?? 0),
+          0,
+        );
         return {
           patient,
           visibleTasks,
           totalPatientTasks: patientTasks.length,
+          attachmentCount,
           completedPatientTasks,
         };
       })
@@ -183,10 +195,32 @@ export function PendingListView() {
     [patients, addPendingPatientId],
   );
 
+  const attachmentsPatient = useMemo(
+    () =>
+      attachmentsModalState
+        ? (patients.find(
+            (patient) => patient.id === attachmentsModalState.patientId,
+          ) ?? null)
+        : null,
+    [patients, attachmentsModalState],
+  );
+
+  const attachmentsTasks = useMemo(
+    () =>
+      attachmentsPatient
+        ? tasks.filter((task) => task.patientId === attachmentsPatient.id)
+        : [],
+    [attachmentsPatient, tasks],
+  );
+
   const hasCustomColumnOrder = !isDefaultColumnOrder(columnOrder);
 
   function handleInspectPatient(patientId: string) {
     setSelectedPatientId(patientId);
+  }
+
+  function handleOpenAttachments(patientId: string, initialAttachmentId?: string) {
+    setAttachmentsModalState({ patientId, initialAttachmentId });
   }
 
   function handleOpenNewPatient() {
@@ -410,18 +444,27 @@ export function PendingListView() {
                     </thead>
                     <tbody className="divide-border divide-y">
                       {rows.map(
-                        ({ patient, visibleTasks, totalPatientTasks }) => (
+                        ({
+                          patient,
+                          visibleTasks,
+                          totalPatientTasks,
+                          attachmentCount,
+                        }) => (
                           <PatientPendingRow
                             key={patient.id}
                             patient={patient}
                             tasks={visibleTasks}
                             totalPatientTasks={totalPatientTasks}
+                            attachmentCount={attachmentCount}
                             density={config.rowDensity}
                             columnOrder={columnOrder}
                             draggedColumn={draggedColumn}
                             dropTargetColumn={dropTargetColumn}
                             onInspect={handleInspectPatient}
                             onAddPending={handleOpenAddPendingForPatient}
+                            onViewAttachments={(id) =>
+                              handleOpenAttachments(id)
+                            }
                           />
                         ),
                       )}
@@ -436,6 +479,7 @@ export function PendingListView() {
                       patient,
                       visibleTasks,
                       totalPatientTasks,
+                      attachmentCount,
                       completedPatientTasks,
                     }) => (
                       <PatientPendingMobileCard
@@ -443,10 +487,12 @@ export function PendingListView() {
                         patient={patient}
                         tasks={visibleTasks}
                         totalPatientTasks={totalPatientTasks}
+                        attachmentCount={attachmentCount}
                         completedPatientTasks={completedPatientTasks}
                         density={config.rowDensity}
                         onInspect={handleInspectPatient}
                         onAddPending={handleOpenAddPendingForPatient}
+                        onViewAttachments={(id) => handleOpenAttachments(id)}
                       />
                     ),
                   )}
@@ -501,10 +547,29 @@ export function PendingListView() {
           inspectedPatient ? familyRecords[inspectedPatient.id] : undefined
         }
         onClose={() => setSelectedPatientId(null)}
+        onAddPending={handleOpenAddPendingForPatient}
         onTogglePending={handleTogglePendingStep}
         onToggleInProgress={handleToggleInProgressStep}
         onToggleCompleted={handleToggleCompletedStep}
         onDeleteTask={deletePending}
+        onOpenAttachment={(patientId, attachmentId) => {
+          setSelectedPatientId(null);
+          handleOpenAttachments(patientId, attachmentId);
+        }}
+        onAddAttachmentsToTask={addAttachmentsToTask}
+      />
+
+      <PatientAttachmentsModal
+        key={
+          attachmentsPatient
+            ? `attachments-${attachmentsPatient.id}`
+            : "attachments-closed"
+        }
+        patient={attachmentsPatient}
+        tasks={attachmentsTasks}
+        initialAttachmentId={attachmentsModalState?.initialAttachmentId}
+        onClose={() => setAttachmentsModalState(null)}
+        onRemoveAttachment={removeAttachmentFromTask}
       />
 
       <AddPatientModal

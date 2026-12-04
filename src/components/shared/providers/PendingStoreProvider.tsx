@@ -8,6 +8,11 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
+import {
+  clearAllAttachmentBlobs,
+  deleteAttachmentBlob,
+  deleteAttachmentBlobs,
+} from "@/lib/attachmentStorage";
 import { formatTimestampLabel } from "@/lib/dates";
 import { sanitizeReportHtml } from "@/lib/sanitizeHtml";
 import type { AppStoreState } from "@/lib/seedData";
@@ -20,7 +25,7 @@ import {
 } from "@/lib/workflow";
 import type { FamilyContactRecord, FamilyNotifyStatus } from "@/types/family";
 import type { Patient } from "@/types/patient";
-import type { PendingTask } from "@/types/pending";
+import type { PendingAttachment, PendingTask } from "@/types/pending";
 import type { ClinicalReport } from "@/types/report";
 
 export interface NewPatientPayload {
@@ -28,6 +33,7 @@ export interface NewPatientPayload {
   firstName: string;
   lastName: string;
   bedNumber: string;
+  phone?: string;
 }
 
 export interface PendingStoreContextValue {
@@ -39,7 +45,13 @@ export interface PendingStoreContextValue {
     patientId: string,
     title: string,
     scheduledDate: string,
+    attachments?: PendingAttachment[],
   ) => void;
+  addAttachmentsToTask: (
+    taskId: string,
+    attachments: PendingAttachment[],
+  ) => void;
+  removeAttachmentFromTask: (taskId: string, attachmentId: string) => void;
   addPatient: (patient: NewPatientPayload) => string;
   addPatientAndPending: (
     patient: NewPatientPayload,
@@ -110,7 +122,12 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
   );
 
   const addPendingToPatient = useCallback(
-    (patientId: string, title: string, scheduledDate: string) => {
+    (
+      patientId: string,
+      title: string,
+      scheduledDate: string,
+      attachments?: PendingAttachment[],
+    ) => {
       const cleanTitle = title.trim();
       if (!cleanTitle) return;
       const newTask: PendingTask = {
@@ -119,10 +136,49 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
         title: cleanTitle,
         scheduledDate,
         status: "pending",
+        attachments: attachments?.length ? attachments : undefined,
       };
       updateAppStore((prev) => ({
         ...prev,
         tasks: [newTask, ...prev.tasks],
+      }));
+    },
+    [],
+  );
+
+  const addAttachmentsToTask = useCallback(
+    (taskId: string, attachments: PendingAttachment[]) => {
+      if (attachments.length === 0) return;
+      updateAppStore((prev) => ({
+        ...prev,
+        tasks: prev.tasks.map((task) => {
+          if (task.id !== taskId) return task;
+          const existing = task.attachments ?? [];
+          return {
+            ...task,
+            attachments: [...existing, ...attachments],
+          };
+        }),
+      }));
+    },
+    [],
+  );
+
+  const removeAttachmentFromTask = useCallback(
+    (taskId: string, attachmentId: string) => {
+      void deleteAttachmentBlob(attachmentId);
+      updateAppStore((prev) => ({
+        ...prev,
+        tasks: prev.tasks.map((task) => {
+          if (task.id !== taskId || !task.attachments) return task;
+          const remaining = task.attachments.filter(
+            (att) => att.id !== attachmentId,
+          );
+          return {
+            ...task,
+            attachments: remaining.length > 0 ? remaining : undefined,
+          };
+        }),
       }));
     },
     [],
@@ -136,6 +192,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       firstName: patientData.firstName.trim(),
       lastName: patientData.lastName.trim(),
       bedNumber: patientData.bedNumber.trim(),
+      phone: patientData.phone?.trim() || undefined,
     };
 
     updateAppStore((prev) => ({
@@ -165,6 +222,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
         firstName: patientData.firstName.trim(),
         lastName: patientData.lastName.trim(),
         bedNumber: patientData.bedNumber.trim(),
+        phone: patientData.phone?.trim() || undefined,
       };
       const cleanTitle = title.trim();
       const newTask: PendingTask | null = cleanTitle
@@ -195,6 +253,12 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
   );
 
   const deletePending = useCallback((taskId: string) => {
+    const current = getClientStoreSnapshot();
+    const target = current.tasks.find((task) => task.id === taskId);
+    const blobIds = target?.attachments?.map((att) => att.id) ?? [];
+    if (blobIds.length > 0) {
+      void deleteAttachmentBlobs(blobIds);
+    }
     updateAppStore((prev) => ({
       ...prev,
       tasks: prev.tasks.filter((task) => task.id !== taskId),
@@ -326,6 +390,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resetDemoData = useCallback(() => {
+    void clearAllAttachmentBlobs();
     updateAppStore(() => INITIAL_SEED_DATA);
   }, []);
 
@@ -336,6 +401,8 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       familyRecords: state.familyRecords,
       reports: state.reports,
       addPendingToPatient,
+      addAttachmentsToTask,
+      removeAttachmentFromTask,
       addPatient,
       addPatientAndPending,
       deletePending,
@@ -355,6 +422,8 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       state.familyRecords,
       state.reports,
       addPendingToPatient,
+      addAttachmentsToTask,
+      removeAttachmentFromTask,
       addPatient,
       addPatientAndPending,
       deletePending,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, MessageSquareText } from "lucide-react";
+import { Check, MessageSquareText, Phone } from "lucide-react";
 import { Button } from "@/components/shared/ui/Button";
 import { HospitalBedBadge } from "@/components/shared/ui/HospitalBedBadge";
 import { Input } from "@/components/shared/ui/Input";
@@ -46,6 +46,12 @@ export function FamilyStatusRow({
             <span className="border-border bg-muted text-muted-foreground rounded-md border px-2 py-0.5 font-mono text-xs tabular-nums">
               DNI {patient.dni}
             </span>
+            {patient.phone ? (
+              <span className="border-border bg-muted text-muted-foreground inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs tabular-nums">
+                <Phone className="h-3 w-3 shrink-0" strokeWidth={1.75} />
+                <span>{patient.phone}</span>
+              </span>
+            ) : null}
           </div>
           <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs tabular-nums">
             <span>{record?.updatedAt ?? "Sin registro aún"}</span>

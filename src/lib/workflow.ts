@@ -20,7 +20,7 @@ export function matchesPatientQuery(
   const query = normalizeSearchText(rawQuery);
   if (!query) return true;
   const searchable = normalizeSearchText(
-    `${patient.dni} ${patient.firstName} ${patient.lastName} ${patient.bedNumber}`,
+    `${patient.dni} ${patient.firstName} ${patient.lastName} ${patient.bedNumber} ${patient.phone ?? ""}`,
   );
   return searchable.includes(query);
 }

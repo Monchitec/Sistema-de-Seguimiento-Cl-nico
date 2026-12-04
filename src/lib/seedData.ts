@@ -18,6 +18,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       firstName: "María Elena",
       lastName: "Quispe Rojas",
       bedNumber: "Cama 302-A",
+      phone: "987 412 309",
     },
     {
       id: "p-2",
@@ -25,6 +26,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       firstName: "Carlos Alberto",
       lastName: "Mendoza Silva",
       bedNumber: "Cama 305-B",
+      phone: "945 812 390",
     },
     {
       id: "p-3",
@@ -32,6 +34,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       firstName: "Lucía Fernanda",
       lastName: "Paredes Ríos",
       bedNumber: "Cama 308-A",
+      phone: "992 104 778",
     },
     {
       id: "p-4",
@@ -39,6 +42,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       firstName: "Jorge Luis",
       lastName: "Huamán Ccahuana",
       bedNumber: "Cama 311-C",
+      phone: "961 330 415",
     },
     {
       id: "p-5",
@@ -46,6 +50,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       firstName: "Rosaura Milagros",
       lastName: "Vega Salazar",
       bedNumber: "Cama 314-A",
+      phone: "974 520 811",
     },
     {
       id: "p-6",
@@ -53,6 +58,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       firstName: "Pedro Antonio",
       lastName: "Chávez Luján",
       bedNumber: "Cama 317-B",
+      phone: "953 209 642",
     },
     {
       id: "p-7",
@@ -60,6 +66,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       firstName: "Ana Sofía",
       lastName: "Torres Benítez",
       bedNumber: "Cama 320-A",
+      phone: "981 745 120",
     },
   ],
   tasks: [
@@ -69,6 +76,20 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       title: "Tomografía cerebral s/c",
       scheduledDate: "2026-12-03",
       status: "pending",
+      attachments: [
+        {
+          id: "demo-att-tac-1",
+          name: "TAC-Cerebral-SC-Corte14.svg",
+          mimeType: "image/svg+xml",
+          kind: "image",
+          size: 4200,
+          width: 1200,
+          height: 1200,
+          compressed: true,
+          createdAt: "2026-12-03T18:10:00",
+          staticUrl: "/demo/tac-cerebral-ejemplo.svg",
+        },
+      ],
     },
     {
       id: "t-2",
@@ -94,6 +115,20 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       status: "completed",
       startedAt: "2026-12-03T14:00:00",
       completedAt: "2026-12-03T15:45:00",
+      attachments: [
+        {
+          id: "demo-att-doppler-1",
+          name: "Eco-Doppler-Venosa-MMII.svg",
+          mimeType: "image/svg+xml",
+          kind: "image",
+          size: 3800,
+          width: 1200,
+          height: 900,
+          compressed: true,
+          createdAt: "2026-12-03T15:40:00",
+          staticUrl: "/demo/ecografia-doppler-ejemplo.svg",
+        },
+      ],
     },
     {
       id: "t-5",
@@ -101,6 +136,20 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       title: "Radiografía de tórax portátil",
       scheduledDate: "2026-12-03",
       status: "pending",
+      attachments: [
+        {
+          id: "demo-att-rx-1",
+          name: "RX-Torax-Portatil-AP.svg",
+          mimeType: "image/svg+xml",
+          kind: "image",
+          size: 5100,
+          width: 1200,
+          height: 1400,
+          compressed: true,
+          createdAt: "2026-12-03T16:00:00",
+          staticUrl: "/demo/rx-torax-ejemplo.svg",
+        },
+      ],
     },
     {
       id: "t-6",

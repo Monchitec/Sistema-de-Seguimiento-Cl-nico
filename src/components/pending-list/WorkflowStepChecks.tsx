@@ -1,6 +1,17 @@
 "use client";
 
-import { CalendarDays, Check, Trash2 } from "lucide-react";
+import { useState } from "react";
+import {
+  CalendarDays,
+  Check,
+  Paperclip,
+  Search,
+  Trash2,
+} from "lucide-react";
+import { AttachmentPicker } from "@/components/pending-list/AttachmentPicker";
+import { Button } from "@/components/shared/ui/Button";
+import { persistProcessedAttachments } from "@/lib/attachmentProcessing";
+import type { ProcessedAttachment } from "@/lib/attachmentProcessing";
 import { cn } from "@/lib/cn";
 import { formatDateDMY } from "@/lib/dates";
 import {
@@ -10,7 +21,7 @@ import {
   isInProgressStepEnabled,
   isPendingStepChecked,
 } from "@/lib/workflow";
-import type { PendingTask } from "@/types/pending";
+import type { PendingAttachment, PendingTask } from "@/types/pending";
 
 export interface WorkflowStepChecksProps {
   task: PendingTask;
@@ -18,6 +29,11 @@ export interface WorkflowStepChecksProps {
   onToggleInProgress: (taskId: string) => void;
   onToggleCompleted: (taskId: string) => void;
   onDeleteTask?: (taskId: string) => void;
+  onOpenAttachment?: (attachmentId: string) => void;
+  onAddAttachments?: (
+    taskId: string,
+    attachments: PendingAttachment[],
+  ) => void;
 }
 
 export function WorkflowStepChecks({
@@ -26,7 +42,13 @@ export function WorkflowStepChecks({
   onToggleInProgress,
   onToggleCompleted,
   onDeleteTask,
+  onOpenAttachment,
+  onAddAttachments,
 }: WorkflowStepChecksProps) {
+  const [isAttachOpen, setIsAttachOpen] = useState(false);
+  const [stagedFiles, setStagedFiles] = useState<ProcessedAttachment[]>([]);
+  const [isSavingAttachments, setIsSavingAttachments] = useState(false);
+
   const pendingChecked = isPendingStepChecked(task);
   const progressEnabled = isInProgressStepEnabled(task);
   const progressChecked = isInProgressStepChecked(task);
@@ -97,27 +119,83 @@ export function WorkflowStepChecks({
       ? "border-status-done bg-status-done text-status-done-foreground"
       : "border-status-done-border bg-card";
 
+  const attachments = task.attachments ?? [];
+
+  async function handleSaveStagedAttachments() {
+    if (!onAddAttachments || stagedFiles.length === 0 || isSavingAttachments) {
+      return;
+    }
+    setIsSavingAttachments(true);
+    try {
+      const saved = await persistProcessedAttachments(stagedFiles);
+      onAddAttachments(task.id, saved);
+      setStagedFiles([]);
+      setIsAttachOpen(false);
+    } finally {
+      setIsSavingAttachments(false);
+    }
+  }
+
+  function handleCancelAttachments() {
+    setStagedFiles([]);
+    setIsAttachOpen(false);
+  }
+
   return (
-    <div className="hover:bg-card-hover flex flex-col gap-2.5 px-3.5 py-2.5 transition-colors sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-      {/* Izquierda: indicador de fase + título + fecha compacta */}
-      <div className="flex min-w-0 flex-1 items-center gap-2.5">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "h-7 w-1 shrink-0 rounded-full transition-colors duration-300",
-            accentBarClass,
-          )}
-        />
-        <div className="min-w-0">
-          <div className="text-foreground truncate text-sm font-semibold">
-            {task.title}
-          </div>
-          <div className="text-muted-foreground inline-flex items-center gap-1 text-xs tabular-nums">
-            <CalendarDays className="h-3 w-3 shrink-0" strokeWidth={1.75} />
-            <span>{formattedDate}</span>
+    <div className="hover:bg-card-hover transition-colors">
+      <div className="flex flex-col gap-2.5 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        {/* Izquierda: indicador de fase + título + fecha compacta + adjuntos */}
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <span
+            aria-hidden="true"
+            className={cn(
+              "h-7 w-1 shrink-0 rounded-full transition-colors duration-300",
+              accentBarClass,
+            )}
+          />
+          <div className="min-w-0">
+            <div className="text-foreground truncate text-sm font-semibold">
+              {task.title}
+            </div>
+            <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-2 text-xs tabular-nums">
+              <span className="inline-flex items-center gap-1">
+                <CalendarDays className="h-3 w-3 shrink-0" strokeWidth={1.75} />
+                <span>{formattedDate}</span>
+              </span>
+
+              {attachments.length > 0 && onOpenAttachment ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenAttachment(attachments[0].id)}
+                  className="border-primary-border bg-primary-soft text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground inline-flex cursor-pointer items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold transition-colors"
+                >
+                  <Search className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                  <span>
+                    {attachments.length === 1
+                      ? "1 archivo"
+                      : `${attachments.length} archivos`}
+                  </span>
+                </button>
+              ) : null}
+
+              {onAddAttachments ? (
+                <button
+                  type="button"
+                  onClick={() => setIsAttachOpen((prev) => !prev)}
+                  className={cn(
+                    "inline-flex cursor-pointer items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold transition-colors",
+                    isAttachOpen
+                      ? "border-primary bg-primary-soft text-primary"
+                      : "border-border bg-muted text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Paperclip className="h-3 w-3 shrink-0" strokeWidth={1.75} />
+                  <span>Adjuntar</span>
+                </button>
+              ) : null}
+            </div>
           </div>
         </div>
-      </div>
 
       {/* Derecha: flujo interactivo horizontal animado + botón eliminar */}
       <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
@@ -264,6 +342,34 @@ export function WorkflowStepChecks({
           </button>
         ) : null}
       </div>
+      </div>
+
+      {isAttachOpen ? (
+        <div className="border-border bg-muted/50 space-y-2.5 border-t px-3.5 py-3">
+          <AttachmentPicker
+            compact
+            items={stagedFiles}
+            onChange={setStagedFiles}
+          />
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleCancelAttachments}
+              disabled={isSavingAttachments}
+            >
+              Cancelar
+            </Button>
+            <Button
+              size="sm"
+              disabled={stagedFiles.length === 0 || isSavingAttachments}
+              onClick={() => void handleSaveStagedAttachments()}
+            >
+              {isSavingAttachments ? "Guardando..." : "Guardar adjuntos"}
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

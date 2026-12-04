@@ -31,6 +31,7 @@ export function AddPatientModal({
 }: AddPatientModalProps) {
   const [dni, setDni] = useState("");
   const [bedNumber, setBedNumber] = useState("");
+  const [phone, setPhone] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [includeFirstPending, setIncludeFirstPending] = useState(false);
@@ -42,6 +43,7 @@ export function AddPatientModal({
   function resetForm() {
     setDni("");
     setBedNumber("");
+    setPhone("");
     setFirstName("");
     setLastName("");
     setIncludeFirstPending(false);
@@ -67,6 +69,7 @@ export function AddPatientModal({
       bedNumber: cleanBed.toLowerCase().startsWith("cama")
         ? cleanBed
         : `Cama ${cleanBed}`,
+      phone: phone.trim() || undefined,
     };
 
     if (includeFirstPending && pendingTitle.trim()) {
@@ -147,22 +150,40 @@ export function AddPatientModal({
           />
         </div>
 
-        <div>
-          <label
-            htmlFor="patient-last-name"
-            className="text-muted-foreground mb-1.5 block text-xs font-semibold tracking-wide uppercase"
-          >
-            Apellidos
-          </label>
-          <Input
-            id="patient-last-name"
-            type="text"
-            value={lastName}
-            onChange={(event) => setLastName(event.target.value)}
-            placeholder="Ej. Morales Campos"
-            required
-          />
-        </div>
+          <div>
+            <label
+              htmlFor="patient-last-name"
+              className="text-muted-foreground mb-1.5 block text-xs font-semibold tracking-wide uppercase"
+            >
+              Apellidos
+            </label>
+            <Input
+              id="patient-last-name"
+              type="text"
+              value={lastName}
+              onChange={(event) => setLastName(event.target.value)}
+              placeholder="Ej. Morales Campos"
+              required
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="patient-phone"
+              className="text-muted-foreground mb-1.5 block text-xs font-semibold tracking-wide uppercase"
+            >
+              Teléfono (opcional)
+            </label>
+            <Input
+              id="patient-phone"
+              type="tel"
+              inputMode="tel"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              placeholder="Ej. 987 654 321"
+              className="tabular-nums"
+            />
+          </div>
 
         {/* Opción para registrar un primer pendiente en el mismo paso */}
         <div className="border-border bg-muted space-y-3 rounded-xl border p-3">

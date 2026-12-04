@@ -4,4 +4,5 @@ export interface Patient {
   firstName: string;
   lastName: string;
   bedNumber: string;
+  phone?: string;
 }

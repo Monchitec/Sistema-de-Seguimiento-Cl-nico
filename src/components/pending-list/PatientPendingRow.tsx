@@ -1,6 +1,12 @@
 "use client";
 
-import { Activity, CheckCircle2, Eye, Hourglass, Plus } from "lucide-react";
+import {
+  Activity,
+  CheckCircle2,
+  Hourglass,
+  Plus,
+  Search,
+} from "lucide-react";
 import { Badge } from "@/components/shared/ui/Badge";
 import { HospitalBedBadge } from "@/components/shared/ui/HospitalBedBadge";
 import { cn } from "@/lib/cn";
@@ -13,12 +19,14 @@ export interface PatientPendingRowProps {
   patient: Patient;
   tasks: PendingTask[];
   totalPatientTasks: number;
+  attachmentCount: number;
   density: RowDensity;
   columnOrder: readonly PendingColumnId[];
   draggedColumn: PendingColumnId | null;
   dropTargetColumn: PendingColumnId | null;
   onInspect: (patientId: string) => void;
   onAddPending: (patientId: string) => void;
+  onViewAttachments: (patientId: string) => void;
 }
 
 function renderStatusContent(tasks: PendingTask[], density: RowDensity) {
@@ -210,16 +218,52 @@ function renderStudyCountCell(total: number) {
   );
 }
 
+function renderAttachmentViewerButton(
+  patient: Patient,
+  attachmentCount: number,
+  onViewAttachments: (patientId: string) => void,
+) {
+  return (
+    <button
+      type="button"
+      disabled={attachmentCount === 0}
+      onClick={(event) => {
+        event.stopPropagation();
+        if (attachmentCount > 0) {
+          onViewAttachments(patient.id);
+        }
+      }}
+      title={
+        attachmentCount === 0
+          ? "Sin imágenes ni PDFs adjuntos"
+          : `Ver ${attachmentCount} ${attachmentCount === 1 ? "archivo adjunto" : "archivos adjuntos"}`
+      }
+      aria-label={`Ver imágenes o PDFs de ${patient.firstName} ${patient.lastName} (${attachmentCount})`}
+      className={cn(
+        "focus-visible:ring-primary inline-flex items-center gap-1 rounded-lg border px-2.5 py-0.5 text-xs font-bold tabular-nums transition-colors focus-visible:ring-2 focus-visible:outline-none",
+        attachmentCount > 0
+          ? "border-primary-border bg-primary-soft text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground cursor-pointer"
+          : "border-border bg-muted text-muted-foreground cursor-not-allowed opacity-45",
+      )}
+    >
+      <Search className="h-[17px] w-[17px] shrink-0" strokeWidth={2.1} />
+      <span>{attachmentCount}</span>
+    </button>
+  );
+}
+
 export function PatientPendingRow({
   patient,
   tasks,
   totalPatientTasks,
+  attachmentCount,
   density,
   columnOrder,
   draggedColumn,
   dropTargetColumn,
   onInspect,
   onAddPending,
+  onViewAttachments,
 }: PatientPendingRowProps) {
   function renderCell(columnId: PendingColumnId) {
     const isDragged = draggedColumn === columnId;
@@ -267,7 +311,14 @@ export function PatientPendingRow({
             key={columnId}
             className={cn(highlightClass, "text-center whitespace-nowrap")}
           >
-            {renderStudyCountCell(totalPatientTasks)}
+            <div className="inline-flex items-center justify-center gap-1.5">
+              {renderStudyCountCell(totalPatientTasks)}
+              {renderAttachmentViewerButton(
+                patient,
+                attachmentCount,
+                onViewAttachments,
+              )}
+            </div>
           </td>
         );
       case "status":
@@ -282,20 +333,7 @@ export function PatientPendingRow({
             key={columnId}
             className={cn(highlightClass, "text-right whitespace-nowrap")}
           >
-            <div className="inline-flex items-center justify-end gap-1.5">
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onInspect(patient.id);
-                }}
-                aria-label={`Ver pendientes de ${patient.firstName} ${patient.lastName}`}
-                className="border-border bg-muted text-foreground hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
-              >
-                <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span>Ver</span>
-              </button>
-
+            <div className="inline-flex items-center justify-end">
               <button
                 type="button"
                 onClick={(event) => {
@@ -329,19 +367,23 @@ export interface PatientPendingMobileCardProps {
   patient: Patient;
   tasks: PendingTask[];
   totalPatientTasks: number;
+  attachmentCount: number;
   completedPatientTasks: number;
   density: RowDensity;
   onInspect: (patientId: string) => void;
   onAddPending: (patientId: string) => void;
+  onViewAttachments: (patientId: string) => void;
 }
 
 export function PatientPendingMobileCard({
   patient,
   tasks,
   totalPatientTasks,
+  attachmentCount,
   density,
   onInspect,
   onAddPending,
+  onViewAttachments,
 }: PatientPendingMobileCardProps) {
   return (
     <div
@@ -360,19 +402,7 @@ export function PatientPendingMobileCard({
           <HospitalBedBadge bedNumber={patient.bedNumber} />
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onInspect(patient.id);
-            }}
-            aria-label={`Ver pendientes de ${patient.firstName} ${patient.lastName}`}
-            className="border-border bg-muted text-foreground inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold"
-          >
-            <Eye className="h-3.5 w-3.5" strokeWidth={1.75} />
-            <span>Ver</span>
-          </button>
+        <div className="flex shrink-0 items-center">
           <button
             type="button"
             onClick={(event) => {
@@ -389,9 +419,14 @@ export function PatientPendingMobileCard({
         </div>
       </div>
 
-      {/* Fila 2: Solo cantidad de estudios y estados */}
+      {/* Fila 2: Cantidad de estudios, lupa de adjuntos y estados */}
       <div className="flex flex-wrap items-center gap-1.5">
         {renderStudyCountCell(totalPatientTasks)}
+        {renderAttachmentViewerButton(
+          patient,
+          attachmentCount,
+          onViewAttachments,
+        )}
         {renderStatusContent(tasks, density)}
       </div>
     </div>

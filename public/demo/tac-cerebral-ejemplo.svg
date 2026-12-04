@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1200" width="1200" height="1200">
+  <defs>
+    <radialGradient id="ct-bg" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#181c22" />
+      <stop offset="75%" stop-color="#090b0e" />
+      <stop offset="100%" stop-color="#030406" />
+    </radialGradient>
+    <radialGradient id="brain-parenchyma" cx="50%" cy="48%" r="50%">
+      <stop offset="0%" stop-color="#4e5560" />
+      <stop offset="68%" stop-color="#69717e" />
+      <stop offset="92%" stop-color="#87909d" />
+      <stop offset="100%" stop-color="#58606b" />
+    </radialGradient>
+    <filter id="ct-blur">
+      <feGaussianBlur stdDeviation="6" />
+    </filter>
+    <filter id="ct-soft">
+      <feGaussianBlur stdDeviation="3" />
+    </filter>
+  </defs>
+
+  <rect width="1200" height="1200" fill="url(#ct-bg)" />
+
+  <!-- Calota craneal exterior -->
+  <ellipse cx="600" cy="600" rx="340" ry="415" fill="#e5ebf2" opacity="0.92" filter="url(#ct-soft)" />
+  <ellipse cx="600" cy="600" rx="306" ry="380" fill="#1b1f26" />
+
+  <!-- Parénquima cerebral -->
+  <ellipse cx="600" cy="600" rx="292" ry="365" fill="url(#brain-parenchyma)" filter="url(#ct-soft)" />
+
+  <!-- Hoz cerebral (línea media) -->
+  <line x1="600" y1="242" x2="600" y2="958" stroke="#9aa3b0" stroke-width="5" opacity="0.7" />
+
+  <!-- Surcos corticales -->
+  <g stroke="#292f38" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.75" filter="url(#ct-blur)">
+    <path d="M580 285 Q490 315 440 365" />
+    <path d="M575 350 Q450 375 380 445" />
+    <path d="M565 440 Q435 450 355 520" />
+    <path d="M565 550 Q425 565 345 620" />
+    <path d="M570 660 Q435 685 365 745" />
+    <path d="M578 765 Q465 805 415 865" />
+
+    <path d="M620 285 Q710 315 760 365" />
+    <path d="M625 350 Q750 375 820 445" />
+    <path d="M635 440 Q765 450 845 520" />
+    <path d="M635 550 Q775 565 855 620" />
+    <path d="M630 660 Q765 685 835 745" />
+    <path d="M622 765 Q735 805 785 865" />
+  </g>
+
+  <!-- Ventrículos laterales (mariposa central oscura) -->
+  <g fill="#12161c" filter="url(#ct-blur)">
+    <path d="M594 465 C555 425 510 435 512 490 C514 540 555 560 584 580 C550 615 512 655 518 710 C524 755 565 735 594 670 Z" />
+    <path d="M606 465 C645 425 690 435 688 490 C686 540 645 560 616 580 C650 615 688 655 682 710 C676 755 635 735 606 670 Z" />
+  </g>
+
+  <!-- Plexos coroideos calcificados -->
+  <circle cx="546" cy="692" r="10" fill="#dbe2eb" opacity="0.8" filter="url(#ct-soft)" />
+  <circle cx="654" cy="692" r="10" fill="#dbe2eb" opacity="0.8" filter="url(#ct-soft)" />
+
+  <!-- Escala lateral y metadatos DICOM -->
+  <g fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+    <text x="56" y="76" font-size="22" font-weight="700">TAC CEREBRAL AXIAL S/C</text>
+    <text x="56" y="106" font-size="16" fill="#94a3b8">DEMO CLÍNICA · CORTE 14/28 · WL:40 WW:80</text>
+    <text x="56" y="608" font-size="20" font-weight="700">R</text>
+    <text x="1144" y="608" text-anchor="end" font-size="20" font-weight="700">L</text>
+
+    <!-- Regla de medición en cm -->
+    <line x1="1115" y1="360" x2="1115" y2="840" stroke="#94a3b8" stroke-width="2" />
+    <line x1="1102" y1="360" x2="1115" y2="360" stroke="#94a3b8" stroke-width="2" />
+    <line x1="1102" y1="480" x2="1115" y2="480" stroke="#94a3b8" stroke-width="2" />
+    <line x1="1102" y1="600" x2="1115" y2="600" stroke="#94a3b8" stroke-width="2" />
+    <line x1="1102" y1="720" x2="1115" y2="720" stroke="#94a3b8" stroke-width="2" />
+    <line x1="1102" y1="840" x2="1115" y2="840" stroke="#94a3b8" stroke-width="2" />
+    <text x="1090" y="605" text-anchor="end" font-size="15" fill="#94a3b8">10 cm</text>
+  </g>
+</svg>

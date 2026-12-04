@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1400" width="1200" height="1400">
+  <defs>
+    <radialGradient id="rx-vignette" cx="50%" cy="48%" r="58%">
+      <stop offset="0%" stop-color="#222b38" />
+      <stop offset="65%" stop-color="#11161d" />
+      <stop offset="100%" stop-color="#05070a" />
+    </radialGradient>
+    <radialGradient id="lung-left" cx="52%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#0c1015" />
+      <stop offset="72%" stop-color="#1c2430" />
+      <stop offset="100%" stop-color="#3c4756" />
+    </radialGradient>
+    <radialGradient id="lung-right" cx="48%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#0c1015" />
+      <stop offset="72%" stop-color="#1c2430" />
+      <stop offset="100%" stop-color="#3c4756" />
+    </radialGradient>
+    <linearGradient id="spine-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#4e5968" />
+      <stop offset="50%" stop-color="#aeb8c4" />
+      <stop offset="100%" stop-color="#4e5968" />
+    </linearGradient>
+    <linearGradient id="rib-stroke" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8c97a6" stop-opacity="0.7" />
+      <stop offset="50%" stop-color="#cfd6df" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#768190" stop-opacity="0.35" />
+    </linearGradient>
+    <filter id="soft-blur">
+      <feGaussianBlur stdDeviation="8" />
+    </filter>
+    <filter id="heavy-blur">
+      <feGaussianBlur stdDeviation="16" />
+    </filter>
+  </defs>
+
+  <rect width="1200" height="1400" fill="url(#rx-vignette)" />
+
+  <!-- Silueta del tórax y hombros -->
+  <path
+    d="M120 1320 L155 620 C165 440 245 310 385 265 L495 230 L500 120 L700 120 L705 230 L815 265 C955 310 1035 440 1045 620 L1080 1320 Z"
+    fill="#2c3543"
+    opacity="0.58"
+    filter="url(#heavy-blur)"
+  />
+
+  <!-- Campos pulmonares -->
+  <path
+    d="M548 310 C430 305 320 400 280 570 C248 710 242 900 268 1035 C345 1010 438 995 535 1020 C548 840 555 540 548 310 Z"
+    fill="url(#lung-left)"
+    filter="url(#soft-blur)"
+  />
+  <path
+    d="M652 310 C770 305 880 400 920 570 C952 710 958 900 932 1035 C855 1010 762 995 665 1020 C652 840 645 540 652 310 Z"
+    fill="url(#lung-right)"
+    filter="url(#soft-blur)"
+  />
+
+  <!-- Trama vascular hiliar -->
+  <g stroke="#5c6878" stroke-width="4" fill="none" opacity="0.45" filter="url(#soft-blur)">
+    <path d="M540 560 Q450 540 370 590" />
+    <path d="M535 610 Q440 650 340 730" />
+    <path d="M530 660 Q460 760 390 890" />
+    <path d="M660 560 Q750 540 830 590" />
+    <path d="M665 610 Q760 650 860 730" />
+    <path d="M670 660 Q740 760 810 890" />
+  </g>
+
+  <!-- Columna vertebral y mediastino -->
+  <rect x="558" y="180" width="84" height="960" rx="22" fill="url(#spine-grad)" opacity="0.72" filter="url(#soft-blur)" />
+  <rect x="588" y="160" width="24" height="370" rx="12" fill="#0d1218" opacity="0.7" />
+
+  <!-- Silueta cardíaca -->
+  <path
+    d="M580 565 C655 565 730 620 775 735 C810 825 802 955 725 995 C645 1015 560 985 548 920 C535 815 545 645 580 565 Z"
+    fill="#9ca8b8"
+    opacity="0.78"
+    filter="url(#heavy-blur)"
+  />
+
+  <!-- Diafragma y abdomen superior -->
+  <path
+    d="M230 1055 Q395 975 560 1045 L560 1350 L185 1350 Z"
+    fill="#828e9e"
+    opacity="0.68"
+    filter="url(#heavy-blur)"
+  />
+  <path
+    d="M640 1045 Q805 965 970 1060 L1015 1350 L640 1350 Z"
+    fill="#8e9aa9"
+    opacity="0.72"
+    filter="url(#heavy-blur)"
+  />
+
+  <!-- Costillas posteriores y anteriores -->
+  <g fill="none" stroke="url(#rib-stroke)" stroke-linecap="round" filter="url(#soft-blur)">
+    <path d="M552 340 C430 330 330 385 285 470" stroke-width="16" />
+    <path d="M552 415 C415 405 305 470 262 565" stroke-width="17" />
+    <path d="M552 495 C405 490 290 560 250 665" stroke-width="18" />
+    <path d="M552 580 C400 580 285 655 246 765" stroke-width="18" />
+    <path d="M552 670 C405 675 292 750 254 860" stroke-width="17" />
+    <path d="M552 765 C415 775 305 845 270 950" stroke-width="16" />
+    <path d="M552 860 C435 875 338 935 305 1020" stroke-width="15" />
+
+    <path d="M648 340 C770 330 870 385 915 470" stroke-width="16" />
+    <path d="M648 415 C785 405 895 470 938 565" stroke-width="17" />
+    <path d="M648 495 C795 490 910 560 950 665" stroke-width="18" />
+    <path d="M648 580 C800 580 915 655 954 765" stroke-width="18" />
+    <path d="M648 670 C795 675 908 750 946 860" stroke-width="17" />
+    <path d="M648 765 C785 775 895 845 930 950" stroke-width="16" />
+    <path d="M648 860 C765 875 862 935 895 1020" stroke-width="15" />
+
+    <!-- Clavículas -->
+    <path d="M550 305 C445 280 345 292 225 355" stroke="#d5dce5" stroke-width="20" opacity="0.72" />
+    <path d="M650 305 C755 280 855 292 975 355" stroke="#d5dce5" stroke-width="20" opacity="0.72" />
+  </g>
+
+  <!-- Marcador radiográfico y metadatos DICOM -->
+  <g fill="#d6e2f0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" opacity="0.9">
+    <rect x="64" y="64" width="64" height="64" rx="8" fill="#0f1722" stroke="#9fb1c8" stroke-width="2" />
+    <text x="96" y="109" text-anchor="middle" font-size="38" font-weight="700">R</text>
+    <text x="150" y="92" font-size="22" font-weight="700">RX TÓRAX PORTÁTIL AP</text>
+    <text x="150" y="122" font-size="17" fill="#9fb1c8">DEMO CLÍNICA · 110 kVp · 2.5 mAs</text>
+    <text x="1136" y="1340" text-anchor="end" font-size="16" fill="#9fb1c8">SSC VISOR · ESCALA GRISES</text>
+  </g>
+</svg>

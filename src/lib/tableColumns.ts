@@ -24,7 +24,7 @@ export const PENDING_COLUMN_META: Record<PendingColumnId, PendingColumnMeta> = {
   bed: { id: "bed", label: "Cama", align: "left", sortable: true },
   studyCount: {
     id: "studyCount",
-    label: "Estudios",
+    label: "Total de Estudios",
     align: "center",
     sortable: true,
   },

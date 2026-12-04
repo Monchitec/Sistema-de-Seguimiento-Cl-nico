@@ -10,22 +10,74 @@ import {
 import type { ThemeConfig } from "@/types/theme";
 
 export const APP_STORE_STORAGE_KEY = "lista-pendientes:store:v1";
+const DEMO_SEED_MIGRATION_KEY = "lista-pendientes:demo-seed:v2";
+
+function applyOneTimeDemoBackfill(state: AppStoreState): AppStoreState {
+  if (typeof window === "undefined") return state;
+  try {
+    if (window.localStorage.getItem(DEMO_SEED_MIGRATION_KEY) === "1") {
+      return state;
+    }
+
+    const seedPhoneById = new Map(
+      INITIAL_SEED_DATA.patients
+        .filter((patient) => Boolean(patient.phone))
+        .map((patient) => [patient.id, patient.phone]),
+    );
+
+    const seedAttachmentsByTaskId = new Map(
+      INITIAL_SEED_DATA.tasks
+        .filter((task) => task.attachments && task.attachments.length > 0)
+        .map((task) => [task.id, task.attachments]),
+    );
+
+    const nextPatients = state.patients.map((patient) => {
+      if (patient.phone) return patient;
+      const seedPhone = seedPhoneById.get(patient.id);
+      return seedPhone ? { ...patient, phone: seedPhone } : patient;
+    });
+
+    const nextTasks = state.tasks.map((task) => {
+      if (task.attachments && task.attachments.length > 0) return task;
+      const seedAttachments = seedAttachmentsByTaskId.get(task.id);
+      return seedAttachments ? { ...task, attachments: seedAttachments } : task;
+    });
+
+    const migratedState: AppStoreState = {
+      ...state,
+      patients: nextPatients,
+      tasks: nextTasks,
+    };
+
+    window.localStorage.setItem(
+      APP_STORE_STORAGE_KEY,
+      JSON.stringify(migratedState),
+    );
+    window.localStorage.setItem(DEMO_SEED_MIGRATION_KEY, "1");
+    return migratedState;
+  } catch {
+    return state;
+  }
+}
 
 export function loadAppStoreState(): AppStoreState {
   if (typeof window === "undefined") return INITIAL_SEED_DATA;
   try {
     const raw = window.localStorage.getItem(APP_STORE_STORAGE_KEY);
-    if (!raw) return INITIAL_SEED_DATA;
+    if (!raw) {
+      window.localStorage.setItem(DEMO_SEED_MIGRATION_KEY, "1");
+      return INITIAL_SEED_DATA;
+    }
     const parsed = JSON.parse(raw) as Partial<AppStoreState>;
     if (!Array.isArray(parsed.patients) || !Array.isArray(parsed.tasks)) {
       return INITIAL_SEED_DATA;
     }
-    return {
+    return applyOneTimeDemoBackfill({
       patients: parsed.patients,
       tasks: parsed.tasks,
       familyRecords: parsed.familyRecords ?? {},
       reports: Array.isArray(parsed.reports) ? parsed.reports : [],
-    };
+    });
   } catch {
     return INITIAL_SEED_DATA;
   }

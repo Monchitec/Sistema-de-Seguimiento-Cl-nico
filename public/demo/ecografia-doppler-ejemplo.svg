@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+  <defs>
+    <radialGradient id="us-sector" cx="50%" cy="12%" r="85%">
+      <stop offset="0%" stop-color="#3c4450" />
+      <stop offset="45%" stop-color="#222831" />
+      <stop offset="100%" stop-color="#0b0e12" />
+    </radialGradient>
+    <linearGradient id="doppler-flow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ef4444" />
+      <stop offset="50%" stop-color="#f97316" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+    <clipPath id="sector-clip">
+      <path d="M 460 120 L 740 120 L 1060 760 A 720 720 0 0 1 140 760 Z" />
+    </clipPath>
+    <filter id="us-blur">
+      <feGaussianBlur stdDeviation="5" />
+    </filter>
+  </defs>
+
+  <rect width="1200" height="900" fill="#05070a" />
+
+  <!-- Sector ecográfico -->
+  <g clip-path="url(#sector-clip)">
+    <rect x="100" y="100" width="1000" height="750" fill="url(#us-sector)" />
+
+    <!-- Planos tisulares / fascia -->
+    <path d="M 160 290 Q 600 250 1040 310" stroke="#9ca3af" stroke-width="10" fill="none" opacity="0.45" filter="url(#us-blur)" />
+    <path d="M 130 390 Q 600 345 1070 405" stroke="#cbd5e1" stroke-width="8" fill="none" opacity="0.4" filter="url(#us-blur)" />
+    <path d="M 140 620 Q 600 580 1060 635" stroke="#94a3b8" stroke-width="14" fill="none" opacity="0.45" filter="url(#us-blur)" />
+
+    <!-- Luz vascular hipoecoica (vena/arteria) -->
+    <path
+      d="M 210 495 Q 590 455 980 515"
+      stroke="#040608"
+      stroke-width="64"
+      fill="none"
+      stroke-linecap="round"
+    />
+    <path
+      d="M 210 462 Q 590 422 980 482"
+      stroke="#d1d5db"
+      stroke-width="5"
+      fill="none"
+      opacity="0.7"
+    />
+    <path
+      d="M 210 528 Q 590 488 980 548"
+      stroke="#d1d5db"
+      stroke-width="5"
+      fill="none"
+      opacity="0.7"
+    />
+
+    <!-- Caja Color Doppler -->
+    <polygon
+      points="440,385 770,385 710,595 380,595"
+      fill="none"
+      stroke="#eab308"
+      stroke-width="2.5"
+      stroke-dasharray="6 4"
+    />
+    <path
+      d="M 412 490 Q 565 470 738 492"
+      stroke="url(#doppler-flow)"
+      stroke-width="34"
+      fill="none"
+      stroke-linecap="round"
+      opacity="0.88"
+      filter="url(#us-blur)"
+    />
+  </g>
+
+  <!-- Borde del cono -->
+  <path
+    d="M 460 120 L 740 120 L 1060 760 A 720 720 0 0 1 140 760 Z"
+    fill="none"
+    stroke="#475569"
+    stroke-width="2"
+  />
+
+  <!-- Barra de color Doppler y metadatos -->
+  <g fill="#cbd5e1" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">
+    <text x="56" y="68" font-size="22" font-weight="700">ECOGRAFÍA DOPPLER VENOSA</text>
+    <text x="56" y="96" font-size="16" fill="#94a3b8">DEMO CLÍNICA · LINEAL 7.5 MHz · PRF 1.8 kHz</text>
+
+    <rect x="1116" y="210" width="22" height="220" rx="4" fill="url(#doppler-flow)" transform="rotate(90 1127 320)" opacity="0" />
+    <linearGradient id="doppler-bar" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ef4444" />
+      <stop offset="45%" stop-color="#f97316" />
+      <stop offset="50%" stop-color="#0f172a" />
+      <stop offset="55%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+    <rect x="1114" y="220" width="20" height="240" rx="4" fill="url(#doppler-bar)" stroke="#64748b" stroke-width="1.5" />
+    <text x="1124" y="206" text-anchor="middle" font-size="14">+18</text>
+    <text x="1124" y="482" text-anchor="middle" font-size="14">-18</text>
+    <text x="1124" y="504" text-anchor="middle" font-size="12" fill="#94a3b8">cm/s</text>
+
+    <text x="1144" y="854" text-anchor="end" font-size="15" fill="#94a3b8">FLUJO CONSERVADO · SIN TROMBOS</text>
+  </g>
+</svg>
