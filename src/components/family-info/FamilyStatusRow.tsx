@@ -79,7 +79,7 @@ export function FamilyStatusRow({
               "inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
               "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
               isInformed
-                ? "border-status-done-border bg-status-done-soft text-status-done"
+                ? "border-status-success-border bg-status-success-soft text-status-success"
                 : "border-border bg-muted text-muted-foreground hover:text-foreground",
             )}
           >
@@ -87,7 +87,7 @@ export function FamilyStatusRow({
               className={cn(
                 "flex h-4 w-4 items-center justify-center rounded border",
                 isInformed
-                  ? "border-status-done bg-status-done text-status-done-foreground"
+                  ? "border-status-success bg-status-success text-status-success-foreground"
                   : "border-border bg-card",
               )}
             >

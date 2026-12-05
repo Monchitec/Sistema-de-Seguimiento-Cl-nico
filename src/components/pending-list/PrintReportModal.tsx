@@ -21,6 +21,7 @@ import {
   DEFAULT_PRINT_OPTIONS,
   generatePrintableReportHtml,
   getFamilyStatusLabel,
+  isStudiesSectionActive,
   printClinicalReportHtml,
 } from "@/lib/printReport";
 import type { PrintReportOptions } from "@/lib/printReport";
@@ -81,6 +82,7 @@ export function PrintReportModal({
       buildPrintReportData(patients, tasks, familyRecords, reports, options),
     [patients, tasks, familyRecords, reports, options],
   );
+  const studiesActive = isStudiesSectionActive(options);
 
   function toggleOption<K extends keyof PrintReportOptions>(key: K) {
     setOptions((prev) => ({
@@ -120,13 +122,19 @@ export function PrintReportModal({
             <strong className="text-foreground">
               {dataset.totals.patients}
             </strong>{" "}
-            pacientes ·{" "}
-            <strong className="text-foreground">
-              {dataset.totals.pending +
-                dataset.totals.inProgress +
-                dataset.totals.completed}
-            </strong>{" "}
-            estudios
+            pacientes
+            {studiesActive ? (
+              <>
+                {" "}
+                ·{" "}
+                <strong className="text-foreground">
+                  {dataset.totals.pending +
+                    dataset.totals.inProgress +
+                    dataset.totals.completed}
+                </strong>{" "}
+                estudios
+              </>
+            ) : null}
             {options.includeNotes ? (
               <>
                 {" "}
@@ -159,83 +167,96 @@ export function PrintReportModal({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Panel izquierdo compacto */}
         <div className="space-y-3 lg:col-span-3">
-          {/* Estados de pendientes en chips compactos */}
+          {/* Estados de pendientes independientes */}
           <div className="border-border bg-muted space-y-2 rounded-xl border p-3">
-            <div className="text-muted-foreground text-xs font-bold tracking-wide uppercase">
-              Estados
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  {
-                    key: "includePending",
-                    label: "Pendiente",
-                    icon: (
-                      <Hourglass
-                        className="text-status-pending h-3.5 w-3.5"
-                        strokeWidth={2}
-                      />
-                    ),
-                  },
-                  {
-                    key: "includeInProgress",
-                    label: "En proceso",
-                    icon: (
-                      <Activity
-                        className="text-status-progress h-3.5 w-3.5"
-                        strokeWidth={2}
-                      />
-                    ),
-                  },
-                  {
-                    key: "includeCompleted",
-                    label: "Finalizado",
-                    icon: (
-                      <CheckCircle2
-                        className="text-status-done h-3.5 w-3.5"
-                        strokeWidth={2}
-                      />
-                    ),
-                  },
-                ] as const
-              ).map((item) => {
-                const checked = options[item.key];
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    role="checkbox"
-                    aria-checked={checked}
-                    onClick={() => toggleOption(item.key)}
-                    className={cn(
-                      "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors",
-                      checked
-                        ? "border-primary-border bg-card text-foreground"
-                        : "border-border bg-muted text-muted-foreground",
-                    )}
-                  >
-                    <CheckSquare checked={checked} />
-                    {item.icon}
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
             <button
               type="button"
               role="checkbox"
-              aria-checked={options.includePatientsWithoutTasks}
-              onClick={() => toggleOption("includePatientsWithoutTasks")}
-              className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-2 pt-0.5 text-left text-xs font-medium"
+              aria-checked={options.includeStudies}
+              onClick={() => toggleOption("includeStudies")}
+              className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
             >
-              <CheckSquare checked={options.includePatientsWithoutTasks} />
-              <span>Incluir sin pendientes</span>
+              <span className="text-foreground text-xs font-bold tracking-wide uppercase">
+                Pendientes / Estudios
+              </span>
+              <CheckSquare checked={options.includeStudies} />
             </button>
+
+            {options.includeStudies ? (
+              <>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      {
+                        key: "includePending",
+                        label: "Pendiente",
+                        icon: (
+                          <Hourglass
+                            className="text-status-pending h-3.5 w-3.5"
+                            strokeWidth={2}
+                          />
+                        ),
+                      },
+                      {
+                        key: "includeInProgress",
+                        label: "En proceso",
+                        icon: (
+                          <Activity
+                            className="text-status-progress h-3.5 w-3.5"
+                            strokeWidth={2}
+                          />
+                        ),
+                      },
+                      {
+                        key: "includeCompleted",
+                        label: "Finalizado",
+                        icon: (
+                          <CheckCircle2
+                            className="text-status-done h-3.5 w-3.5"
+                            strokeWidth={2}
+                          />
+                        ),
+                      },
+                    ] as const
+                  ).map((item) => {
+                    const checked = options[item.key];
+                    return (
+                      <button
+                        key={item.key}
+                        type="button"
+                        role="checkbox"
+                        aria-checked={checked}
+                        onClick={() => toggleOption(item.key)}
+                        className={cn(
+                          "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors",
+                          checked
+                            ? "border-primary-border bg-card text-foreground"
+                            : "border-border bg-muted text-muted-foreground",
+                        )}
+                      >
+                        <CheckSquare checked={checked} />
+                        {item.icon}
+                        <span>{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={options.includePatientsWithoutTasks}
+                  onClick={() => toggleOption("includePatientsWithoutTasks")}
+                  className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-2 pt-0.5 text-left text-xs font-medium"
+                >
+                  <CheckSquare checked={options.includePatientsWithoutTasks} />
+                  <span>Incluir sin pendientes</span>
+                </button>
+              </>
+            ) : null}
           </div>
 
-          {/* Información Familiar: check al lado del título */}
+          {/* Información Familiar: independiente de pendientes */}
           <div className="border-border bg-muted space-y-2 rounded-xl border p-3">
             <button
               type="button"
@@ -257,6 +278,7 @@ export function PrintReportModal({
               onChange={(event) =>
                 setOptions((prev) => ({
                   ...prev,
+                  showFamilyInfo: true,
                   familyFilter: event.target.value as FamilyFilter,
                 }))
               }
@@ -338,8 +360,12 @@ export function PrintReportModal({
                       <th className="px-2.5 py-2 font-semibold">DNI</th>
                       <th className="px-2.5 py-2 font-semibold">Paciente</th>
                       <th className="px-2.5 py-2 font-semibold">Cama</th>
-                      <th className="px-2.5 py-2 font-semibold">Estudios</th>
-                      <th className="px-2.5 py-2 font-semibold">Estado</th>
+                      {studiesActive ? (
+                        <>
+                          <th className="px-2.5 py-2 font-semibold">Estudios</th>
+                          <th className="px-2.5 py-2 font-semibold">Estado</th>
+                        </>
+                      ) : null}
                       {options.showFamilyInfo ? (
                         <th className="px-2.5 py-2 font-semibold">Familiar</th>
                       ) : null}
@@ -357,7 +383,7 @@ export function PrintReportModal({
                           familyRecord?.status ?? "unregistered";
                         const famVariant =
                           famStatus === "informed"
-                            ? "done"
+                            ? "success"
                             : famStatus === "not_informed"
                               ? "alert"
                               : "neutral";
@@ -399,47 +425,56 @@ export function PrintReportModal({
                                 {patient.bedNumber}
                               </Badge>
                             </td>
-                            <td className="px-2.5 py-2">
-                              {pTasks.length === 0 ? (
-                                <span className="text-muted-foreground">
-                                  Sin estudios
-                                </span>
-                              ) : (
-                                <div className="space-y-1.5">
-                                  {pTasks.map((task) => (
-                                    <div key={task.id} className="leading-snug">
-                                      <span className="text-foreground font-medium">
-                                        {task.title}
-                                      </span>{" "}
-                                      <span className="text-muted-foreground tabular-nums">
-                                        ({formatDateDMY(task.scheduledDate)})
-                                      </span>
+                            {studiesActive ? (
+                              <>
+                                <td className="px-2.5 py-2">
+                                  {pTasks.length === 0 ? (
+                                    <span className="text-muted-foreground">
+                                      Sin estudios
+                                    </span>
+                                  ) : (
+                                    <div className="space-y-1.5">
+                                      {pTasks.map((task) => (
+                                        <div
+                                          key={task.id}
+                                          className="leading-snug"
+                                        >
+                                          <span className="text-foreground font-medium">
+                                            {task.title}
+                                          </span>{" "}
+                                          <span className="text-muted-foreground tabular-nums">
+                                            ({formatDateDMY(task.scheduledDate)})
+                                          </span>
+                                        </div>
+                                      ))}
                                     </div>
-                                  ))}
-                                </div>
-                              )}
-                            </td>
-                            <td className="px-2.5 py-2 whitespace-nowrap">
-                              {pTasks.length === 0 ? (
-                                <Badge variant="neutral">Sin pendientes</Badge>
-                              ) : (
-                                <div className="flex flex-col items-start gap-1">
-                                  {pTasks.map((task) => {
-                                    const variant =
-                                      task.status === "pending"
-                                        ? "pending"
-                                        : task.status === "in_progress"
-                                          ? "progress"
-                                          : "done";
-                                    return (
-                                      <Badge key={task.id} variant={variant}>
-                                        {getPendingStatusLabel(task.status)}
-                                      </Badge>
-                                    );
-                                  })}
-                                </div>
-                              )}
-                            </td>
+                                  )}
+                                </td>
+                                <td className="px-2.5 py-2 whitespace-nowrap">
+                                  {pTasks.length === 0 ? (
+                                    <Badge variant="neutral">
+                                      Sin pendientes
+                                    </Badge>
+                                  ) : (
+                                    <div className="flex flex-col items-start gap-1">
+                                      {pTasks.map((task) => {
+                                        const variant =
+                                          task.status === "pending"
+                                            ? "pending"
+                                            : task.status === "in_progress"
+                                              ? "progress"
+                                              : "done";
+                                        return (
+                                          <Badge key={task.id} variant={variant}>
+                                            {getPendingStatusLabel(task.status)}
+                                          </Badge>
+                                        );
+                                      })}
+                                    </div>
+                                  )}
+                                </td>
+                              </>
+                            ) : null}
                             {options.showFamilyInfo ? (
                               <td className="px-2.5 py-2">
                                 <Badge variant={famVariant}>

@@ -2,7 +2,13 @@ import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
 export type BadgeVariant =
-  "neutral" | "primary" | "pending" | "progress" | "done" | "alert";
+  | "neutral"
+  | "primary"
+  | "pending"
+  | "progress"
+  | "done"
+  | "success"
+  | "alert";
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant;
@@ -16,6 +22,8 @@ const BADGE_VARIANTS: Record<BadgeVariant, string> = {
   progress:
     "bg-status-progress-soft text-status-progress border-status-progress-border",
   done: "bg-status-done-soft text-status-done border-status-done-border",
+  success:
+    "bg-status-success-soft text-status-success border-status-success-border",
   alert: "bg-status-alert-soft text-status-alert border-status-alert-border",
 };
 

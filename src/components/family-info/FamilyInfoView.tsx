@@ -1,13 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search, Users } from "lucide-react";
+import { Printer, Search, Users } from "lucide-react";
+import { FamilyPrintModal } from "@/components/family-info/FamilyPrintModal";
 import { FamilyStatusRow } from "@/components/family-info/FamilyStatusRow";
 import { usePendingStore } from "@/components/shared/providers/PendingStoreProvider";
 import { Card } from "@/components/shared/ui/Card";
 import { EmptyState } from "@/components/shared/ui/EmptyState";
 import { Input } from "@/components/shared/ui/Input";
 import { cn } from "@/lib/cn";
+import { formatClockTime, formatLongDate } from "@/lib/dates";
 import { matchesPatientQuery } from "@/lib/workflow";
 import type { FamilyFilter } from "@/types/family";
 
@@ -23,6 +25,14 @@ export function FamilyInfoView() {
     usePendingStore();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FamilyFilter>("all");
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [printGeneratedAt, setPrintGeneratedAt] = useState("");
+
+  function handleOpenPrintModal() {
+    const now = new Date();
+    setPrintGeneratedAt(`${formatLongDate(now)} · ${formatClockTime(now)}`);
+    setIsPrintModalOpen(true);
+  }
 
   const counts = useMemo(() => {
     let informed = 0;
@@ -86,19 +96,31 @@ export function FamilyInfoView() {
             })}
           </div>
 
-          <div className="relative w-full lg:max-w-md lg:flex-1">
-            <Search
-              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2"
-              strokeWidth={1.75}
-            />
-            <Input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Buscar paciente, DNI o cama..."
-              aria-label="Buscar paciente en información familiar"
-              className="pl-10"
-            />
+          <div className="flex w-full items-center gap-2 lg:max-w-md lg:flex-1">
+            <div className="relative flex-1">
+              <Search
+                className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2"
+                strokeWidth={1.75}
+              />
+              <Input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Buscar paciente, DNI o cama..."
+                aria-label="Buscar paciente en información familiar"
+                className="pl-10"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleOpenPrintModal}
+              title="Imprimir reporte de Información Familiar"
+              aria-label="Imprimir o exportar Información Familiar en PDF"
+              className="border-border bg-muted text-foreground hover:border-primary hover:bg-primary-soft hover:text-primary focus-visible:ring-primary inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl border p-2.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <Printer className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+            </button>
           </div>
         </div>
       </Card>
@@ -132,6 +154,15 @@ export function FamilyInfoView() {
           </div>
         )}
       </Card>
+      <FamilyPrintModal
+        key={isPrintModalOpen ? `family-print-${filter}` : "family-print-closed"}
+        open={isPrintModalOpen}
+        patients={patients}
+        familyRecords={familyRecords}
+        initialFilter={filter}
+        generatedAtLabel={printGeneratedAt}
+        onClose={() => setIsPrintModalOpen(false)}
+      />
     </section>
   );
 }

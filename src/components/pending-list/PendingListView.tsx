@@ -47,7 +47,7 @@ type PatientTab = "all" | PatientSide;
 const PATIENT_TABS: readonly { key: PatientTab; label: string }[] = [
   { key: "all", label: "Lista de Pacientes" },
   { key: "A", label: "Lado A" },
-  { key: "B", label: "Lado B" },
+  { key: "Z", label: "Lado Z" },
 ];
 
 type SortConfig =
@@ -92,7 +92,6 @@ export function PendingListView() {
     removeAttachmentFromTask,
     addPatient,
     addPatientAndPending,
-    updatePatientSide,
     deletePending,
     handleTogglePendingStep,
     handleToggleInProgressStep,
@@ -138,7 +137,7 @@ export function PendingListView() {
     () => ({
       all: patients.length,
       A: patients.filter((patient) => patient.side === "A").length,
-      B: patients.filter((patient) => patient.side === "B").length,
+      Z: patients.filter((patient) => patient.side === "Z").length,
     }),
     [patients],
   );
@@ -372,7 +371,7 @@ export function PendingListView() {
           <LiveClock />
         </div>
 
-        {/* Pestañas reales de carpeta clínica: Lista de Pacientes, Lado A y Lado B */}
+        {/* Pestañas reales de carpeta clínica: Lista de Pacientes, Lado A y Lado Z */}
         <div
           className="clinical-folder-tabs"
           role="tablist"
@@ -434,7 +433,7 @@ export function PendingListView() {
                   !isFirst && "clinical-folder-tab-side",
                 )}
               >
-                {/* Ala izquierda: esquina redondeada en Lista de Pacientes, inclinada en Lado A / Lado B */}
+                {/* Ala izquierda: esquina redondeada en Lista de Pacientes, inclinada en Lado A / Lado Z */}
                 {isFirst ? (
                   <svg
                     aria-hidden="true"
@@ -757,7 +756,6 @@ export function PendingListView() {
         }
         onClose={() => setSelectedPatientId(null)}
         onAddPending={handleOpenAddPendingForPatient}
-        onUpdateSide={updatePatientSide}
         onTogglePending={handleTogglePendingStep}
         onToggleInProgress={handleToggleInProgressStep}
         onToggleCompleted={handleToggleCompletedStep}

@@ -1,4 +1,4 @@
-export type PatientSide = "A" | "B";
+export type PatientSide = "A" | "Z";
 
 export interface Patient {
   id: string;

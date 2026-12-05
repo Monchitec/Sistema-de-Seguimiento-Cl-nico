@@ -201,7 +201,7 @@ export function AddPatientModal({
                 role="radiogroup"
                 aria-label="Seleccionar lado del paciente"
               >
-                {(["A", "B"] as const).map((option) => {
+                {(["A", "Z"] as const).map((option) => {
                   const selected = side === option;
                   return (
                     <button

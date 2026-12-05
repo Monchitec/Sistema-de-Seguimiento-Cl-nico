@@ -64,9 +64,8 @@ function applyOneTimeDemoBackfill(state: AppStoreState): AppStoreState {
 function applyOneTimeSideBackfill(state: AppStoreState): AppStoreState {
   if (typeof window === "undefined") return state;
   try {
-    if (window.localStorage.getItem(SIDE_SEED_MIGRATION_KEY) === "1") {
-      return state;
-    }
+    const alreadyMigrated =
+      window.localStorage.getItem(SIDE_SEED_MIGRATION_KEY) === "1";
 
     const seedSideById = new Map(
       INITIAL_SEED_DATA.patients
@@ -74,11 +73,25 @@ function applyOneTimeSideBackfill(state: AppStoreState): AppStoreState {
         .map((patient) => [patient.id, patient.side]),
     );
 
+    let changed = !alreadyMigrated;
     const nextPatients = state.patients.map((patient) => {
-      if (patient.side) return patient;
-      const seedSide = seedSideById.get(patient.id);
-      return seedSide ? { ...patient, side: seedSide } : patient;
+      if ((patient.side as string | undefined) === "B") {
+        changed = true;
+        return { ...patient, side: "Z" as const };
+      }
+      if (!alreadyMigrated && !patient.side) {
+        const seedSide = seedSideById.get(patient.id);
+        if (seedSide) {
+          changed = true;
+          return { ...patient, side: seedSide };
+        }
+      }
+      return patient;
     });
+
+    if (!changed) {
+      return state;
+    }
 
     const migratedState: AppStoreState = {
       ...state,

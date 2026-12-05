@@ -11,6 +11,7 @@ import type { PendingTask } from "@/types/pending";
 import type { ClinicalReport } from "@/types/report";
 
 export interface PrintReportOptions {
+  includeStudies: boolean;
   includePending: boolean;
   includeInProgress: boolean;
   includeCompleted: boolean;
@@ -22,6 +23,7 @@ export interface PrintReportOptions {
 }
 
 export const DEFAULT_PRINT_OPTIONS: PrintReportOptions = {
+  includeStudies: true,
   includePending: true,
   includeInProgress: true,
   includeCompleted: true,
@@ -31,6 +33,15 @@ export const DEFAULT_PRINT_OPTIONS: PrintReportOptions = {
   includeNotes: true,
   includeGeneralNotes: true,
 };
+
+export function isStudiesSectionActive(options: PrintReportOptions): boolean {
+  return (
+    options.includeStudies &&
+    (options.includePending ||
+      options.includeInProgress ||
+      options.includeCompleted)
+  );
+}
 
 export interface PrintablePatientRow {
   patient: Patient;
@@ -67,6 +78,7 @@ export function buildPrintReportData(
   options: PrintReportOptions,
 ): PrintableReportDataset {
   const rows: PrintablePatientRow[] = [];
+  const studiesActive = isStudiesSectionActive(options);
   let pending = 0;
   let inProgress = 0;
   let completed = 0;
@@ -80,6 +92,7 @@ export function buildPrintReportData(
       familyRecord?.status ?? "unregistered";
 
     if (
+      options.showFamilyInfo &&
       options.familyFilter !== "all" &&
       familyStatus !== options.familyFilter
     ) {
@@ -89,14 +102,16 @@ export function buildPrintReportData(
     const allPatientTasks = tasks.filter(
       (task) => task.patientId === patient.id,
     );
-    const matchingTasks = allPatientTasks.filter((task) => {
-      if (task.status === "pending") return options.includePending;
-      if (task.status === "in_progress") return options.includeInProgress;
-      return options.includeCompleted;
-    });
+    const matchingTasks = studiesActive
+      ? allPatientTasks.filter((task) => {
+          if (task.status === "pending") return options.includePending;
+          if (task.status === "in_progress") return options.includeInProgress;
+          return options.includeCompleted;
+        })
+      : [];
 
     const hasNoTasksAtAll = allPatientTasks.length === 0;
-    if (matchingTasks.length === 0) {
+    if (studiesActive && matchingTasks.length === 0) {
       if (!(hasNoTasksAtAll && options.includePatientsWithoutTasks)) {
         continue;
       }
@@ -154,18 +169,24 @@ function escapeHtml(text: string): string {
 }
 
 function buildActiveFiltersSummary(options: PrintReportOptions): string {
-  const states: string[] = [];
-  if (options.includePending) states.push("Pendiente");
-  if (options.includeInProgress) states.push("En proceso");
-  if (options.includeCompleted) states.push("Finalizado");
-  const statesText = states.length > 0 ? states.join(", ") : "Ninguno";
+  const parts: string[] = [];
+  if (isStudiesSectionActive(options)) {
+    const states: string[] = [];
+    if (options.includePending) states.push("Pendiente");
+    if (options.includeInProgress) states.push("En proceso");
+    if (options.includeCompleted) states.push("Finalizado");
+    parts.push(`Estados: ${states.join(", ")}`);
+  }
 
-  const familyText =
-    options.familyFilter === "all"
-      ? "Todos"
-      : getFamilyStatusLabel(options.familyFilter);
+  if (options.showFamilyInfo) {
+    const familyText =
+      options.familyFilter === "all"
+        ? "Todos"
+        : getFamilyStatusLabel(options.familyFilter);
+    parts.push(`Familiar: ${familyText}`);
+  }
 
-  return `Estados: ${statesText} · Familiar: ${familyText}`;
+  return parts.length > 0 ? parts.join(" · ") : "Solo notas clínicas";
 }
 
 export function generatePrintableReportHtml(
@@ -174,45 +195,53 @@ export function generatePrintableReportHtml(
   generatedAtLabel: string,
 ): string {
   const filtersSummary = escapeHtml(buildActiveFiltersSummary(options));
+  const studiesActive = isStudiesSectionActive(options);
 
-  const colCount = options.showFamilyInfo ? 6 : 5;
+  const colCount =
+    3 + (studiesActive ? 2 : 0) + (options.showFamilyInfo ? 1 : 0);
 
   const tableRowsHtml =
     dataset.rows.length === 0
       ? `<tr><td colspan="${colCount}" class="empty-cell">No hay pacientes que coincidan con los filtros seleccionados.</td></tr>`
       : dataset.rows
           .map(({ patient, tasks, familyRecord, reports }) => {
-            const studiesHtml =
-              tasks.length === 0
-                ? `<span class="muted-text">Sin estudios</span>`
-                : `<ul class="study-list">${tasks
-                    .map(
-                      (task) => `<li>
-                        <span class="task-title">${escapeHtml(task.title)}</span>
-                        <span class="task-date">(${escapeHtml(formatDateDMY(task.scheduledDate))})</span>
-                      </li>`,
-                    )
-                    .join("")}</ul>`;
+            const studiesCellsHtml = studiesActive
+              ? (() => {
+                  const studiesHtml =
+                    tasks.length === 0
+                      ? `<span class="muted-text">Sin estudios</span>`
+                      : `<ul class="study-list">${tasks
+                          .map(
+                            (task) => `<li>
+                              <span class="task-title">${escapeHtml(task.title)}</span>
+                              <span class="task-date">(${escapeHtml(formatDateDMY(task.scheduledDate))})</span>
+                            </li>`,
+                          )
+                          .join("")}</ul>`;
 
-            const statesHtml =
-              tasks.length === 0
-                ? `<span class="badge badge-neutral">Sin pendientes</span>`
-                : `<ul class="study-list">${tasks
-                    .map((task) => {
-                      const cls =
-                        task.status === "pending"
-                          ? "badge-pending"
-                          : task.status === "in_progress"
-                            ? "badge-progress"
-                            : "badge-done";
-                      return `<li><span class="badge ${cls}">${escapeHtml(getPendingStatusLabel(task.status))}</span></li>`;
-                    })
-                    .join("")}</ul>`;
+                  const statesHtml =
+                    tasks.length === 0
+                      ? `<span class="badge badge-neutral">Sin pendientes</span>`
+                      : `<ul class="study-list">${tasks
+                          .map((task) => {
+                            const cls =
+                              task.status === "pending"
+                                ? "badge-pending"
+                                : task.status === "in_progress"
+                                  ? "badge-progress"
+                                  : "badge-done";
+                            return `<li><span class="badge ${cls}">${escapeHtml(getPendingStatusLabel(task.status))}</span></li>`;
+                          })
+                          .join("")}</ul>`;
+
+                  return `<td>${studiesHtml}</td><td>${statesHtml}</td>`;
+                })()
+              : "";
 
             const familyStatus = familyRecord?.status ?? "unregistered";
             const familyCls =
               familyStatus === "informed"
-                ? "badge-done"
+                ? "badge-success"
                 : familyStatus === "not_informed"
                   ? "badge-alert"
                   : "badge-neutral";
@@ -250,8 +279,7 @@ export function generatePrintableReportHtml(
               <td class="mono">${escapeHtml(patient.dni)}</td>
               <td class="patient-name">${escapeHtml(`${patient.firstName} ${patient.lastName}`)}</td>
               <td><span class="badge badge-primary">${escapeHtml(patient.bedNumber)}</span></td>
-              <td>${studiesHtml}</td>
-              <td>${statesHtml}</td>
+              ${studiesCellsHtml}
               ${familyCellHtml}
             </tr>${notesRowHtml}`;
           })
@@ -351,9 +379,9 @@ export function generatePrintableReportHtml(
         font-variant-numeric: tabular-nums;
         margin-top: 2px;
       }
-      .kpi-pending .kpi-value { color: #b45309; }
-      .kpi-progress .kpi-value { color: #7c3aed; }
-      .kpi-done .kpi-value { color: #15803d; }
+      .kpi-pending .kpi-value { color: #c2410c; }
+      .kpi-progress .kpi-value { color: #b45309; }
+      .kpi-done .kpi-value { color: #7c3aed; }
       table {
         width: 100%;
         border-collapse: collapse;
@@ -403,9 +431,10 @@ export function generatePrintableReportHtml(
       }
       .badge-primary { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
       .badge-neutral { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
-      .badge-pending { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
-      .badge-progress { background: #f3e8ff; color: #7c3aed; border-color: #d8b4fe; }
-      .badge-done { background: #dcfce7; color: #15803d; border-color: #86efac; }
+      .badge-pending { background: #ffedd5; color: #c2410c; border-color: #fb923c; }
+      .badge-progress { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
+      .badge-done { background: #f3e8ff; color: #7c3aed; border-color: #d8b4fe; }
+      .badge-success { background: #dcfce7; color: #15803d; border-color: #86efac; }
       .badge-alert { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
       .study-list {
         list-style: none;
@@ -528,8 +557,7 @@ export function generatePrintableReportHtml(
           <th style="width: 72px;">DNI</th>
           <th style="width: 145px;">Paciente</th>
           <th style="width: 72px;">Cama</th>
-          <th>Estudios</th>
-          <th style="width: 88px;">Estado</th>
+          ${studiesActive ? `<th>Estudios</th><th style="width: 88px;">Estado</th>` : ""}
           ${options.showFamilyInfo ? `<th style="width: 120px;">Familiar</th>` : ""}
         </tr>
       </thead>
@@ -539,6 +567,270 @@ export function generatePrintableReportHtml(
     </table>
 
     ${generalNotesSection}
+
+    <footer class="doc-footer">
+      <div>Generado por SSC — Sistema de Seguimiento Clínico</div>
+      <div class="signature-line">Firma / Sello del Médico</div>
+    </footer>
+  </body>
+</html>`;
+}
+
+export interface FamilyOnlyPrintRow {
+  patient: Patient;
+  familyRecord?: FamilyContactRecord;
+}
+
+export interface FamilyOnlyPrintDataset {
+  rows: FamilyOnlyPrintRow[];
+  totals: {
+    patients: number;
+    informed: number;
+    notInformed: number;
+    unregistered: number;
+  };
+}
+
+export function buildFamilyOnlyPrintData(
+  patients: readonly Patient[],
+  familyRecords: Record<string, FamilyContactRecord>,
+  familyFilter: FamilyFilter,
+): FamilyOnlyPrintDataset {
+  const rows: FamilyOnlyPrintRow[] = [];
+  let informed = 0;
+  let notInformed = 0;
+  let unregistered = 0;
+
+  for (const patient of patients) {
+    const familyRecord = familyRecords[patient.id];
+    const familyStatus: FamilyNotifyStatus =
+      familyRecord?.status ?? "unregistered";
+
+    if (familyFilter !== "all" && familyStatus !== familyFilter) {
+      continue;
+    }
+
+    if (familyStatus === "informed") informed += 1;
+    else if (familyStatus === "not_informed") notInformed += 1;
+    else unregistered += 1;
+
+    rows.push({ patient, familyRecord });
+  }
+
+  return {
+    rows,
+    totals: {
+      patients: rows.length,
+      informed,
+      notInformed,
+      unregistered,
+    },
+  };
+}
+
+export function generateFamilyOnlyPrintableHtml(
+  dataset: FamilyOnlyPrintDataset,
+  familyFilter: FamilyFilter,
+  generatedAtLabel: string,
+): string {
+  const filterLabel =
+    familyFilter === "all" ? "Todos" : getFamilyStatusLabel(familyFilter);
+
+  const tableRowsHtml =
+    dataset.rows.length === 0
+      ? `<tr><td colspan="6" class="empty-cell">No hay registros de información familiar que coincidan con el filtro seleccionado.</td></tr>`
+      : dataset.rows
+          .map(({ patient, familyRecord }) => {
+            const status = familyRecord?.status ?? "unregistered";
+            const statusCls =
+              status === "informed"
+                ? "badge-success"
+                : status === "not_informed"
+                  ? "badge-alert"
+                  : "badge-neutral";
+            const sideLabel =
+              patient.side === "A"
+                ? "Lado A"
+                : patient.side === "Z"
+                  ? "Lado Z"
+                  : "Sin lado";
+            const sideCls =
+              patient.side === "A"
+                ? "badge-primary"
+                : patient.side === "Z"
+                  ? "badge-side-z"
+                  : "badge-neutral";
+
+            return `<tr class="patient-row">
+              <td class="mono">${escapeHtml(patient.dni)}</td>
+              <td class="patient-name">
+                <div>${escapeHtml(`${patient.firstName} ${patient.lastName}`)}</div>
+                ${
+                  patient.phone
+                    ? `<div class="muted-text" style="font-weight:400;font-size:9.5px;">Tel: ${escapeHtml(patient.phone)}</div>`
+                    : ""
+                }
+              </td>
+              <td><span class="badge badge-primary">${escapeHtml(patient.bedNumber)}</span></td>
+              <td><span class="badge ${sideCls}">${escapeHtml(sideLabel)}</span></td>
+              <td><span class="badge ${statusCls}">${escapeHtml(getFamilyStatusLabel(status))}</span></td>
+              <td>
+                ${
+                  familyRecord?.note
+                    ? `<div class="family-note" style="margin-top:0;color:#0f172a;">${escapeHtml(familyRecord.note)}</div>`
+                    : `<span class="muted-text">—</span>`
+                }
+                ${
+                  familyRecord?.updatedAt
+                    ? `<div class="muted-text" style="font-size:9px;margin-top:2px;">${escapeHtml(familyRecord.updatedAt)}</div>`
+                    : ""
+                }
+              </td>
+            </tr>`;
+          })
+          .join("");
+
+  return `<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SSC — Reporte de Información Familiar</title>
+    <style>
+      @page {
+        size: A4 portrait;
+        margin: 14mm 12mm;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        color: #0f172a;
+        background: #ffffff;
+        font-size: 11px;
+        line-height: 1.45;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .doc-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        border-bottom: 2px solid #2563eb;
+        padding-bottom: 10px;
+        margin-bottom: 12px;
+      }
+      .brand-kicker {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #2563eb;
+      }
+      .doc-title {
+        margin: 2px 0 0;
+        font-size: 18px;
+        font-weight: 800;
+        color: #0f172a;
+      }
+      .doc-meta {
+        text-align: right;
+        font-size: 10px;
+        color: #475569;
+        font-variant-numeric: tabular-nums;
+      }
+      .doc-meta strong { color: #0f172a; }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        border: 1px solid #cbd5e1;
+      }
+      thead th {
+        background: #f1f5f9;
+        color: #334155;
+        text-align: left;
+        font-size: 9.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 7px 8px;
+        border-bottom: 1px solid #cbd5e1;
+      }
+      tbody td {
+        padding: 7px 8px;
+        border-bottom: 1px solid #e2e8f0;
+        vertical-align: top;
+      }
+      tr.patient-row { break-inside: avoid; }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        color: #334155;
+      }
+      .patient-name { font-weight: 700; color: #0f172a; }
+      .muted-text { color: #64748b; }
+      .family-note { font-size: 9.5px; color: #475569; }
+      .badge {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 9.5px;
+        font-weight: 700;
+        white-space: nowrap;
+        border: 1px solid transparent;
+      }
+      .badge-primary { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+      .badge-side-z { background: #f0fdfa; color: #0f766e; border-color: #99f6e4; }
+      .badge-neutral { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+      .badge-success { background: #dcfce7; color: #15803d; border-color: #86efac; }
+      .badge-alert { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+      .empty-cell { text-align: center; padding: 20px; color: #64748b; }
+      .doc-footer {
+        margin-top: 20px;
+        padding-top: 10px;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        font-size: 9.5px;
+        color: #64748b;
+      }
+      .signature-line {
+        width: 180px;
+        border-top: 1px solid #94a3b8;
+        padding-top: 4px;
+        text-align: center;
+        color: #475569;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="doc-header">
+      <div>
+        <div class="brand-kicker">SSC · Sistema de Seguimiento Clínico</div>
+        <h1 class="doc-title">Reporte de Información Familiar</h1>
+      </div>
+      <div class="doc-meta">
+        <div><strong>Emitido:</strong> ${escapeHtml(generatedAtLabel)}</div>
+        <div>Filtro familiar: ${escapeHtml(filterLabel)} · ${dataset.totals.patients} pacientes</div>
+      </div>
+    </header>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 72px;">DNI</th>
+          <th style="width: 155px;">Paciente</th>
+          <th style="width: 72px;">Cama</th>
+          <th style="width: 64px;">Lado</th>
+          <th style="width: 96px;">Estado Familiar</th>
+          <th>Nota / Actualización</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${tableRowsHtml}
+      </tbody>
+    </table>
 
     <footer class="doc-footer">
       <div>Generado por SSC — Sistema de Seguimiento Clínico</div>

@@ -55,7 +55,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       lastName: "Vega Salazar",
       bedNumber: "Cama 314-A",
       phone: "974 520 811",
-      side: "B",
+      side: "Z",
     },
     {
       id: "p-6",
@@ -64,7 +64,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       lastName: "Chávez Luján",
       bedNumber: "Cama 317-B",
       phone: "953 209 642",
-      side: "B",
+      side: "Z",
     },
     {
       id: "p-7",
@@ -73,7 +73,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       lastName: "Torres Benítez",
       bedNumber: "Cama 320-A",
       phone: "981 745 120",
-      side: "B",
+      side: "Z",
     },
   ],
   tasks: [

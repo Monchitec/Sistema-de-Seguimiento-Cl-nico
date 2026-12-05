@@ -24,25 +24,34 @@ html[data-mode="light"] {
   --ring: #2563eb;
 
   /* Estados semánticos del flujo clínico */
-  --status-pending: #b45309;
-  --status-pending-soft: #fef3c7;
-  --status-pending-border: #fcd34d;
+  --status-pending: #c2410c;
+  --status-pending-soft: #ffedd5;
+  --status-pending-border: #fb923c;
   --status-pending-foreground: #ffffff;
 
-  --status-progress: #7c3aed;
-  --status-progress-soft: #f3e8ff;
-  --status-progress-border: #d8b4fe;
+  --status-progress: #b45309;
+  --status-progress-soft: #fef3c7;
+  --status-progress-border: #fcd34d;
   --status-progress-foreground: #ffffff;
 
-  --status-done: #15803d;
-  --status-done-soft: #dcfce7;
-  --status-done-border: #86efac;
+  --status-done: #7c3aed;
+  --status-done-soft: #f3e8ff;
+  --status-done-border: #d8b4fe;
   --status-done-foreground: #ffffff;
+
+  --status-success: #15803d;
+  --status-success-soft: #dcfce7;
+  --status-success-border: #86efac;
+  --status-success-foreground: #ffffff;
 
   --status-alert: #b91c1c;
   --status-alert-soft: #fee2e2;
   --status-alert-border: #fca5a5;
   --status-alert-foreground: #ffffff;
+
+  --side-z: #0f766e;
+  --side-z-soft: #f0fdfa;
+  --side-z-border: #99f6e4;
 }
 
 html[data-mode="dark"] {
@@ -68,25 +77,34 @@ html[data-mode="dark"] {
   --ring: #38bdf8;
 
   /* Estados semánticos en Modo Guardia */
-  --status-pending: #fbbf24;
-  --status-pending-soft: #451a03;
-  --status-pending-border: #92400e;
+  --status-pending: #fb923c;
+  --status-pending-soft: #431407;
+  --status-pending-border: #9a3412;
   --status-pending-foreground: #0f172a;
 
-  --status-progress: #a78bfa;
-  --status-progress-soft: #2e1065;
-  --status-progress-border: #6d28d9;
+  --status-progress: #fbbf24;
+  --status-progress-soft: #451a03;
+  --status-progress-border: #92400e;
   --status-progress-foreground: #0f172a;
 
-  --status-done: #4ade80;
-  --status-done-soft: #052e16;
-  --status-done-border: #166534;
-  --status-done-foreground: #052e16;
+  --status-done: #a78bfa;
+  --status-done-soft: #2e1065;
+  --status-done-border: #6d28d9;
+  --status-done-foreground: #0f172a;
+
+  --status-success: #4ade80;
+  --status-success-soft: #052e16;
+  --status-success-border: #166534;
+  --status-success-foreground: #052e16;
 
   --status-alert: #f87171;
   --status-alert-soft: #450a0a;
   --status-alert-border: #991b1b;
   --status-alert-foreground: #ffffff;
+
+  --side-z: #2dd4bf;
+  --side-z-soft: #042f2e;
+  --side-z-border: #0f766e;
 }
 
 /* 2. Verde Agua Clínico */
@@ -250,10 +268,19 @@ html[data-theme="slate-minimal"][data-mode="dark"] {
   --color-status-done-border: var(--status-done-border);
   --color-status-done-foreground: var(--status-done-foreground);
 
+  --color-status-success: var(--status-success);
+  --color-status-success-soft: var(--status-success-soft);
+  --color-status-success-border: var(--status-success-border);
+  --color-status-success-foreground: var(--status-success-foreground);
+
   --color-status-alert: var(--status-alert);
   --color-status-alert-soft: var(--status-alert-soft);
   --color-status-alert-border: var(--status-alert-border);
   --color-status-alert-foreground: var(--status-alert-foreground);
+
+  --color-side-z: var(--side-z);
+  --color-side-z-soft: var(--side-z-soft);
+  --color-side-z-border: var(--side-z-border);
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);

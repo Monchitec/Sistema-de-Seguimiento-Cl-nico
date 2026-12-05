@@ -7,12 +7,12 @@ export interface PatientSideBadgeProps {
 }
 
 export function PatientSideBadge({ side, className }: PatientSideBadgeProps) {
-  const label = side === "A" ? "Lado A" : side === "B" ? "Lado B" : "Sin lado";
+  const label = side === "A" ? "Lado A" : side === "Z" ? "Lado Z" : "Sin lado";
   const colorClass =
     side === "A"
       ? "border-primary-border bg-primary-soft text-primary"
-      : side === "B"
-        ? "border-status-progress-border bg-status-progress-soft text-status-progress"
+      : side === "Z"
+        ? "border-side-z-border bg-side-z-soft text-side-z"
         : "border-border bg-muted text-muted-foreground";
 
   return (

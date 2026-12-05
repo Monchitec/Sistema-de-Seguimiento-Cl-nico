@@ -216,7 +216,8 @@ export function SettingsView() {
           <div className="flex flex-wrap gap-2">
             <Badge variant="pending">Pendiente</Badge>
             <Badge variant="progress">En proceso</Badge>
-            <Badge variant="done">Finalizado / Informado</Badge>
+            <Badge variant="done">Finalizado</Badge>
+            <Badge variant="success">Informado</Badge>
             <Badge variant="alert">No informado</Badge>
           </div>
         </Card>
