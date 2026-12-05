@@ -706,8 +706,12 @@ export function PatientAttachmentsModal({
       ? "1 archivo adjunto"
       : `${entries.length} archivos adjuntos`;
 
+  const allLabelsValid =
+    stagedFiles.length > 0 &&
+    stagedFiles.every((item) => Boolean(item.meta.label?.trim()));
+
   async function handleSaveNewAttachments() {
-    if (!patient || stagedFiles.length === 0 || isSaving) return;
+    if (!patient || !allLabelsValid || isSaving) return;
     setIsSaving(true);
     try {
       const normalized = stagedFiles.map((item) => ({
@@ -771,25 +775,35 @@ export function PatientAttachmentsModal({
               items={stagedFiles}
               onChange={setStagedFiles}
             />
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setStagedFiles([]);
-                  setIsAddingFiles(false);
-                }}
-                disabled={isSaving}
-              >
-                Cancelar
-              </Button>
-              <Button
-                size="sm"
-                disabled={stagedFiles.length === 0 || isSaving}
-                onClick={() => void handleSaveNewAttachments()}
-              >
-                {isSaving ? "Guardando..." : "Guardar archivos"}
-              </Button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {stagedFiles.length > 0 && !allLabelsValid ? (
+                <span className="text-status-alert text-xs font-medium">
+                  Ingresa un nombre obligatorio para cada archivo antes de
+                  guardar.
+                </span>
+              ) : (
+                <div />
+              )}
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setStagedFiles([]);
+                    setIsAddingFiles(false);
+                  }}
+                  disabled={isSaving}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={!allLabelsValid || isSaving}
+                  onClick={() => void handleSaveNewAttachments()}
+                >
+                  {isSaving ? "Guardando..." : "Guardar archivos"}
+                </Button>
+              </div>
             </div>
           </div>
         ) : null}
