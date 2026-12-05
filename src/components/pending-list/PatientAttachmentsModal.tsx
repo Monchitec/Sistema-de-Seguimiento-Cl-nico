@@ -22,10 +22,7 @@ import { Badge } from "@/components/shared/ui/Badge";
 import { Button } from "@/components/shared/ui/Button";
 import { EmptyState } from "@/components/shared/ui/EmptyState";
 import { Modal } from "@/components/shared/ui/Modal";
-import {
-  formatFileSize,
-  persistProcessedAttachments,
-} from "@/lib/attachmentProcessing";
+import { persistProcessedAttachments } from "@/lib/attachmentProcessing";
 import type { ProcessedAttachment } from "@/lib/attachmentProcessing";
 import { getAttachmentBlob } from "@/lib/attachmentStorage";
 import { cn } from "@/lib/cn";
@@ -387,8 +384,9 @@ function AttachmentStage({
       {/* Barra superior organizada en 2 filas */}
       <div className="border-border bg-muted space-y-2.5 rounded-xl border px-3 py-2.5">
         {/* Fila 1: Título a la izquierda | Compartir, WhatsApp y Eliminar a la derecha */}
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          {/* Izquierda: Título y fecha */}
+          <div className="min-w-0 flex-1 basis-44">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-foreground truncate text-xs font-bold sm:text-sm">
                 {getEntryDisplayTitle(entry)}
@@ -399,85 +397,26 @@ function AttachmentStage({
                 </Badge>
               ) : null}
             </div>
-            <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
-              <span>
-                {task
-                  ? attachment.name
-                  : attachment.label?.trim()
-                    ? attachment.name
-                    : "Archivo independiente"}
-              </span>
-              <span>·</span>
+            <div className="text-muted-foreground mt-0.5 text-[11px] tabular-nums">
               <span>{dateLabel}</span>
-              <span>·</span>
-              <span>{formatFileSize(attachment.size)}</span>
-              {attachment.width && attachment.height ? (
-                <>
-                  <span>·</span>
-                  <span>
-                    {attachment.width}×{attachment.height}px
-                  </span>
-                </>
-              ) : null}
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-            {objectUrl ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => void handleShare()}
-                  title="Compartir archivo por WhatsApp, correo u otras apps"
-                  aria-label="Compartir archivo"
-                  className="border-primary-border bg-primary-soft text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-colors"
-                >
-                  <Share2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  <span className="hidden sm:inline">Compartir</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleShareWhatsApp()}
-                  title="Copiar imagen y abrir WhatsApp (sin descargar)"
-                  aria-label="Enviar por WhatsApp"
-                  className="border-status-success-border bg-status-success-soft text-status-success hover:bg-status-success hover:text-status-success-foreground inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-colors"
-                >
-                  <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  <span className="hidden sm:inline">WhatsApp</span>
-                </button>
-              </>
-            ) : null}
-
-            <button
-              type="button"
-              onClick={() =>
-                onRemoveAttachment(task ? task.id : null, attachment.id)
-              }
-              title="Eliminar archivo adjunto"
-              aria-label={`Eliminar ${attachment.name}`}
-              className="border-status-alert-border bg-status-alert-soft text-status-alert hover:bg-status-alert hover:text-status-alert-foreground inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors"
-            >
-              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-            </button>
-          </div>
-        </div>
-
-        {/* Fila 2: Zoom, rotar, descargar, nota de informe y abrir en pestaña nueva */}
-        <div className="border-border/70 flex flex-wrap items-center justify-between gap-2 border-t pt-2">
-          <div className="flex flex-wrap items-center gap-1">
+          {/* Centro: Controles de vista (Zoom + Informe) */}
+          <div className="flex flex-wrap items-center gap-1.5">
             {isImage && objectUrl ? (
-              <>
+              <div className="border-border bg-card inline-flex h-8 items-center rounded-lg border p-0.5">
                 <button
                   type="button"
                   onClick={handleZoomOut}
                   disabled={zoomPercent <= 50}
                   title="Alejar"
                   aria-label="Alejar imagen"
-                  className="border-border bg-card text-foreground hover:bg-card-hover inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+                  className="text-foreground hover:bg-card-hover inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <ZoomOut className="h-3.5 w-3.5" strokeWidth={1.75} />
                 </button>
-                <span className="text-foreground min-w-[3rem] text-center text-xs font-semibold tabular-nums">
+                <span className="text-foreground border-border/60 min-w-[2.75rem] border-x px-1.5 text-center text-xs font-semibold tabular-nums">
                   {zoomPercent}%
                 </span>
                 <button
@@ -486,7 +425,7 @@ function AttachmentStage({
                   disabled={zoomPercent >= 300}
                   title="Acercar"
                   aria-label="Acercar imagen"
-                  className="border-border bg-card text-foreground hover:bg-card-hover inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition-colors disabled:cursor-not-allowed disabled:opacity-45"
+                  className="text-foreground hover:bg-card-hover inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-colors disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   <ZoomIn className="h-3.5 w-3.5" strokeWidth={1.75} />
                 </button>
@@ -495,28 +434,13 @@ function AttachmentStage({
                   onClick={() => setRotationDeg((prev) => (prev + 90) % 360)}
                   title="Rotar 90°"
                   aria-label="Rotar imagen 90 grados"
-                  className="border-border bg-card text-foreground hover:bg-card-hover inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition-colors"
+                  className="text-foreground hover:bg-card-hover border-border/60 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md border-l transition-colors"
                 >
                   <RotateCw className="h-3.5 w-3.5" strokeWidth={1.75} />
                 </button>
-              </>
+              </div>
             ) : null}
 
-            {objectUrl ? (
-              <button
-                type="button"
-                onClick={handleDownload}
-                title="Descargar archivo"
-                aria-label="Descargar archivo"
-                className="border-border bg-card text-foreground hover:bg-card-hover inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-colors"
-              >
-                <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span className="hidden sm:inline">Descargar</span>
-              </button>
-            ) : null}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={handleOpenReportModal}
@@ -536,18 +460,65 @@ function AttachmentStage({
               <MessageSquareText className="h-3.5 w-3.5" strokeWidth={1.75} />
               <span>{hasReportNote ? "Informe" : "Nota informe"}</span>
             </button>
+          </div>
 
+          {/* Derecha: Acciones de archivo */}
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
             {objectUrl ? (
-              <button
-                type="button"
-                onClick={handleOpenNewTab}
-                title="Abrir en pestaña nueva"
-                aria-label="Abrir en pestaña nueva"
-                className="border-border bg-card text-foreground hover:bg-card-hover inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition-colors"
-              >
-                <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  title="Descargar archivo"
+                  aria-label="Descargar archivo"
+                  className="border-border bg-card text-foreground hover:bg-card-hover inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition-colors"
+                >
+                  <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenNewTab}
+                  title="Abrir en pestaña nueva"
+                  aria-label="Abrir en pestaña nueva"
+                  className="border-border bg-card text-foreground hover:bg-card-hover inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition-colors"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleShare()}
+                  title="Compartir archivo por WhatsApp, correo u otras apps"
+                  aria-label="Compartir archivo"
+                  className="border-primary-border bg-primary-soft text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition-colors"
+                >
+                  <Share2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleShareWhatsApp()}
+                  title="Copiar imagen y abrir WhatsApp (sin descargar)"
+                  aria-label="Enviar por WhatsApp"
+                  className="border-status-success-border bg-status-success-soft text-status-success hover:bg-status-success hover:text-status-success-foreground inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-colors"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span className="hidden sm:inline">WhatsApp</span>
+                </button>
+              </>
             ) : null}
+
+            <span className="bg-border/80 mx-0.5 h-5 w-px" aria-hidden="true" />
+
+            <button
+              type="button"
+              onClick={() =>
+                onRemoveAttachment(task ? task.id : null, attachment.id)
+              }
+              title="Eliminar archivo adjunto"
+              aria-label={`Eliminar ${attachment.name}`}
+              className="border-status-alert-border bg-status-alert-soft text-status-alert hover:bg-status-alert hover:text-status-alert-foreground inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition-colors"
+            >
+              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
           </div>
         </div>
       </div>
@@ -701,11 +672,6 @@ export function PatientAttachmentsModal({
     entries[0] ??
     null;
 
-  const totalLabel =
-    entries.length === 1
-      ? "1 archivo adjunto"
-      : `${entries.length} archivos adjuntos`;
-
   const allLabelsValid =
     stagedFiles.length > 0 &&
     stagedFiles.every((item) => Boolean(item.meta.label?.trim()));
@@ -739,16 +705,15 @@ export function PatientAttachmentsModal({
       onClose={onClose}
       size="5xl"
       title={
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <Search
-              className="text-primary h-5 w-5 shrink-0"
-              strokeWidth={2}
-            />
-            <span>
-              Imágenes y Documentos · {patient.firstName} {patient.lastName}
-            </span>
-            <Badge variant="primary">{patient.bedNumber}</Badge>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 space-y-0.5">
+            <div className="text-primary flex items-center gap-1.5 text-xs font-bold tracking-wide uppercase">
+              <Search className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+              <span>Imágenes y Documentos</span>
+            </div>
+            <div className="text-foreground truncate text-base font-bold">
+              {patient.firstName} {patient.lastName}
+            </div>
           </div>
           <Button
             size="sm"
@@ -764,7 +729,6 @@ export function PatientAttachmentsModal({
           </Button>
         </div>
       }
-      subtitle={<span className="tabular-nums">{totalLabel}</span>}
     >
       <div className="space-y-3">
         {isAddingFiles ? (
@@ -819,7 +783,7 @@ export function PatientAttachmentsModal({
             {/* Lista lateral de adjuntos */}
             <div className="space-y-2 lg:max-h-[64vh] lg:overflow-y-auto lg:pr-1">
               {entries.map((entry) => {
-                const { task, attachment } = entry;
+                const { attachment } = entry;
                 const isActive = activeEntry.attachment.id === attachment.id;
                 return (
                   <button
@@ -850,20 +814,9 @@ export function PatientAttachmentsModal({
                       <div className="text-foreground truncate text-xs font-bold">
                         {getEntryDisplayTitle(entry)}
                       </div>
-                      <div className="text-muted-foreground mt-0.5 truncate text-[11px]">
-                        {task
-                          ? attachment.name
-                          : attachment.label?.trim()
-                            ? attachment.name
-                            : "Archivo independiente"}
-                      </div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] tabular-nums">
                         <span className="text-muted-foreground">
                           {formatEntryDate(entry)}
-                        </span>
-                        <span className="text-muted-foreground">·</span>
-                        <span className="text-muted-foreground">
-                          {formatFileSize(attachment.size)}
                         </span>
                         {attachment.kind === "pdf" ? (
                           <Badge

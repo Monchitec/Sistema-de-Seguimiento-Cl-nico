@@ -3,7 +3,6 @@
 import { useRef, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
 import {
-  Check,
   FileImage,
   FileText,
   Loader2,
@@ -41,7 +40,6 @@ export function AttachmentPicker({
   allowCustomLabel = false,
 }: AttachmentPickerProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const [keepOriginalQuality, setKeepOriginalQuality] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -59,7 +57,7 @@ export function AttachmentPicker({
     for (const file of files) {
       try {
         const result = await processAttachmentFile(file, {
-          keepOriginalQuality,
+          keepOriginalQuality: false,
         });
         processed.push(result);
       } catch (err) {
@@ -193,36 +191,6 @@ export function AttachmentPicker({
           </>
         )}
       </button>
-
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={keepOriginalQuality}
-          onClick={() => setKeepOriginalQuality((prev) => !prev)}
-          className="text-foreground focus-visible:ring-primary inline-flex cursor-pointer items-center gap-2 rounded-lg text-left text-xs font-medium focus-visible:ring-2 focus-visible:outline-none"
-        >
-          <span
-            className={cn(
-              "flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
-              keepOriginalQuality
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card",
-            )}
-          >
-            {keepOriginalQuality ? (
-              <Check className="h-3 w-3" strokeWidth={2.5} />
-            ) : null}
-          </span>
-          <span>Calidad original (sin comprimir)</span>
-        </button>
-
-        <span className="text-muted-foreground text-[11px]">
-          {keepOriginalQuality
-            ? "Mantiene resolución exacta del archivo"
-            : "Optimización automática 2048px WebP"}
-        </span>
-      </div>
 
       {errorMessage ? (
         <div
