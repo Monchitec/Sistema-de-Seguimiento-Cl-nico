@@ -2,15 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  Contrast,
   Download,
   ExternalLink,
   FileImage,
   FileText,
   Loader2,
-  MessageCircle,
   Plus,
-  RotateCcw,
   RotateCw,
   Search,
   Share2,
@@ -70,6 +67,42 @@ function formatEntryDate(entry: AttachmentEntry): string {
   return formatDateDMY(entry.attachment.createdAt.slice(0, 10));
 }
 
+async function convertImageBlobToPng(blob: Blob): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const width = img.naturalWidth || 1200;
+        const height = img.naturalHeight || 1200;
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          URL.revokeObjectURL(url);
+          reject(new Error("Canvas no disponible"));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob((pngBlob) => {
+          URL.revokeObjectURL(url);
+          if (pngBlob) resolve(pngBlob);
+          else reject(new Error("No se pudo convertir la imagen"));
+        }, "image/png");
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        reject(err);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("No se pudo cargar la imagen"));
+    };
+    img.src = url;
+  });
+}
+
 function AttachmentStage({
   patientName,
   entry,
@@ -79,7 +112,6 @@ function AttachmentStage({
   const [loadedState, setLoadedState] = useState<LoadedBlobState | null>(null);
   const [zoomPercent, setZoomPercent] = useState(100);
   const [rotationDeg, setRotationDeg] = useState(0);
-  const [invertColors, setInvertColors] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
   useEffect(() => {
@@ -159,61 +191,67 @@ function AttachmentStage({
 
   async function handleShare() {
     if (!objectUrl) return;
-    const shareText = `${patientName} · ${sourceLabel} (${attachment.name})`;
+    const shareText = `${patientName} · ${sourceLabel}`;
 
-    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-      try {
-        const res = await fetch(objectUrl);
-        const blob = await res.blob();
-        const file = new File([blob], attachment.name, {
-          type: blob.type || attachment.mimeType,
-        });
+    try {
+      const res = await fetch(objectUrl);
+      const rawBlob = await res.blob();
+      let shareBlob = rawBlob;
+      let shareName = attachment.name;
+      let shareType = rawBlob.type || attachment.mimeType;
 
-        if (
-          typeof navigator.canShare === "function" &&
-          navigator.canShare({ files: [file] })
-        ) {
-          await navigator.share({
-            files: [file],
-            title: attachment.name,
-            text: shareText,
-          });
-          return;
-        }
+      // Los menús de compartir del sistema (WhatsApp, Correo) no aceptan SVG: convertir a PNG
+      if (isImage && (shareType === "image/svg+xml" || shareName.toLowerCase().endsWith(".svg"))) {
+        shareBlob = await convertImageBlobToPng(rawBlob);
+        shareName = shareName.replace(/\.svg$/i, ".png");
+        shareType = "image/png";
+      }
 
+      const file = new File([shareBlob], shareName, { type: shareType });
+
+      if (
+        typeof navigator !== "undefined" &&
+        typeof navigator.share === "function" &&
+        typeof navigator.canShare === "function" &&
+        navigator.canShare({ files: [file] })
+      ) {
         await navigator.share({
-          title: attachment.name,
+          files: [file],
+          title: shareName,
           text: shareText,
         });
         return;
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") {
-          return;
-        }
+      }
+
+      // Respaldo en escritorio: copiar imagen real al portapapeles para pegar directo en WhatsApp o correo
+      if (
+        isImage &&
+        typeof navigator !== "undefined" &&
+        navigator.clipboard &&
+        typeof ClipboardItem !== "undefined"
+      ) {
+        const pngBlob =
+          shareType === "image/png"
+            ? shareBlob
+            : await convertImageBlobToPng(shareBlob);
+        await navigator.clipboard.write([
+          new ClipboardItem({ "image/png": pngBlob }),
+        ]);
+        showTemporaryFeedback(
+          "Imagen copiada al portapapeles (pégala con Ctrl+V en WhatsApp o correo)",
+        );
+        return;
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
       }
     }
 
     handleDownload();
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      try {
-        await navigator.clipboard.writeText(shareText);
-      } catch {
-        // Ignorar si el portapapeles no está disponible
-      }
-    }
-    showTemporaryFeedback("Archivo descargado para compartir");
-  }
-
-  function handleShareWhatsApp() {
-    if (!objectUrl) return;
-    handleDownload();
-    const text = `SSC · Paciente: ${patientName}\nEstudio/Archivo: ${sourceLabel} (${attachment.name})`;
-    window.open(
-      `https://wa.me/?text=${encodeURIComponent(text)}`,
-      "_blank",
-      "noopener,noreferrer",
+    showTemporaryFeedback(
+      "Archivo descargado para adjuntar en WhatsApp o correo",
     );
-    showTemporaryFeedback("Archivo descargado · Adjúntalo en WhatsApp");
   }
 
   function handleZoomOut() {
@@ -222,12 +260,6 @@ function AttachmentStage({
 
   function handleZoomIn() {
     setZoomPercent((prev) => Math.min(300, prev + 25));
-  }
-
-  function handleResetView() {
-    setZoomPercent(100);
-    setRotationDeg(0);
-    setInvertColors(false);
   }
 
   return (
@@ -301,37 +333,12 @@ function AttachmentStage({
               </button>
               <button
                 type="button"
-                onClick={handleResetView}
-                title="Restablecer vista"
-                aria-label="Restablecer zoom y rotación"
-                className="border-border bg-card text-foreground hover:bg-card-hover inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors"
-              >
-                <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span className="hidden sm:inline">100%</span>
-              </button>
-              <button
-                type="button"
                 onClick={() => setRotationDeg((prev) => (prev + 90) % 360)}
                 title="Rotar 90°"
                 aria-label="Rotar imagen 90 grados"
                 className="border-border bg-card text-foreground hover:bg-card-hover inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition-colors"
               >
                 <RotateCw className="h-3.5 w-3.5" strokeWidth={1.75} />
-              </button>
-              <button
-                type="button"
-                aria-pressed={invertColors}
-                onClick={() => setInvertColors((prev) => !prev)}
-                title="Invertir escala (útil en radiografías)"
-                className={cn(
-                  "inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors",
-                  invertColors
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card text-foreground hover:bg-card-hover",
-                )}
-              >
-                <Contrast className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span className="hidden sm:inline">Invertir</span>
               </button>
             </>
           ) : null}
@@ -351,22 +358,12 @@ function AttachmentStage({
               <button
                 type="button"
                 onClick={() => void handleShare()}
-                title="Compartir archivo"
-                aria-label="Compartir archivo por otras aplicaciones"
-                className="border-border bg-card text-foreground hover:border-primary hover:bg-primary-soft hover:text-primary inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors"
+                title="Compartir archivo por WhatsApp, correo u otras apps"
+                aria-label="Compartir archivo"
+                className="border-primary-border bg-primary-soft text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold transition-colors"
               >
                 <Share2 className="h-3.5 w-3.5" strokeWidth={1.75} />
                 <span className="hidden sm:inline">Compartir</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleShareWhatsApp}
-                title="Exportar para WhatsApp"
-                aria-label="Exportar archivo para WhatsApp"
-                className="border-status-success-border bg-status-success-soft text-status-success hover:bg-status-success hover:text-status-success-foreground inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors"
-              >
-                <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span className="hidden sm:inline">WhatsApp</span>
               </button>
               <button
                 type="button"
@@ -439,7 +436,6 @@ function AttachmentStage({
               maxWidth: zoomPercent === 100 ? "100%" : "none",
               maxHeight: zoomPercent === 100 ? "100%" : "none",
               transform: `rotate(${rotationDeg}deg)`,
-              filter: invertColors ? "invert(1)" : undefined,
             }}
             className="rounded object-contain transition-transform duration-200 select-none"
           />

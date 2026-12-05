@@ -38,4 +38,5 @@ export interface PendingTask {
   startedAt?: string;
   completedAt?: string;
   attachments?: PendingAttachment[];
+  statusNotes?: Partial<Record<PendingStatus, string>>;
 }

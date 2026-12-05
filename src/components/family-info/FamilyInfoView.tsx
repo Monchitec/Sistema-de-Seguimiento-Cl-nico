@@ -117,9 +117,10 @@ export function FamilyInfoView() {
               onClick={handleOpenPrintModal}
               title="Imprimir reporte de Información Familiar"
               aria-label="Imprimir o exportar Información Familiar en PDF"
-              className="border-border bg-muted text-foreground hover:border-primary hover:bg-primary-soft hover:text-primary focus-visible:ring-primary inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl border p-2.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              className="border-border bg-muted text-foreground hover:border-primary hover:bg-primary-soft hover:text-primary focus-visible:ring-primary inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none sm:py-2.5 sm:text-sm"
             >
               <Printer className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              <span>Imprimir</span>
             </button>
           </div>
         </div>

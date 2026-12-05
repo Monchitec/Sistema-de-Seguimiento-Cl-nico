@@ -25,7 +25,11 @@ import {
 } from "@/lib/workflow";
 import type { FamilyContactRecord, FamilyNotifyStatus } from "@/types/family";
 import type { Patient, PatientSide } from "@/types/patient";
-import type { PendingAttachment, PendingTask } from "@/types/pending";
+import type {
+  PendingAttachment,
+  PendingStatus,
+  PendingTask,
+} from "@/types/pending";
 import type { ClinicalReport } from "@/types/report";
 
 export interface NewPatientPayload {
@@ -53,6 +57,11 @@ export interface PendingStoreContextValue {
     attachments: PendingAttachment[],
   ) => void;
   removeAttachmentFromTask: (taskId: string, attachmentId: string) => void;
+  updateTaskStatusNote: (
+    taskId: string,
+    status: PendingStatus,
+    note: string,
+  ) => void;
   addPatient: (patient: NewPatientPayload) => string;
   addPatientAndPending: (
     patient: NewPatientPayload,
@@ -189,6 +198,32 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
           return {
             ...task,
             attachments: remaining.length > 0 ? remaining : undefined,
+          };
+        }),
+      }));
+    },
+    [],
+  );
+
+  const updateTaskStatusNote = useCallback(
+    (taskId: string, status: PendingStatus, note: string) => {
+      const cleanNote = note.trim();
+      updateAppStore((prev) => ({
+        ...prev,
+        tasks: prev.tasks.map((task) => {
+          if (task.id !== taskId) return task;
+          const nextNotes: Partial<Record<PendingStatus, string>> = {
+            ...(task.statusNotes ?? {}),
+          };
+          if (cleanNote) {
+            nextNotes[status] = cleanNote;
+          } else {
+            delete nextNotes[status];
+          }
+          const hasAny = Object.keys(nextNotes).length > 0;
+          return {
+            ...task,
+            statusNotes: hasAny ? nextNotes : undefined,
           };
         }),
       }));
@@ -515,6 +550,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       addPendingToPatient,
       addAttachmentsToTask,
       removeAttachmentFromTask,
+      updateTaskStatusNote,
       addPatient,
       addPatientAndPending,
       updatePatient,
@@ -541,6 +577,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       addPendingToPatient,
       addAttachmentsToTask,
       removeAttachmentFromTask,
+      updateTaskStatusNote,
       addPatient,
       addPatientAndPending,
       updatePatient,

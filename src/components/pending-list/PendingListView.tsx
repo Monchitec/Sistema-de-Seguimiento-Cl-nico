@@ -39,7 +39,6 @@ import {
 import {
   countPendingStatuses,
   filterTasksByStatus,
-  getPendingStatusLabel,
   matchesPatientQuery,
 } from "@/lib/workflow";
 import type { PatientSide } from "@/types/patient";
@@ -93,6 +92,7 @@ export function PendingListView() {
     addPendingToPatient,
     addAttachmentsToTask,
     removeAttachmentFromTask,
+    updateTaskStatusNote,
     addPatient,
     addPatientAndPending,
     updatePatient,
@@ -140,7 +140,6 @@ export function PendingListView() {
   const [deletingPatientId, setDeletingPatientId] = useState<string | null>(
     null,
   );
-  const [shareCopied, setShareCopied] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [printGeneratedAt, setPrintGeneratedAt] = useState("");
   const [modalDefaultDate, setModalDefaultDate] = useState("2026-12-03");
@@ -306,56 +305,6 @@ export function PendingListView() {
   function handleOpenAddPendingForPatient(patientId: string) {
     setModalDefaultDate(getTodayIsoDate());
     setAddPendingPatientId(patientId);
-  }
-
-  async function handleShareSummary() {
-    const tabTitle =
-      activeTab === "all"
-        ? "Lista de Pacientes"
-        : activeTab === "A"
-          ? "Lado A"
-          : "Lado Z";
-    const lines = rows.map(({ patient, visibleTasks }) => {
-      const tasksText =
-        visibleTasks.length === 0
-          ? "Sin pendientes"
-          : visibleTasks
-              .map((t) => `${t.title} (${getPendingStatusLabel(t.status)})`)
-              .join(", ");
-      return `• ${patient.firstName} ${patient.lastName} (${patient.bedNumber}, HCL ${patient.dni}): ${tasksText}`;
-    });
-    const shareText = `SSC · ${tabTitle} (${rows.length} pacientes)\n\n${lines.join("\n")}`;
-
-    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-      try {
-        await navigator.share({
-          title: `SSC · ${tabTitle}`,
-          text: shareText,
-        });
-        return;
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") {
-          return;
-        }
-      }
-    }
-
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      try {
-        await navigator.clipboard.writeText(shareText);
-        setShareCopied(true);
-        setTimeout(() => setShareCopied(false), 2500);
-        return;
-      } catch {
-        // Fallback a WhatsApp si falla el portapapeles
-      }
-    }
-
-    window.open(
-      `https://wa.me/?text=${encodeURIComponent(shareText)}`,
-      "_blank",
-      "noopener,noreferrer",
-    );
   }
 
   function handleToggleSort(columnKey: "bed" | "studyCount") {
@@ -645,8 +594,6 @@ export function PendingListView() {
               density={config.rowDensity}
               onDensityChange={setRowDensity}
               onOpenPrintModal={handleOpenPrintModal}
-              onShareSummary={() => void handleShareSummary()}
-              shareCopied={shareCopied}
               onOpenNewPatient={handleOpenNewPatient}
             />
 
@@ -845,6 +792,7 @@ export function PendingListView() {
           handleOpenAttachments(patientId, attachmentId);
         }}
         onAddAttachmentsToTask={addAttachmentsToTask}
+        onUpdateStatusNote={updateTaskStatusNote}
       />
 
       <PatientAttachmentsModal

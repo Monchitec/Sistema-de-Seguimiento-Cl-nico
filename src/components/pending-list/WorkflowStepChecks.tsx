@@ -4,24 +4,60 @@ import { useState } from "react";
 import {
   CalendarDays,
   Check,
+  MessageSquareText,
   Paperclip,
   Search,
   Trash2,
 } from "lucide-react";
 import { AttachmentPicker } from "@/components/pending-list/AttachmentPicker";
 import { Button } from "@/components/shared/ui/Button";
+import { Input } from "@/components/shared/ui/Input";
 import { persistProcessedAttachments } from "@/lib/attachmentProcessing";
 import type { ProcessedAttachment } from "@/lib/attachmentProcessing";
 import { cn } from "@/lib/cn";
 import { formatDateDMY } from "@/lib/dates";
 import {
+  getPendingStatusLabel,
   isCompletedStepChecked,
   isCompletedStepEnabled,
   isInProgressStepChecked,
   isInProgressStepEnabled,
   isPendingStepChecked,
 } from "@/lib/workflow";
-import type { PendingAttachment, PendingTask } from "@/types/pending";
+import type {
+  PendingAttachment,
+  PendingStatus,
+  PendingTask,
+} from "@/types/pending";
+
+const NOTE_STATUSES: readonly {
+  key: PendingStatus;
+  label: string;
+  activeClass: string;
+  dotClass: string;
+}[] = [
+  {
+    key: "pending",
+    label: "Pendiente",
+    activeClass:
+      "border-status-pending-border bg-status-pending-soft text-status-pending",
+    dotClass: "bg-status-pending",
+  },
+  {
+    key: "in_progress",
+    label: "En proceso",
+    activeClass:
+      "border-status-progress-border bg-status-progress-soft text-status-progress",
+    dotClass: "bg-status-progress",
+  },
+  {
+    key: "completed",
+    label: "Finalizado",
+    activeClass:
+      "border-status-done-border bg-status-done-soft text-status-done",
+    dotClass: "bg-status-done",
+  },
+];
 
 export interface WorkflowStepChecksProps {
   task: PendingTask;
@@ -34,6 +70,11 @@ export interface WorkflowStepChecksProps {
     taskId: string,
     attachments: PendingAttachment[],
   ) => void;
+  onUpdateStatusNote?: (
+    taskId: string,
+    status: PendingStatus,
+    note: string,
+  ) => void;
 }
 
 export function WorkflowStepChecks({
@@ -44,10 +85,16 @@ export function WorkflowStepChecks({
   onDeleteTask,
   onOpenAttachment,
   onAddAttachments,
+  onUpdateStatusNote,
 }: WorkflowStepChecksProps) {
   const [isAttachOpen, setIsAttachOpen] = useState(false);
   const [stagedFiles, setStagedFiles] = useState<ProcessedAttachment[]>([]);
   const [isSavingAttachments, setIsSavingAttachments] = useState(false);
+  const [isNoteOpen, setIsNoteOpen] = useState(false);
+  const [activeNoteStatus, setActiveNoteStatus] = useState<PendingStatus>(
+    task.status,
+  );
+  const [draftNote, setDraftNote] = useState("");
 
   const pendingChecked = isPendingStepChecked(task);
   const progressEnabled = isInProgressStepEnabled(task);
@@ -120,6 +167,41 @@ export function WorkflowStepChecks({
       : "border-status-done-border bg-card";
 
   const attachments = task.attachments ?? [];
+  const statusNotes = task.statusNotes ?? {};
+  const savedNoteEntries = NOTE_STATUSES.filter((item) =>
+    Boolean(statusNotes[item.key]?.trim()),
+  );
+  const savedActiveNote = statusNotes[activeNoteStatus] ?? "";
+  const hasNoteChanges = draftNote.trim() !== savedActiveNote.trim();
+
+  function handleOpenNoteEditor(targetStatus?: PendingStatus) {
+    const nextStatus = targetStatus ?? task.status;
+    if (isNoteOpen && !targetStatus) {
+      setIsNoteOpen(false);
+      return;
+    }
+    setActiveNoteStatus(nextStatus);
+    setDraftNote(statusNotes[nextStatus] ?? "");
+    setIsNoteOpen(true);
+    setIsAttachOpen(false);
+  }
+
+  function handleSelectNoteStatus(nextStatus: PendingStatus) {
+    setActiveNoteStatus(nextStatus);
+    setDraftNote(statusNotes[nextStatus] ?? "");
+  }
+
+  function handleSaveStatusNote() {
+    if (!onUpdateStatusNote) return;
+    onUpdateStatusNote(task.id, activeNoteStatus, draftNote);
+    setIsNoteOpen(false);
+  }
+
+  function handleDeleteStatusNote() {
+    if (!onUpdateStatusNote) return;
+    onUpdateStatusNote(task.id, activeNoteStatus, "");
+    setDraftNote("");
+  }
 
   async function handleSaveStagedAttachments() {
     if (!onAddAttachments || stagedFiles.length === 0 || isSavingAttachments) {
@@ -181,7 +263,10 @@ export function WorkflowStepChecks({
               {onAddAttachments ? (
                 <button
                   type="button"
-                  onClick={() => setIsAttachOpen((prev) => !prev)}
+                  onClick={() => {
+                    setIsAttachOpen((prev) => !prev);
+                    setIsNoteOpen(false);
+                  }}
                   className={cn(
                     "inline-flex cursor-pointer items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold transition-colors",
                     isAttachOpen
@@ -193,7 +278,52 @@ export function WorkflowStepChecks({
                   <span>Adjuntar</span>
                 </button>
               ) : null}
+
+              {onUpdateStatusNote ? (
+                <button
+                  type="button"
+                  onClick={() => handleOpenNoteEditor()}
+                  className={cn(
+                    "inline-flex cursor-pointer items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold transition-colors",
+                    isNoteOpen || savedNoteEntries.length > 0
+                      ? "border-primary-border bg-primary-soft text-primary"
+                      : "border-border bg-muted text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <MessageSquareText
+                    className="h-3 w-3 shrink-0"
+                    strokeWidth={1.75}
+                  />
+                  <span>
+                    {savedNoteEntries.length > 0
+                      ? `Notas (${savedNoteEntries.length})`
+                      : "Nota"}
+                  </span>
+                </button>
+              ) : null}
             </div>
+
+            {savedNoteEntries.length > 0 && !isNoteOpen ? (
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {savedNoteEntries.map((item) => (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => handleOpenNoteEditor(item.key)}
+                    title={`Editar nota de ${item.label}`}
+                    className={cn(
+                      "inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-0.5 text-left text-[11px] transition-opacity hover:opacity-85",
+                      item.activeClass,
+                    )}
+                  >
+                    <span className="shrink-0 font-bold">{item.label}:</span>
+                    <span className="truncate font-medium">
+                      {statusNotes[item.key]}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -343,6 +473,91 @@ export function WorkflowStepChecks({
         ) : null}
       </div>
       </div>
+
+      {isNoteOpen && onUpdateStatusNote ? (
+        <div className="border-border bg-muted/50 space-y-2.5 border-t px-3.5 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div
+              className="flex flex-wrap items-center gap-1.5"
+              role="tablist"
+              aria-label="Seleccionar estado para la nota"
+            >
+              {NOTE_STATUSES.map((item) => {
+                const selected = activeNoteStatus === item.key;
+                const hasSaved = Boolean(statusNotes[item.key]?.trim());
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => handleSelectNoteStatus(item.key)}
+                    className={cn(
+                      "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors",
+                      selected
+                        ? item.activeClass
+                        : "border-border bg-card text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <span>{item.label}</span>
+                    {hasSaved ? (
+                      <span
+                        aria-label="Tiene nota guardada"
+                        className={cn(
+                          "h-1.5 w-1.5 rounded-full",
+                          item.dotClass,
+                        )}
+                      />
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            {savedActiveNote ? (
+              <button
+                type="button"
+                onClick={handleDeleteStatusNote}
+                className="text-status-alert hover:bg-status-alert-soft inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors"
+              >
+                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span>Eliminar nota</span>
+              </button>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input
+              type="text"
+              value={draftNote}
+              onChange={(event) => setDraftNote(event.target.value)}
+              placeholder={`Nota para ${getPendingStatusLabel(activeNoteStatus)}...`}
+              className="bg-card flex-1 text-xs"
+            />
+            <div className="flex justify-end gap-1.5">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsNoteOpen(false)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                size="sm"
+                disabled={!hasNoteChanges}
+                title={
+                  !hasNoteChanges
+                    ? "Edita la nota para poder guardar"
+                    : undefined
+                }
+                onClick={handleSaveStatusNote}
+              >
+                Guardar nota
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {isAttachOpen ? (
         <div className="border-border bg-muted/50 space-y-2.5 border-t px-3.5 py-3">

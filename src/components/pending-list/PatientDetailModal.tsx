@@ -20,6 +20,7 @@ import type { Patient } from "@/types/patient";
 import type {
   PendingAttachment,
   PendingFilter,
+  PendingStatus,
   PendingTask,
 } from "@/types/pending";
 
@@ -37,6 +38,11 @@ export interface PatientDetailModalProps {
   onAddAttachmentsToTask: (
     taskId: string,
     attachments: PendingAttachment[],
+  ) => void;
+  onUpdateStatusNote: (
+    taskId: string,
+    status: PendingStatus,
+    note: string,
   ) => void;
 }
 
@@ -59,6 +65,7 @@ export function PatientDetailModal({
   onDeleteTask,
   onOpenAttachment,
   onAddAttachmentsToTask,
+  onUpdateStatusNote,
 }: PatientDetailModalProps) {
   const [statusFilter, setStatusFilter] = useState<PendingFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -221,6 +228,7 @@ export function PatientDetailModal({
                   onOpenAttachment(patient.id, attachmentId)
                 }
                 onAddAttachments={onAddAttachmentsToTask}
+                onUpdateStatusNote={onUpdateStatusNote}
               />
             ))}
           </div>
