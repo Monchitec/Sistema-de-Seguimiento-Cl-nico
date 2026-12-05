@@ -36,7 +36,11 @@ export interface PatientPendingRowProps {
 
 function renderStatusContent(tasks: PendingTask[], density: RowDensity) {
   if (tasks.length === 0) {
-    return <Badge variant="neutral">Sin pendientes</Badge>;
+    return (
+      <Badge variant="neutral" className="whitespace-nowrap">
+        Sin pendientes
+      </Badge>
+    );
   }
 
   if (density === "states") {
@@ -44,19 +48,19 @@ function renderStatusContent(tasks: PendingTask[], density: RowDensity) {
     return (
       <div className="flex flex-wrap items-center gap-1.5">
         {counts.pending > 0 ? (
-          <Badge variant="pending">
+          <Badge variant="pending" className="whitespace-nowrap">
             <Hourglass className="h-3 w-3 shrink-0" strokeWidth={2} />
             <span>{counts.pending} Pendiente</span>
           </Badge>
         ) : null}
         {counts.in_progress > 0 ? (
-          <Badge variant="progress">
+          <Badge variant="progress" className="whitespace-nowrap">
             <Activity className="h-3 w-3 shrink-0" strokeWidth={2} />
             <span>{counts.in_progress} En proceso</span>
           </Badge>
         ) : null}
         {counts.completed > 0 ? (
-          <Badge variant="done">
+          <Badge variant="done" className="whitespace-nowrap">
             <CheckCircle2 className="h-3 w-3 shrink-0" strokeWidth={2} />
             <span>{counts.completed} Finalizado</span>
           </Badge>
@@ -288,7 +292,7 @@ export function PatientPendingRow({
       dropTargetColumn === columnId && draggedColumn !== columnId;
 
     const highlightClass = cn(
-      "px-4 py-2.5 align-middle transition-colors",
+      "px-2 py-2.5 align-middle transition-colors lg:px-2.5 xl:px-3.5",
       isDragged && "opacity-45",
       isDropTarget && "bg-primary-soft",
     );
@@ -296,7 +300,10 @@ export function PatientPendingRow({
     switch (columnId) {
       case "patient":
         return (
-          <td key={columnId} className={cn(highlightClass, "max-w-[260px]")}>
+          <td
+            key={columnId}
+            className={cn(highlightClass, "max-w-[180px] xl:max-w-[240px]")}
+          >
             <span className="text-foreground block truncate text-sm font-semibold">
               {patient.firstName} {patient.lastName}
             </span>

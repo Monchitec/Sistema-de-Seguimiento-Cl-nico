@@ -1,6 +1,6 @@
 "use client";
 
-import { Moon, RotateCcw, Sun } from "lucide-react";
+import { Moon, RotateCcw, Sun, Type } from "lucide-react";
 import { usePendingStore } from "@/components/shared/providers/PendingStoreProvider";
 import { Badge } from "@/components/shared/ui/Badge";
 import { Button } from "@/components/shared/ui/Button";
@@ -16,6 +16,7 @@ export function SettingsView() {
     setPreset,
     setCustomPrimary,
     setRowDensity,
+    setFontSize,
     resetAppearance,
   } = useTheme();
   const { resetDemoData } = usePendingStore();
@@ -83,6 +84,71 @@ export function SettingsView() {
               </div>
               <div className="text-muted-foreground text-xs">
                 Midnight Obsidian para reducir fatiga visual
+              </div>
+            </div>
+          </button>
+        </div>
+      </Card>
+
+      {/* Tamaño de Letra del Sistema */}
+      <Card className="space-y-3 p-5">
+        <div>
+          <h2 className="text-foreground text-base font-bold">
+            Tamaño de Letra del Sistema
+          </h2>
+          <p className="text-muted-foreground text-xs">
+            Se aplica de forma uniforme en Lista de Pacientes, Información
+            Familiar e Interacciones y Reportes.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            aria-pressed={config.fontSize === "default"}
+            onClick={() => setFontSize("default")}
+            className={cn(
+              "flex cursor-pointer items-center gap-3.5 rounded-2xl border p-4 text-left transition-colors",
+              "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
+              config.fontSize === "default"
+                ? "border-primary bg-primary-soft"
+                : "border-border bg-muted hover:bg-card-hover",
+            )}
+          >
+            <div className="bg-primary-soft text-primary border-primary-border flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border">
+              <Type className="h-5 w-5" strokeWidth={1.85} />
+            </div>
+            <div>
+              <div className="text-foreground text-sm font-bold">
+                Grande (Por defecto)
+              </div>
+              <div className="text-muted-foreground text-xs">
+                Lectura ampliada en todos los módulos
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            aria-pressed={config.fontSize === "compact"}
+            onClick={() => setFontSize("compact")}
+            className={cn(
+              "flex cursor-pointer items-center gap-3.5 rounded-2xl border p-4 text-left transition-colors",
+              "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
+              config.fontSize === "compact"
+                ? "border-primary bg-primary-soft"
+                : "border-border bg-muted hover:bg-card-hover",
+            )}
+          >
+            <div className="bg-primary-soft text-primary border-primary-border flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border">
+              <Type className="h-4 w-4" strokeWidth={1.75} />
+            </div>
+            <div>
+              <div className="text-foreground text-sm font-bold">
+                Estándar (-2 puntos)
+              </div>
+              <div className="text-muted-foreground text-xs">
+                Tamaño compacto clásico en todos los módulos
               </div>
             </div>
           </button>

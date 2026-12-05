@@ -391,7 +391,7 @@ export function PendingListView() {
 
       <div className="clinical-folder-wrapper">
         {/* Reloj notorio alineado a la derecha sobre la carpeta en escritorio/tablet */}
-        <div className="hidden sm:absolute sm:top-0 sm:right-0 sm:z-10 sm:block">
+        <div className="hidden sm:absolute sm:-top-2 sm:right-0 sm:z-10 sm:block">
           <LiveClock />
         </div>
 
@@ -639,7 +639,7 @@ export function PendingListView() {
                               onDragEnd={handleDragEnd}
                               title="Arrastra para mover esta columna"
                               className={cn(
-                                "group cursor-grab px-4 py-2.5 whitespace-nowrap transition-colors select-none active:cursor-grabbing",
+                                "group cursor-grab px-2.5 py-2.5 whitespace-nowrap transition-colors select-none active:cursor-grabbing lg:px-3 xl:px-4",
                                 isDragged && "opacity-45",
                                 isDropTarget &&
                                   "bg-primary-soft text-primary ring-primary ring-2 ring-inset",

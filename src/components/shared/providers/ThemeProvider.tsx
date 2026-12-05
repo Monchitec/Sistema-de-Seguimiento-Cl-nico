@@ -11,7 +11,12 @@ import type { ReactNode } from "react";
 import { loadThemeConfig, saveThemeConfig } from "@/lib/storage";
 import { applyThemeToDocument, DEFAULT_THEME_CONFIG } from "@/lib/themes";
 import type { RowDensity } from "@/types/pending";
-import type { ColorMode, ThemeConfig, ThemePresetId } from "@/types/theme";
+import type {
+  ColorMode,
+  FontSizeScale,
+  ThemeConfig,
+  ThemePresetId,
+} from "@/types/theme";
 
 export interface ThemeContextValue {
   config: ThemeConfig;
@@ -19,6 +24,7 @@ export interface ThemeContextValue {
   setMode: (mode: ColorMode) => void;
   setCustomPrimary: (hex: string | null) => void;
   setRowDensity: (density: RowDensity) => void;
+  setFontSize: (fontSize: FontSizeScale) => void;
   resetAppearance: () => void;
 }
 
@@ -94,6 +100,13 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const setFontSize = useCallback((fontSize: FontSizeScale) => {
+    updateThemeStore((prev) => ({
+      ...prev,
+      fontSize,
+    }));
+  }, []);
+
   const resetAppearance = useCallback(() => {
     updateThemeStore(() => DEFAULT_THEME_CONFIG);
   }, []);
@@ -105,6 +118,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setMode,
       setCustomPrimary,
       setRowDensity,
+      setFontSize,
       resetAppearance,
     }),
     [
@@ -113,6 +127,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setMode,
       setCustomPrimary,
       setRowDensity,
+      setFontSize,
       resetAppearance,
     ],
   );

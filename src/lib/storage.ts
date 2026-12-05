@@ -3,6 +3,7 @@ import { INITIAL_SEED_DATA } from "@/lib/seedData";
 import {
   DEFAULT_THEME_CONFIG,
   isValidColorMode,
+  isValidFontSize,
   isValidHexColor,
   isValidThemePreset,
   THEME_STORAGE_KEY,
@@ -197,6 +198,9 @@ export function loadThemeConfig(): ThemeConfig {
         parsed.rowDensity === "quick" || parsed.rowDensity === "states"
           ? parsed.rowDensity
           : DEFAULT_THEME_CONFIG.rowDensity,
+      fontSize: isValidFontSize(parsed.fontSize)
+        ? parsed.fontSize
+        : DEFAULT_THEME_CONFIG.fontSize,
     };
   } catch {
     return DEFAULT_THEME_CONFIG;

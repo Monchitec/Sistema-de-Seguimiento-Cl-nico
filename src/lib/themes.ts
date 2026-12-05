@@ -1,5 +1,6 @@
 import type {
   ColorMode,
+  FontSizeScale,
   ThemeConfig,
   ThemePresetId,
   ThemePresetMeta,
@@ -12,6 +13,7 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   mode: "light",
   customPrimary: null,
   rowDensity: "states",
+  fontSize: "default",
 };
 
 export const THEME_PRESETS: readonly ThemePresetMeta[] = [
@@ -67,11 +69,16 @@ export function isValidHexColor(value: unknown): value is string {
   return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value);
 }
 
+export function isValidFontSize(value: unknown): value is FontSizeScale {
+  return value === "default" || value === "compact";
+}
+
 export function applyThemeToDocument(config: ThemeConfig): void {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
   root.setAttribute("data-theme", config.preset);
   root.setAttribute("data-mode", config.mode);
+  root.setAttribute("data-font-size", config.fontSize);
 
   if (config.customPrimary && isValidHexColor(config.customPrimary)) {
     root.style.setProperty("--primary", config.customPrimary);

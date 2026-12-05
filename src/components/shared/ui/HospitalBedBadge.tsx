@@ -1,3 +1,4 @@
+import { cn } from "@/lib/cn";
 import { Badge } from "@/components/shared/ui/Badge";
 
 function formatBedCode(bedNumber: string): string {
@@ -51,9 +52,15 @@ export function HospitalBedIcon() {
   );
 }
 
-export function HospitalBedBadge({ bedNumber }: { bedNumber: string }) {
+export function HospitalBedBadge({
+  bedNumber,
+  className,
+}: {
+  bedNumber: string;
+  className?: string;
+}) {
   return (
-    <Badge variant="primary" className="rounded-lg">
+    <Badge variant="primary" className={cn("rounded-lg", className)}>
       <HospitalBedIcon />
       <span>{formatBedCode(bedNumber)}</span>
     </Badge>

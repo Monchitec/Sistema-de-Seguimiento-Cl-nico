@@ -16,42 +16,42 @@ html[data-mode="light"] {
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
   --primary-foreground: #ffffff;
-  --primary-soft: #eff6ff;
-  --primary-border: #bfdbfe;
+  --primary-soft: #f5f8ff;
+  --primary-border: #dbeafe;
   --secondary: #eff6ff;
   --secondary-foreground: #1e3a8a;
   --accent: #0284c7;
   --ring: #2563eb;
 
-  /* Estados semánticos del flujo clínico */
-  --status-pending: #c2410c;
-  --status-pending-soft: #ffedd5;
-  --status-pending-border: #fb923c;
+  /* Estados semánticos del flujo clínico (tonos suaves) */
+  --status-pending: #c25932;
+  --status-pending-soft: #fff7ed;
+  --status-pending-border: #fed7aa;
   --status-pending-foreground: #ffffff;
 
-  --status-progress: #7c3aed;
-  --status-progress-soft: #f3e8ff;
-  --status-progress-border: #d8b4fe;
+  --status-progress: #7e5bef;
+  --status-progress-soft: #faf5ff;
+  --status-progress-border: #e9d5ff;
   --status-progress-foreground: #ffffff;
 
-  --status-done: #15803d;
-  --status-done-soft: #dcfce7;
-  --status-done-border: #86efac;
+  --status-done: #1f7a4c;
+  --status-done-soft: #f0fdf4;
+  --status-done-border: #bbf7d0;
   --status-done-foreground: #ffffff;
 
-  --status-success: #15803d;
-  --status-success-soft: #dcfce7;
-  --status-success-border: #86efac;
+  --status-success: #1f7a4c;
+  --status-success-soft: #f0fdf4;
+  --status-success-border: #bbf7d0;
   --status-success-foreground: #ffffff;
 
   --status-alert: #b91c1c;
-  --status-alert-soft: #fee2e2;
-  --status-alert-border: #fca5a5;
+  --status-alert-soft: #fef2f2;
+  --status-alert-border: #fecaca;
   --status-alert-foreground: #ffffff;
 
-  --side-z: #0f766e;
-  --side-z-soft: #f0fdfa;
-  --side-z-border: #99f6e4;
+  --side-z: #117a72;
+  --side-z-soft: #f4fbfa;
+  --side-z-border: #ccfbf1;
 }
 
 html[data-mode="dark"] {
@@ -292,21 +292,42 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
-/* Escalado proporcional de tipografía y componentes en monitores grandes y TV */
+/* Escalado global de tipografía: Grande (17px por defecto) vs Estándar (16px) */
+html {
+  font-size: 17px;
+}
+
+html[data-font-size="compact"] {
+  font-size: 16px;
+}
+
+/* Escalado proporcional adicional en monitores grandes y TV */
 @media (min-width: 1600px) {
   html {
+    font-size: 18.5px;
+  }
+
+  html[data-font-size="compact"] {
     font-size: 17.5px;
   }
 }
 
 @media (min-width: 1920px) {
   html {
+    font-size: 20px;
+  }
+
+  html[data-font-size="compact"] {
     font-size: 19px;
   }
 }
 
 @media (min-width: 2560px) {
   html {
+    font-size: 23px;
+  }
+
+  html[data-font-size="compact"] {
     font-size: 22px;
   }
 }
@@ -542,7 +563,7 @@ html[data-mode="dark"] .clinical-folder-body {
 
 @media (min-width: 640px) {
   .clinical-folder-wrapper {
-    padding-top: 4.5rem;
+    padding-top: 3.75rem;
   }
 
   .clinical-folder-tab {
@@ -682,7 +703,7 @@ html[data-mode="dark"] .clinical-folder-body {
 
 @media (min-width: 640px) {
   .clinical-folder-tabs {
-    top: 1.48rem;
+    top: 0.7rem;
     left: 1.5rem;
     max-width: calc(100% - 1.5rem);
   }
