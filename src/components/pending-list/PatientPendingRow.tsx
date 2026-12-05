@@ -3,10 +3,10 @@
 import {
   Activity,
   CheckCircle2,
+  ClipboardList,
   Hourglass,
   Pencil,
   Plus,
-  Search,
   Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/shared/ui/Badge";
@@ -210,47 +210,60 @@ function MicroscopeIcon() {
   );
 }
 
-function renderStudyCountCell(total: number) {
-  const title = total === 1 ? "1 estudio" : `${total} estudios`;
-  return (
-    <span
-      title={title}
-      className="border-border bg-muted text-foreground inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-0.5 text-xs font-bold tabular-nums"
-    >
-      <MicroscopeIcon />
-      <span>{total}</span>
-    </span>
-  );
-}
-
-function renderAttachmentViewerButton(
+function renderStudiesAndExamsGroup(
   patient: Patient,
+  totalStudies: number,
   attachmentCount: number,
   onViewAttachments: (patientId: string) => void,
 ) {
+  const studiesTitle =
+    totalStudies === 1
+      ? "1 estudio en total"
+      : `${totalStudies} estudios en total`;
+  const examsTitle =
+    attachmentCount === 0
+      ? "Sin exámenes/imágenes adjuntos (clic para adicionar)"
+      : attachmentCount === 1
+        ? "1 examen/imagen adjunto (clic para ver)"
+        : `${attachmentCount} exámenes/imágenes adjuntos (clic para ver)`;
+
   return (
-    <button
-      type="button"
-      onClick={(event) => {
-        event.stopPropagation();
-        onViewAttachments(patient.id);
-      }}
-      title={
-        attachmentCount === 0
-          ? "Adicionar o ver imágenes / PDFs"
-          : `Ver ${attachmentCount} ${attachmentCount === 1 ? "archivo adjunto" : "archivos adjuntos"}`
-      }
-      aria-label={`Ver o adicionar imágenes o PDFs de ${patient.firstName} ${patient.lastName} (${attachmentCount})`}
-      className={cn(
-        "focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-0.5 text-xs font-bold tabular-nums transition-colors focus-visible:ring-2 focus-visible:outline-none",
-        attachmentCount > 0
-          ? "border-primary-border bg-primary-soft text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground"
-          : "border-border bg-muted text-muted-foreground hover:border-primary hover:text-primary",
-      )}
-    >
-      <Search className="h-[17px] w-[17px] shrink-0" strokeWidth={2.1} />
-      <span>{attachmentCount}</span>
-    </button>
+    <div className="border-border bg-muted/60 inline-flex items-center gap-0.5 rounded-xl border p-0.5">
+      <span
+        title={studiesTitle}
+        className="text-foreground inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-xs font-bold tabular-nums"
+      >
+        <ClipboardList
+          className="text-muted-foreground h-4 w-4 shrink-0"
+          strokeWidth={1.85}
+        />
+        <span>{totalStudies}</span>
+      </span>
+
+      <span
+        aria-hidden="true"
+        className="bg-border h-4 w-px shrink-0"
+      />
+
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          onViewAttachments(patient.id);
+        }}
+        title={examsTitle}
+        aria-label={`Ver o adicionar exámenes e imágenes de ${patient.firstName} ${patient.lastName} (${attachmentCount})`}
+        className={cn(
+          "focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-bold tabular-nums transition-colors focus-visible:ring-2 focus-visible:outline-none",
+          attachmentCount > 0
+            ? "border-primary-border bg-primary-soft text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground"
+            : "border-transparent bg-transparent text-muted-foreground hover:border-border hover:bg-card hover:text-primary",
+        )}
+      >
+        <MicroscopeIcon />
+        <span>{attachmentCount}</span>
+      </button>
+    </div>
   );
 }
 
@@ -324,20 +337,26 @@ export function PatientPendingRow({
             key={columnId}
             className={cn(highlightClass, "text-center whitespace-nowrap")}
           >
-            <div className="inline-flex items-center justify-center gap-1.5">
-              {renderStudyCountCell(totalPatientTasks)}
-              {renderAttachmentViewerButton(
-                patient,
-                attachmentCount,
-                onViewAttachments,
-              )}
-            </div>
+            {renderStudiesAndExamsGroup(
+              patient,
+              totalPatientTasks,
+              attachmentCount,
+              onViewAttachments,
+            )}
           </td>
         );
       case "status":
         return (
           <td key={columnId} className={highlightClass}>
-            {renderStatusContent(tasks, density)}
+            <button
+              type="button"
+              onClick={() => onInspect(patient.id)}
+              title={`Ver y gestionar pendientes de ${patient.firstName} ${patient.lastName}`}
+              aria-label={`Ver y gestionar pendientes de ${patient.firstName} ${patient.lastName}`}
+              className="focus-visible:ring-primary inline-flex cursor-pointer rounded-xl text-left transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:outline-none"
+            >
+              {renderStatusContent(tasks, density)}
+            </button>
           </td>
         );
       case "actions":
@@ -393,10 +412,7 @@ export function PatientPendingRow({
   }
 
   return (
-    <tr
-      onClick={() => onInspect(patient.id)}
-      className="hover:bg-card-hover cursor-pointer transition-colors"
-    >
+    <tr className="hover:bg-card-hover transition-colors">
       {columnOrder.map((columnId) => renderCell(columnId))}
     </tr>
   );
@@ -431,10 +447,7 @@ export function PatientPendingMobileCard({
   onDeletePatient,
 }: PatientPendingMobileCardProps) {
   return (
-    <div
-      onClick={() => onInspect(patient.id)}
-      className="hover:bg-card-hover cursor-pointer space-y-2 px-4 py-3 transition-colors"
-    >
+    <div className="hover:bg-card-hover space-y-2 px-4 py-3 transition-colors">
       {/* Fila 1: Nombre + HCL + Cama al lado | Acciones a la derecha */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -489,15 +502,23 @@ export function PatientPendingMobileCard({
         </div>
       </div>
 
-      {/* Fila 2: Cantidad de estudios, lupa de adjuntos y estados */}
+      {/* Fila 2: Estudios / exámenes (microscopio) y estados */}
       <div className="flex flex-wrap items-center gap-1.5">
-        {renderStudyCountCell(totalPatientTasks)}
-        {renderAttachmentViewerButton(
+        {renderStudiesAndExamsGroup(
           patient,
+          totalPatientTasks,
           attachmentCount,
           onViewAttachments,
         )}
-        {renderStatusContent(tasks, density)}
+        <button
+          type="button"
+          onClick={() => onInspect(patient.id)}
+          title={`Ver y gestionar pendientes de ${patient.firstName} ${patient.lastName}`}
+          aria-label={`Ver y gestionar pendientes de ${patient.firstName} ${patient.lastName}`}
+          className="focus-visible:ring-primary inline-flex cursor-pointer rounded-xl text-left transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:outline-none"
+        >
+          {renderStatusContent(tasks, density)}
+        </button>
       </div>
     </div>
   );

@@ -18,6 +18,7 @@ export type AttachmentKind = "image" | "pdf";
 export interface PendingAttachment {
   id: string;
   name: string;
+  label?: string;
   mimeType: string;
   kind: AttachmentKind;
   size: number;
@@ -26,6 +27,13 @@ export interface PendingAttachment {
   compressed: boolean;
   createdAt: string;
   staticUrl?: string;
+  reportNote?: string;
+  reportNoteUpdatedAt?: string;
+}
+
+export interface TaskStatusNote {
+  text: string;
+  updatedAt: string;
 }
 
 export interface PendingTask {
@@ -38,5 +46,5 @@ export interface PendingTask {
   startedAt?: string;
   completedAt?: string;
   attachments?: PendingAttachment[];
-  statusNotes?: Partial<Record<PendingStatus, string>>;
+  statusNotes?: Partial<Record<PendingStatus, TaskStatusNote | string>>;
 }

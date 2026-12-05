@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { Badge } from "@/components/shared/ui/Badge";
+import { Input } from "@/components/shared/ui/Input";
 import {
   formatFileSize,
   processAttachmentFile,
@@ -22,12 +23,14 @@ export interface AttachmentPickerProps {
   items: ProcessedAttachment[];
   onChange: (next: ProcessedAttachment[]) => void;
   compact?: boolean;
+  allowCustomLabel?: boolean;
 }
 
 export function AttachmentPicker({
   items,
   onChange,
   compact = false,
+  allowCustomLabel = false,
 }: AttachmentPickerProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [keepOriginalQuality, setKeepOriginalQuality] = useState(false);
@@ -90,6 +93,22 @@ export function AttachmentPicker({
 
   function handleRemove(attachmentId: string) {
     onChange(items.filter((item) => item.meta.id !== attachmentId));
+  }
+
+  function handleLabelChange(attachmentId: string, label: string) {
+    onChange(
+      items.map((item) =>
+        item.meta.id === attachmentId
+          ? {
+              ...item,
+              meta: {
+                ...item.meta,
+                label,
+              },
+            }
+          : item,
+      ),
+    );
   }
 
   return (
@@ -188,52 +207,59 @@ export function AttachmentPicker({
           {items.map(({ meta }) => (
             <li
               key={meta.id}
-              className="border-border bg-card flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-xs"
+              className="border-border bg-card space-y-1.5 rounded-xl border px-2.5 py-2 text-xs"
             >
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                {meta.kind === "pdf" ? (
-                  <FileText
-                    className="text-primary h-4 w-4 shrink-0"
-                    strokeWidth={1.75}
-                  />
-                ) : (
-                  <FileImage
-                    className="text-primary h-4 w-4 shrink-0"
-                    strokeWidth={1.75}
-                  />
-                )}
-                <span className="text-foreground truncate font-medium">
-                  {meta.name}
-                </span>
-                <span className="text-muted-foreground shrink-0 tabular-nums">
-                  {formatFileSize(meta.size)}
-                </span>
-                <Badge
-                  variant={
-                    meta.kind === "pdf"
-                      ? "neutral"
-                      : meta.compressed
-                        ? "primary"
-                        : "done"
-                  }
-                  className="shrink-0 px-1.5 py-0 text-[10px]"
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  {meta.kind === "pdf" ? (
+                    <FileText
+                      className="text-primary h-4 w-4 shrink-0"
+                      strokeWidth={1.75}
+                    />
+                  ) : (
+                    <FileImage
+                      className="text-primary h-4 w-4 shrink-0"
+                      strokeWidth={1.75}
+                    />
+                  )}
+                  <span className="text-foreground truncate font-medium">
+                    {meta.name}
+                  </span>
+                  <span className="text-muted-foreground shrink-0 tabular-nums">
+                    {formatFileSize(meta.size)}
+                  </span>
+                  {meta.kind === "pdf" ? (
+                    <Badge
+                      variant="neutral"
+                      className="shrink-0 px-1.5 py-0 text-[10px]"
+                    >
+                      PDF
+                    </Badge>
+                  ) : null}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => handleRemove(meta.id)}
+                  aria-label={`Quitar ${meta.name}`}
+                  className="text-muted-foreground hover:bg-status-alert-soft hover:text-status-alert cursor-pointer rounded-lg p-1 transition-colors"
                 >
-                  {meta.kind === "pdf"
-                    ? "PDF"
-                    : meta.compressed
-                      ? "WebP"
-                      : "Original"}
-                </Badge>
+                  <X className="h-3.5 w-3.5" strokeWidth={2} />
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => handleRemove(meta.id)}
-                aria-label={`Quitar ${meta.name}`}
-                className="text-muted-foreground hover:bg-status-alert-soft hover:text-status-alert cursor-pointer rounded-lg p-1 transition-colors"
-              >
-                <X className="h-3.5 w-3.5" strokeWidth={2} />
-              </button>
+              {allowCustomLabel ? (
+                <Input
+                  type="text"
+                  value={meta.label ?? ""}
+                  onChange={(event) =>
+                    handleLabelChange(meta.id, event.target.value)
+                  }
+                  placeholder="Nombre del estudio/archivo (ej. Tomografía cerebral)"
+                  aria-label={`Nombre personalizado para ${meta.name}`}
+                  className="bg-muted/50 py-1 text-xs"
+                />
+              ) : null}
             </li>
           ))}
         </ul>

@@ -13,7 +13,12 @@ import {
   deleteAttachmentBlob,
   deleteAttachmentBlobs,
 } from "@/lib/attachmentStorage";
-import { formatTimestampLabel } from "@/lib/dates";
+import {
+  formatClockTime,
+  formatDateDMY,
+  formatTimestampLabel,
+  getTodayIsoDate,
+} from "@/lib/dates";
 import { sanitizeReportHtml } from "@/lib/sanitizeHtml";
 import type { AppStoreState } from "@/lib/seedData";
 import { INITIAL_SEED_DATA } from "@/lib/seedData";
@@ -29,6 +34,7 @@ import type {
   PendingAttachment,
   PendingStatus,
   PendingTask,
+  TaskStatusNote,
 } from "@/types/pending";
 import type { ClinicalReport } from "@/types/report";
 
@@ -60,6 +66,12 @@ export interface PendingStoreContextValue {
   updateTaskStatusNote: (
     taskId: string,
     status: PendingStatus,
+    note: string,
+  ) => void;
+  updateAttachmentNote: (
+    patientId: string,
+    taskId: string | null,
+    attachmentId: string,
     note: string,
   ) => void;
   addPatient: (patient: NewPatientPayload) => string;
@@ -208,15 +220,23 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
   const updateTaskStatusNote = useCallback(
     (taskId: string, status: PendingStatus, note: string) => {
       const cleanNote = note.trim();
+      const now = new Date();
+      const timestamp = `${formatDateDMY(getTodayIsoDate())} · ${formatClockTime(now)}`;
+
       updateAppStore((prev) => ({
         ...prev,
         tasks: prev.tasks.map((task) => {
           if (task.id !== taskId) return task;
-          const nextNotes: Partial<Record<PendingStatus, string>> = {
+          const nextNotes: Partial<
+            Record<PendingStatus, TaskStatusNote | string>
+          > = {
             ...(task.statusNotes ?? {}),
           };
           if (cleanNote) {
-            nextNotes[status] = cleanNote;
+            nextNotes[status] = {
+              text: cleanNote,
+              updatedAt: timestamp,
+            };
           } else {
             delete nextNotes[status];
           }
@@ -227,6 +247,64 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
           };
         }),
       }));
+    },
+    [],
+  );
+
+  const updateAttachmentNote = useCallback(
+    (
+      patientId: string,
+      taskId: string | null,
+      attachmentId: string,
+      note: string,
+    ) => {
+      const cleanNote = note.trim();
+      const now = new Date();
+      const timestamp = `${formatDateDMY(getTodayIsoDate())} · ${formatClockTime(now)}`;
+
+      const patchAttachment = (att: PendingAttachment): PendingAttachment => {
+        if (att.id !== attachmentId) return att;
+        if (!cleanNote) {
+          return {
+            ...att,
+            reportNote: undefined,
+            reportNoteUpdatedAt: undefined,
+          };
+        }
+        return {
+          ...att,
+          reportNote: cleanNote,
+          reportNoteUpdatedAt: timestamp,
+        };
+      };
+
+      updateAppStore((prev) => {
+        if (taskId) {
+          return {
+            ...prev,
+            tasks: prev.tasks.map((task) =>
+              task.id === taskId && task.attachments
+                ? {
+                    ...task,
+                    attachments: task.attachments.map(patchAttachment),
+                  }
+                : task,
+            ),
+          };
+        }
+
+        return {
+          ...prev,
+          patients: prev.patients.map((patient) =>
+            patient.id === patientId && patient.attachments
+              ? {
+                  ...patient,
+                  attachments: patient.attachments.map(patchAttachment),
+                }
+              : patient,
+          ),
+        };
+      });
     },
     [],
   );
@@ -551,6 +629,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       addAttachmentsToTask,
       removeAttachmentFromTask,
       updateTaskStatusNote,
+      updateAttachmentNote,
       addPatient,
       addPatientAndPending,
       updatePatient,
@@ -578,6 +657,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       addAttachmentsToTask,
       removeAttachmentFromTask,
       updateTaskStatusNote,
+      updateAttachmentNote,
       addPatient,
       addPatientAndPending,
       updatePatient,

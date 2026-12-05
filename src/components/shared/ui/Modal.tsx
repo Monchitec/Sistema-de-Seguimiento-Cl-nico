@@ -66,7 +66,7 @@ export function Modal({
         )}
       >
         <div className="border-border flex items-start justify-between gap-3 border-b px-5 py-4">
-          <div className="min-w-0 space-y-1">
+          <div className="min-w-0 flex-1 space-y-1">
             <div className="text-foreground text-base font-bold">{title}</div>
             {subtitle ? (
               <div className="text-muted-foreground text-xs">{subtitle}</div>

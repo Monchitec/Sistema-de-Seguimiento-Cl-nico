@@ -6,12 +6,12 @@ import {
   Check,
   MessageSquareText,
   Paperclip,
-  Search,
   Trash2,
 } from "lucide-react";
 import { AttachmentPicker } from "@/components/pending-list/AttachmentPicker";
+import { Badge } from "@/components/shared/ui/Badge";
 import { Button } from "@/components/shared/ui/Button";
-import { Input } from "@/components/shared/ui/Input";
+import { Modal } from "@/components/shared/ui/Modal";
 import { persistProcessedAttachments } from "@/lib/attachmentProcessing";
 import type { ProcessedAttachment } from "@/lib/attachmentProcessing";
 import { cn } from "@/lib/cn";
@@ -28,7 +28,20 @@ import type {
   PendingAttachment,
   PendingStatus,
   PendingTask,
+  TaskStatusNote,
 } from "@/types/pending";
+
+function readStatusNote(
+  entry?: TaskStatusNote | string,
+): { text: string; updatedAt?: string } | null {
+  if (!entry) return null;
+  if (typeof entry === "string") {
+    const clean = entry.trim();
+    return clean ? { text: clean } : null;
+  }
+  const clean = entry.text.trim();
+  return clean ? { text: clean, updatedAt: entry.updatedAt } : null;
+}
 
 const NOTE_STATUSES: readonly {
   key: PendingStatus;
@@ -65,7 +78,6 @@ export interface WorkflowStepChecksProps {
   onToggleInProgress: (taskId: string) => void;
   onToggleCompleted: (taskId: string) => void;
   onDeleteTask?: (taskId: string) => void;
-  onOpenAttachment?: (attachmentId: string) => void;
   onAddAttachments?: (
     taskId: string,
     attachments: PendingAttachment[],
@@ -83,7 +95,6 @@ export function WorkflowStepChecks({
   onToggleInProgress,
   onToggleCompleted,
   onDeleteTask,
-  onOpenAttachment,
   onAddAttachments,
   onUpdateStatusNote,
 }: WorkflowStepChecksProps) {
@@ -166,29 +177,61 @@ export function WorkflowStepChecks({
       ? "border-status-done bg-status-done text-status-done-foreground"
       : "border-status-done-border bg-card";
 
-  const attachments = task.attachments ?? [];
   const statusNotes = task.statusNotes ?? {};
-  const savedNoteEntries = NOTE_STATUSES.filter((item) =>
-    Boolean(statusNotes[item.key]?.trim()),
-  );
-  const savedActiveNote = statusNotes[activeNoteStatus] ?? "";
+  const savedActiveNoteObj = readStatusNote(statusNotes[activeNoteStatus]);
+  const savedActiveNote = savedActiveNoteObj?.text ?? "";
   const hasNoteChanges = draftNote.trim() !== savedActiveNote.trim();
 
-  function handleOpenNoteEditor(targetStatus?: PendingStatus) {
-    const nextStatus = targetStatus ?? task.status;
-    if (isNoteOpen && !targetStatus) {
-      setIsNoteOpen(false);
-      return;
-    }
-    setActiveNoteStatus(nextStatus);
-    setDraftNote(statusNotes[nextStatus] ?? "");
+  function handleOpenNoteEditor(targetStatus: PendingStatus) {
+    setActiveNoteStatus(targetStatus);
+    setDraftNote(readStatusNote(statusNotes[targetStatus])?.text ?? "");
     setIsNoteOpen(true);
     setIsAttachOpen(false);
   }
 
+  function renderStatusNoteTrigger(
+    statusKey: PendingStatus,
+    activeChipClass: string,
+  ) {
+    if (!onUpdateStatusNote) return null;
+    const savedObj = readStatusNote(statusNotes[statusKey]);
+
+    if (savedObj) {
+      return (
+        <button
+          type="button"
+          onClick={() => handleOpenNoteEditor(statusKey)}
+          title={`${savedObj.text}${savedObj.updatedAt ? ` (${savedObj.updatedAt})` : ""}`}
+          className={cn(
+            "inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold transition-all hover:opacity-85",
+            activeChipClass,
+          )}
+        >
+          <MessageSquareText
+            className="h-3 w-3 shrink-0"
+            strokeWidth={2.1}
+          />
+          <span>Nota</span>
+        </button>
+      );
+    }
+
+    return (
+      <button
+        type="button"
+        onClick={() => handleOpenNoteEditor(statusKey)}
+        title={`Agregar nota en ${getPendingStatusLabel(statusKey)}`}
+        className="text-muted-foreground hover:border-border hover:bg-muted hover:text-foreground inline-flex cursor-pointer items-center gap-1 rounded-md border border-transparent px-1.5 py-0.5 text-[10px] font-medium transition-colors"
+      >
+        <MessageSquareText className="h-2.5 w-2.5 shrink-0" strokeWidth={1.75} />
+        <span>+ Nota</span>
+      </button>
+    );
+  }
+
   function handleSelectNoteStatus(nextStatus: PendingStatus) {
     setActiveNoteStatus(nextStatus);
-    setDraftNote(statusNotes[nextStatus] ?? "");
+    setDraftNote(readStatusNote(statusNotes[nextStatus])?.text ?? "");
   }
 
   function handleSaveStatusNote() {
@@ -201,6 +244,7 @@ export function WorkflowStepChecks({
     if (!onUpdateStatusNote) return;
     onUpdateStatusNote(task.id, activeNoteStatus, "");
     setDraftNote("");
+    setIsNoteOpen(false);
   }
 
   async function handleSaveStagedAttachments() {
@@ -245,21 +289,6 @@ export function WorkflowStepChecks({
                 <span>{formattedDate}</span>
               </span>
 
-              {attachments.length > 0 && onOpenAttachment ? (
-                <button
-                  type="button"
-                  onClick={() => onOpenAttachment(attachments[0].id)}
-                  className="border-primary-border bg-primary-soft text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground inline-flex cursor-pointer items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold transition-colors"
-                >
-                  <Search className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-                  <span>
-                    {attachments.length === 1
-                      ? "1 archivo"
-                      : `${attachments.length} archivos`}
-                  </span>
-                </button>
-              ) : null}
-
               {onAddAttachments ? (
                 <button
                   type="button"
@@ -278,93 +307,54 @@ export function WorkflowStepChecks({
                   <span>Adjuntar</span>
                 </button>
               ) : null}
-
-              {onUpdateStatusNote ? (
-                <button
-                  type="button"
-                  onClick={() => handleOpenNoteEditor()}
-                  className={cn(
-                    "inline-flex cursor-pointer items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-semibold transition-colors",
-                    isNoteOpen || savedNoteEntries.length > 0
-                      ? "border-primary-border bg-primary-soft text-primary"
-                      : "border-border bg-muted text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  <MessageSquareText
-                    className="h-3 w-3 shrink-0"
-                    strokeWidth={1.75}
-                  />
-                  <span>
-                    {savedNoteEntries.length > 0
-                      ? `Notas (${savedNoteEntries.length})`
-                      : "Nota"}
-                  </span>
-                </button>
-              ) : null}
             </div>
-
-            {savedNoteEntries.length > 0 && !isNoteOpen ? (
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {savedNoteEntries.map((item) => (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => handleOpenNoteEditor(item.key)}
-                    title={`Editar nota de ${item.label}`}
-                    className={cn(
-                      "inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-0.5 text-left text-[11px] transition-opacity hover:opacity-85",
-                      item.activeClass,
-                    )}
-                  >
-                    <span className="shrink-0 font-bold">{item.label}:</span>
-                    <span className="truncate font-medium">
-                      {statusNotes[item.key]}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ) : null}
           </div>
         </div>
 
-      {/* Derecha: flujo interactivo horizontal animado + botón eliminar */}
-      <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
+      {/* Derecha: flujo interactivo horizontal animado con nota por cada estado + botón eliminar */}
+      <div className="flex shrink-0 items-start justify-between gap-2 sm:justify-end">
         <div
-          className="flex flex-wrap items-center gap-0 sm:flex-nowrap"
+          className="flex flex-wrap items-start gap-0 sm:flex-nowrap"
           role="group"
           aria-label={`Seguimiento de ${task.title}`}
         >
-          {/* Paso 1: Pendiente */}
-          <button
-            type="button"
-            aria-pressed={pendingChecked}
-            onClick={() => onTogglePending(task.id)}
-            className={cn(
-              "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all duration-200 active:scale-95",
-              "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
-              step1PillClass,
-            )}
-          >
-            <span
+          {/* Paso 1: Pendiente + nota */}
+          <div className="flex flex-col items-center gap-1">
+            <button
+              type="button"
+              aria-pressed={pendingChecked}
+              onClick={() => onTogglePending(task.id)}
               className={cn(
-                "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-200",
-                step1DotClass,
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all duration-200 active:scale-95",
+                "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
+                step1PillClass,
               )}
             >
-              {pendingChecked ? (
-                <Check
-                  className="animate-step-pop h-2.5 w-2.5"
-                  strokeWidth={3}
-                />
-              ) : null}
-            </span>
-            <span>Pendiente</span>
-          </button>
+              <span
+                className={cn(
+                  "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-200",
+                  step1DotClass,
+                )}
+              >
+                {pendingChecked ? (
+                  <Check
+                    className="animate-step-pop h-2.5 w-2.5"
+                    strokeWidth={3}
+                  />
+                ) : null}
+              </span>
+              <span>Pendiente</span>
+            </button>
+            {renderStatusNoteTrigger(
+              "pending",
+              "border-status-pending-border bg-status-pending-soft text-status-pending",
+            )}
+          </div>
 
           {/* Conector animado 1 -> 2 */}
           <div
             aria-hidden="true"
-            className="bg-border relative mx-1 h-0.5 w-3.5 shrink-0 overflow-hidden rounded-full sm:w-5"
+            className="bg-border relative mx-1 mt-3.5 h-0.5 w-3.5 shrink-0 overflow-hidden rounded-full sm:w-5"
           >
             <span
               className={cn(
@@ -375,45 +365,51 @@ export function WorkflowStepChecks({
             />
           </div>
 
-          {/* Paso 2: En proceso */}
-          <button
-            type="button"
-            disabled={!progressEnabled}
-            aria-pressed={progressChecked}
-            title={
-              !progressEnabled
-                ? "Marca Pendiente primero"
-                : progressChecked
-                  ? "Clic para volver a Pendiente"
-                  : "Iniciar En proceso"
-            }
-            onClick={() => onToggleInProgress(task.id)}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all duration-200 enabled:active:scale-95",
-              "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
-              step2PillClass,
-            )}
-          >
-            <span
+          {/* Paso 2: En proceso + nota */}
+          <div className="flex flex-col items-center gap-1">
+            <button
+              type="button"
+              disabled={!progressEnabled}
+              aria-pressed={progressChecked}
+              title={
+                !progressEnabled
+                  ? "Marca Pendiente primero"
+                  : progressChecked
+                    ? "Clic para volver a Pendiente"
+                    : "Iniciar En proceso"
+              }
+              onClick={() => onToggleInProgress(task.id)}
               className={cn(
-                "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-200",
-                step2DotClass,
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all duration-200 enabled:active:scale-95",
+                "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
+                step2PillClass,
               )}
             >
-              {progressChecked ? (
-                <Check
-                  className="animate-step-pop h-2.5 w-2.5"
-                  strokeWidth={3}
-                />
-              ) : null}
-            </span>
-            <span>En proceso</span>
-          </button>
+              <span
+                className={cn(
+                  "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-200",
+                  step2DotClass,
+                )}
+              >
+                {progressChecked ? (
+                  <Check
+                    className="animate-step-pop h-2.5 w-2.5"
+                    strokeWidth={3}
+                  />
+                ) : null}
+              </span>
+              <span>En proceso</span>
+            </button>
+            {renderStatusNoteTrigger(
+              "in_progress",
+              "border-status-progress-border bg-status-progress-soft text-status-progress",
+            )}
+          </div>
 
           {/* Conector animado 2 -> 3 */}
           <div
             aria-hidden="true"
-            className="bg-border relative mx-1 h-0.5 w-3.5 shrink-0 overflow-hidden rounded-full sm:w-5"
+            className="bg-border relative mx-1 mt-3.5 h-0.5 w-3.5 shrink-0 overflow-hidden rounded-full sm:w-5"
           >
             <span
               className={cn(
@@ -424,40 +420,46 @@ export function WorkflowStepChecks({
             />
           </div>
 
-          {/* Paso 3: Finalizado */}
-          <button
-            type="button"
-            disabled={!completedEnabled}
-            aria-pressed={completedChecked}
-            title={
-              !completedEnabled
-                ? "Marca En proceso primero"
-                : completedChecked
-                  ? "Clic para volver a En proceso"
-                  : "Marcar como Finalizado"
-            }
-            onClick={() => onToggleCompleted(task.id)}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all duration-200 enabled:active:scale-95",
-              "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
-              step3PillClass,
-            )}
-          >
-            <span
+          {/* Paso 3: Finalizado + nota */}
+          <div className="flex flex-col items-center gap-1">
+            <button
+              type="button"
+              disabled={!completedEnabled}
+              aria-pressed={completedChecked}
+              title={
+                !completedEnabled
+                  ? "Marca En proceso primero"
+                  : completedChecked
+                    ? "Clic para volver a En proceso"
+                    : "Marcar como Finalizado"
+              }
+              onClick={() => onToggleCompleted(task.id)}
               className={cn(
-                "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-200",
-                step3DotClass,
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all duration-200 enabled:active:scale-95",
+                "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
+                step3PillClass,
               )}
             >
-              {completedChecked ? (
-                <Check
-                  className="animate-step-pop h-2.5 w-2.5"
-                  strokeWidth={3}
-                />
-              ) : null}
-            </span>
-            <span>Finalizado</span>
-          </button>
+              <span
+                className={cn(
+                  "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-200",
+                  step3DotClass,
+                )}
+              >
+                {completedChecked ? (
+                  <Check
+                    className="animate-step-pop h-2.5 w-2.5"
+                    strokeWidth={3}
+                  />
+                ) : null}
+              </span>
+              <span>Finalizado</span>
+            </button>
+            {renderStatusNoteTrigger(
+              "completed",
+              "border-status-done-border bg-status-done-soft text-status-done",
+            )}
+          </div>
         </div>
 
         {onDeleteTask ? (
@@ -466,7 +468,7 @@ export function WorkflowStepChecks({
             onClick={() => onDeleteTask(task.id)}
             title="Eliminar pendiente"
             aria-label={`Eliminar pendiente ${task.title}`}
-            className="text-muted-foreground hover:bg-status-alert-soft hover:text-status-alert focus-visible:ring-primary cursor-pointer rounded-lg p-1.5 opacity-70 transition-colors hover:opacity-100 focus-visible:ring-2 focus-visible:outline-none"
+            className="text-muted-foreground hover:bg-status-alert-soft hover:text-status-alert focus-visible:ring-primary mt-0.5 cursor-pointer rounded-lg p-1.5 opacity-70 transition-colors hover:opacity-100 focus-visible:ring-2 focus-visible:outline-none"
           >
             <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
           </button>
@@ -474,9 +476,34 @@ export function WorkflowStepChecks({
       </div>
       </div>
 
-      {isNoteOpen && onUpdateStatusNote ? (
-        <div className="border-border bg-muted/50 space-y-2.5 border-t px-3.5 py-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      {onUpdateStatusNote ? (
+        <Modal
+          open={isNoteOpen}
+          onClose={() => setIsNoteOpen(false)}
+          size="md"
+          title={
+            <div className="flex flex-wrap items-center gap-2">
+              <span>Nota · {task.title}</span>
+              <Badge
+                variant={
+                  activeNoteStatus === "pending"
+                    ? "pending"
+                    : activeNoteStatus === "in_progress"
+                      ? "progress"
+                      : "done"
+                }
+              >
+                {getPendingStatusLabel(activeNoteStatus)}
+              </Badge>
+            </div>
+          }
+          subtitle={
+            savedActiveNoteObj?.updatedAt
+              ? `Registrado: ${savedActiveNoteObj.updatedAt}`
+              : "Registra o edita una nota clínica para este estado."
+          }
+        >
+          <div className="space-y-3">
             <div
               className="flex flex-wrap items-center gap-1.5"
               role="tablist"
@@ -484,7 +511,7 @@ export function WorkflowStepChecks({
             >
               {NOTE_STATUSES.map((item) => {
                 const selected = activeNoteStatus === item.key;
-                const hasSaved = Boolean(statusNotes[item.key]?.trim());
+                const hasSaved = Boolean(readStatusNote(statusNotes[item.key]));
                 return (
                   <button
                     key={item.key}
@@ -496,7 +523,7 @@ export function WorkflowStepChecks({
                       "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors",
                       selected
                         ? item.activeClass
-                        : "border-border bg-card text-muted-foreground hover:text-foreground",
+                        : "border-border bg-muted text-muted-foreground hover:text-foreground",
                     )}
                   >
                     <span>{item.label}</span>
@@ -514,49 +541,52 @@ export function WorkflowStepChecks({
               })}
             </div>
 
-            {savedActiveNote ? (
-              <button
-                type="button"
-                onClick={handleDeleteStatusNote}
-                className="text-status-alert hover:bg-status-alert-soft inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold transition-colors"
-              >
-                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                <span>Eliminar nota</span>
-              </button>
-            ) : null}
-          </div>
-
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Input
-              type="text"
+            <textarea
+              rows={4}
               value={draftNote}
               onChange={(event) => setDraftNote(event.target.value)}
-              placeholder={`Nota para ${getPendingStatusLabel(activeNoteStatus)}...`}
-              className="bg-card flex-1 text-xs"
+              placeholder={`Escribe una nota para ${getPendingStatusLabel(activeNoteStatus)}...`}
+              className="border-border bg-card text-foreground placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-ring w-full rounded-xl border p-3 text-sm focus-visible:ring-2 focus-visible:outline-none"
             />
-            <div className="flex justify-end gap-1.5">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsNoteOpen(false)}
-              >
-                Cancelar
-              </Button>
-              <Button
-                size="sm"
-                disabled={!hasNoteChanges}
-                title={
-                  !hasNoteChanges
-                    ? "Edita la nota para poder guardar"
-                    : undefined
-                }
-                onClick={handleSaveStatusNote}
-              >
-                Guardar nota
-              </Button>
+
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {savedActiveNote ? (
+                <button
+                  type="button"
+                  onClick={handleDeleteStatusNote}
+                  className="text-status-alert hover:bg-status-alert-soft inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors"
+                >
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>Eliminar nota</span>
+                </button>
+              ) : (
+                <div />
+              )}
+
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsNoteOpen(false)}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={!hasNoteChanges}
+                  title={
+                    !hasNoteChanges
+                      ? "Edita la nota para poder guardar"
+                      : undefined
+                  }
+                  onClick={handleSaveStatusNote}
+                >
+                  Guardar nota
+                </Button>
+              </div>
             </div>
           </div>
-        </div>
+        </Modal>
       ) : null}
 
       {isAttachOpen ? (

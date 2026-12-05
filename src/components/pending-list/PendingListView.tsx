@@ -93,6 +93,7 @@ export function PendingListView() {
     addAttachmentsToTask,
     removeAttachmentFromTask,
     updateTaskStatusNote,
+    updateAttachmentNote,
     addPatient,
     addPatientAndPending,
     updatePatient,
@@ -787,10 +788,6 @@ export function PendingListView() {
         onToggleInProgress={handleToggleInProgressStep}
         onToggleCompleted={handleToggleCompletedStep}
         onDeleteTask={deletePending}
-        onOpenAttachment={(patientId, attachmentId) => {
-          setSelectedPatientId(null);
-          handleOpenAttachments(patientId, attachmentId);
-        }}
         onAddAttachmentsToTask={addAttachmentsToTask}
         onUpdateStatusNote={updateTaskStatusNote}
       />
@@ -811,6 +808,16 @@ export function PendingListView() {
             removeAttachmentFromTask(taskId, attachmentId);
           } else if (attachmentsPatient) {
             removeAttachmentFromPatient(attachmentsPatient.id, attachmentId);
+          }
+        }}
+        onUpdateAttachmentNote={(taskId, attachmentId, note) => {
+          if (attachmentsPatient) {
+            updateAttachmentNote(
+              attachmentsPatient.id,
+              taskId,
+              attachmentId,
+              note,
+            );
           }
         }}
       />

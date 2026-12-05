@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ClipboardCheck, Phone, Plus, Search, X } from "lucide-react";
+import { ClipboardCheck, Plus, Search, X } from "lucide-react";
 import { WorkflowStepChecks } from "@/components/pending-list/WorkflowStepChecks";
 import { Badge } from "@/components/shared/ui/Badge";
 import { Button } from "@/components/shared/ui/Button";
@@ -34,7 +34,6 @@ export interface PatientDetailModalProps {
   onToggleInProgress: (taskId: string) => void;
   onToggleCompleted: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
-  onOpenAttachment: (patientId: string, attachmentId: string) => void;
   onAddAttachmentsToTask: (
     taskId: string,
     attachments: PendingAttachment[],
@@ -63,7 +62,6 @@ export function PatientDetailModal({
   onToggleInProgress,
   onToggleCompleted,
   onDeleteTask,
-  onOpenAttachment,
   onAddAttachmentsToTask,
   onUpdateStatusNote,
 }: PatientDetailModalProps) {
@@ -117,15 +115,6 @@ export function PatientDetailModal({
       subtitle={
         <div className="flex flex-wrap items-center gap-2 pt-0.5 tabular-nums">
           <span className="font-mono">HCL {patient.dni}</span>
-          {patient.phone ? (
-            <>
-              <span>·</span>
-              <span className="inline-flex items-center gap-1">
-                <Phone className="h-3 w-3 shrink-0" strokeWidth={1.75} />
-                <span>{patient.phone}</span>
-              </span>
-            </>
-          ) : null}
           <span>·</span>
           <span>{taskCountLabel}</span>
         </div>
@@ -224,9 +213,6 @@ export function PatientDetailModal({
                 onToggleInProgress={onToggleInProgress}
                 onToggleCompleted={onToggleCompleted}
                 onDeleteTask={onDeleteTask}
-                onOpenAttachment={(attachmentId) =>
-                  onOpenAttachment(patient.id, attachmentId)
-                }
                 onAddAttachments={onAddAttachmentsToTask}
                 onUpdateStatusNote={onUpdateStatusNote}
               />
