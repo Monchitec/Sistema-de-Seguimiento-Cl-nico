@@ -639,7 +639,7 @@ export function PendingListView() {
                               onDragEnd={handleDragEnd}
                               title="Arrastra para mover esta columna"
                               className={cn(
-                                "group cursor-grab px-2.5 py-2.5 whitespace-nowrap transition-colors select-none active:cursor-grabbing lg:px-3 xl:px-4",
+                                "group cursor-grab px-2 py-2.5 whitespace-nowrap transition-colors select-none active:cursor-grabbing lg:px-2.5 xl:px-3.5",
                                 isDragged && "opacity-45",
                                 isDropTarget &&
                                   "bg-primary-soft text-primary ring-primary ring-2 ring-inset",

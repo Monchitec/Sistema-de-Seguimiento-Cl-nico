@@ -28,9 +28,9 @@ export const DEFAULT_PRINT_OPTIONS: PrintReportOptions = {
   includeInProgress: true,
   includeCompleted: true,
   includePatientsWithoutTasks: true,
-  showFamilyInfo: true,
+  showFamilyInfo: false,
   familyFilter: "all",
-  includeNotes: true,
+  includeNotes: false,
   includeGeneralNotes: true,
 };
 
