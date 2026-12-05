@@ -45,7 +45,7 @@ export function FamilyStatusRow({
               {patient.firstName} {patient.lastName}
             </span>
             <span className="border-border bg-muted text-muted-foreground rounded-md border px-2 py-0.5 font-mono text-xs tabular-nums">
-              DNI {patient.dni}
+              HCL {patient.dni}
             </span>
             {patient.phone ? (
               <span className="border-border bg-muted text-muted-foreground inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs tabular-nums">

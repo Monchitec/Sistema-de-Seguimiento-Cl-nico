@@ -4,8 +4,10 @@ import {
   Activity,
   CheckCircle2,
   Hourglass,
+  Pencil,
   Plus,
   Search,
+  Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/shared/ui/Badge";
 import { HospitalBedBadge } from "@/components/shared/ui/HospitalBedBadge";
@@ -28,6 +30,8 @@ export interface PatientPendingRowProps {
   onInspect: (patientId: string) => void;
   onAddPending: (patientId: string) => void;
   onViewAttachments: (patientId: string) => void;
+  onEditPatient: (patientId: string) => void;
+  onDeletePatient: (patientId: string) => void;
 }
 
 function renderStatusContent(tasks: PendingTask[], density: RowDensity) {
@@ -227,24 +231,21 @@ function renderAttachmentViewerButton(
   return (
     <button
       type="button"
-      disabled={attachmentCount === 0}
       onClick={(event) => {
         event.stopPropagation();
-        if (attachmentCount > 0) {
-          onViewAttachments(patient.id);
-        }
+        onViewAttachments(patient.id);
       }}
       title={
         attachmentCount === 0
-          ? "Sin imágenes ni PDFs adjuntos"
+          ? "Adicionar o ver imágenes / PDFs"
           : `Ver ${attachmentCount} ${attachmentCount === 1 ? "archivo adjunto" : "archivos adjuntos"}`
       }
-      aria-label={`Ver imágenes o PDFs de ${patient.firstName} ${patient.lastName} (${attachmentCount})`}
+      aria-label={`Ver o adicionar imágenes o PDFs de ${patient.firstName} ${patient.lastName} (${attachmentCount})`}
       className={cn(
-        "focus-visible:ring-primary inline-flex items-center gap-1 rounded-lg border px-2.5 py-0.5 text-xs font-bold tabular-nums transition-colors focus-visible:ring-2 focus-visible:outline-none",
+        "focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-0.5 text-xs font-bold tabular-nums transition-colors focus-visible:ring-2 focus-visible:outline-none",
         attachmentCount > 0
-          ? "border-primary-border bg-primary-soft text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground cursor-pointer"
-          : "border-border bg-muted text-muted-foreground cursor-not-allowed opacity-45",
+          ? "border-primary-border bg-primary-soft text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground"
+          : "border-border bg-muted text-muted-foreground hover:border-primary hover:text-primary",
       )}
     >
       <Search className="h-[17px] w-[17px] shrink-0" strokeWidth={2.1} />
@@ -265,6 +266,8 @@ export function PatientPendingRow({
   onInspect,
   onAddPending,
   onViewAttachments,
+  onEditPatient,
+  onDeletePatient,
 }: PatientPendingRowProps) {
   function renderCell(columnId: PendingColumnId) {
     const isDragged = draggedColumn === columnId;
@@ -343,7 +346,7 @@ export function PatientPendingRow({
             key={columnId}
             className={cn(highlightClass, "text-right whitespace-nowrap")}
           >
-            <div className="inline-flex items-center justify-end">
+            <div className="inline-flex items-center justify-end gap-1.5">
               <button
                 type="button"
                 onClick={(event) => {
@@ -356,6 +359,32 @@ export function PatientPendingRow({
               >
                 <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                 <span>Pendiente</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onEditPatient(patient.id);
+                }}
+                title="Editar datos del paciente"
+                aria-label={`Editar datos de ${patient.firstName} ${patient.lastName}`}
+                className="border-border bg-muted text-muted-foreground hover:border-primary hover:bg-primary-soft hover:text-primary focus-visible:ring-primary inline-flex cursor-pointer items-center justify-center rounded-xl border p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <Pencil className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+              </button>
+
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onDeletePatient(patient.id);
+                }}
+                title="Eliminar paciente"
+                aria-label={`Eliminar paciente ${patient.firstName} ${patient.lastName}`}
+                className="border-border bg-muted text-muted-foreground hover:border-status-alert-border hover:bg-status-alert-soft hover:text-status-alert focus-visible:ring-primary inline-flex cursor-pointer items-center justify-center rounded-xl border p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
               </button>
             </div>
           </td>
@@ -384,6 +413,8 @@ export interface PatientPendingMobileCardProps {
   onInspect: (patientId: string) => void;
   onAddPending: (patientId: string) => void;
   onViewAttachments: (patientId: string) => void;
+  onEditPatient: (patientId: string) => void;
+  onDeletePatient: (patientId: string) => void;
 }
 
 export function PatientPendingMobileCard({
@@ -396,13 +427,15 @@ export function PatientPendingMobileCard({
   onInspect,
   onAddPending,
   onViewAttachments,
+  onEditPatient,
+  onDeletePatient,
 }: PatientPendingMobileCardProps) {
   return (
     <div
       onClick={() => onInspect(patient.id)}
       className="hover:bg-card-hover cursor-pointer space-y-2 px-4 py-3 transition-colors"
     >
-      {/* Fila 1: Nombre + DNI + Cama al lado | Acciones a la derecha */}
+      {/* Fila 1: Nombre + HCL + Cama al lado | Acciones a la derecha */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className="text-foreground truncate text-sm font-semibold">
@@ -415,7 +448,7 @@ export function PatientPendingMobileCard({
           {showSide ? <PatientSideBadge side={patient.side} /> : null}
         </div>
 
-        <div className="flex shrink-0 items-center">
+        <div className="flex shrink-0 items-center gap-1">
           <button
             type="button"
             onClick={(event) => {
@@ -428,6 +461,30 @@ export function PatientPendingMobileCard({
           >
             <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
             <span>Pendiente</span>
+          </button>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onEditPatient(patient.id);
+            }}
+            title="Editar datos del paciente"
+            aria-label={`Editar datos de ${patient.firstName} ${patient.lastName}`}
+            className="border-border bg-muted text-muted-foreground hover:text-primary inline-flex cursor-pointer items-center justify-center rounded-xl border p-1.5"
+          >
+            <Pencil className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+          </button>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onDeletePatient(patient.id);
+            }}
+            title="Eliminar paciente"
+            aria-label={`Eliminar paciente ${patient.firstName} ${patient.lastName}`}
+            className="border-border bg-muted text-muted-foreground hover:text-status-alert inline-flex cursor-pointer items-center justify-center rounded-xl border p-1.5"
+          >
+            <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
           </button>
         </div>
       </div>

@@ -59,6 +59,16 @@ export interface PendingStoreContextValue {
     title: string,
     scheduledDate: string,
   ) => string;
+  updatePatient: (patientId: string, patient: NewPatientPayload) => void;
+  deletePatient: (patientId: string) => void;
+  addAttachmentsToPatient: (
+    patientId: string,
+    attachments: PendingAttachment[],
+  ) => void;
+  removeAttachmentFromPatient: (
+    patientId: string,
+    attachmentId: string,
+  ) => void;
   updatePatientSide: (patientId: string, side: PatientSide | undefined) => void;
   deletePending: (taskId: string) => void;
   handleTogglePendingStep: (taskId: string) => void;
@@ -256,6 +266,92 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const updatePatient = useCallback(
+    (patientId: string, patientData: NewPatientPayload) => {
+      updateAppStore((prev) => ({
+        ...prev,
+        patients: prev.patients.map((patient) =>
+          patient.id === patientId
+            ? {
+                ...patient,
+                dni: patientData.dni.trim(),
+                firstName: patientData.firstName.trim(),
+                lastName: patientData.lastName.trim(),
+                bedNumber: patientData.bedNumber.trim(),
+                phone: patientData.phone?.trim() || undefined,
+                side: patientData.side,
+              }
+            : patient,
+        ),
+      }));
+    },
+    [],
+  );
+
+  const deletePatient = useCallback((patientId: string) => {
+    const current = getClientStoreSnapshot();
+    const targetPatient = current.patients.find((p) => p.id === patientId);
+    const patientBlobIds =
+      targetPatient?.attachments?.map((att) => att.id) ?? [];
+    const taskBlobIds = current.tasks
+      .filter((task) => task.patientId === patientId)
+      .flatMap((task) => task.attachments?.map((att) => att.id) ?? []);
+    const allBlobIds = [...patientBlobIds, ...taskBlobIds];
+    if (allBlobIds.length > 0) {
+      void deleteAttachmentBlobs(allBlobIds);
+    }
+
+    updateAppStore((prev) => {
+      const nextFamilyRecords = { ...prev.familyRecords };
+      delete nextFamilyRecords[patientId];
+      return {
+        ...prev,
+        patients: prev.patients.filter((p) => p.id !== patientId),
+        tasks: prev.tasks.filter((t) => t.patientId !== patientId),
+        familyRecords: nextFamilyRecords,
+        reports: prev.reports.filter((r) => r.patientId !== patientId),
+      };
+    });
+  }, []);
+
+  const addAttachmentsToPatient = useCallback(
+    (patientId: string, attachments: PendingAttachment[]) => {
+      if (attachments.length === 0) return;
+      updateAppStore((prev) => ({
+        ...prev,
+        patients: prev.patients.map((patient) => {
+          if (patient.id !== patientId) return patient;
+          const existing = patient.attachments ?? [];
+          return {
+            ...patient,
+            attachments: [...existing, ...attachments],
+          };
+        }),
+      }));
+    },
+    [],
+  );
+
+  const removeAttachmentFromPatient = useCallback(
+    (patientId: string, attachmentId: string) => {
+      void deleteAttachmentBlob(attachmentId);
+      updateAppStore((prev) => ({
+        ...prev,
+        patients: prev.patients.map((patient) => {
+          if (patient.id !== patientId || !patient.attachments) return patient;
+          const remaining = patient.attachments.filter(
+            (att) => att.id !== attachmentId,
+          );
+          return {
+            ...patient,
+            attachments: remaining.length > 0 ? remaining : undefined,
+          };
+        }),
+      }));
+    },
+    [],
+  );
+
   const updatePatientSide = useCallback(
     (patientId: string, side: PatientSide | undefined) => {
       updateAppStore((prev) => ({
@@ -421,6 +517,10 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       removeAttachmentFromTask,
       addPatient,
       addPatientAndPending,
+      updatePatient,
+      deletePatient,
+      addAttachmentsToPatient,
+      removeAttachmentFromPatient,
       updatePatientSide,
       deletePending,
       handleTogglePendingStep,
@@ -443,6 +543,10 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       removeAttachmentFromTask,
       addPatient,
       addPatientAndPending,
+      updatePatient,
+      deletePatient,
+      addAttachmentsToPatient,
+      removeAttachmentFromPatient,
       updatePatientSide,
       deletePending,
       handleTogglePendingStep,

@@ -380,8 +380,8 @@ export function generatePrintableReportHtml(
         margin-top: 2px;
       }
       .kpi-pending .kpi-value { color: #c2410c; }
-      .kpi-progress .kpi-value { color: #b45309; }
-      .kpi-done .kpi-value { color: #7c3aed; }
+      .kpi-progress .kpi-value { color: #7c3aed; }
+      .kpi-done .kpi-value { color: #15803d; }
       table {
         width: 100%;
         border-collapse: collapse;
@@ -432,8 +432,8 @@ export function generatePrintableReportHtml(
       .badge-primary { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
       .badge-neutral { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
       .badge-pending { background: #ffedd5; color: #c2410c; border-color: #fb923c; }
-      .badge-progress { background: #fef3c7; color: #b45309; border-color: #fcd34d; }
-      .badge-done { background: #f3e8ff; color: #7c3aed; border-color: #d8b4fe; }
+      .badge-progress { background: #f3e8ff; color: #7c3aed; border-color: #d8b4fe; }
+      .badge-done { background: #dcfce7; color: #15803d; border-color: #86efac; }
       .badge-success { background: #dcfce7; color: #15803d; border-color: #86efac; }
       .badge-alert { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
       .study-list {
@@ -554,7 +554,7 @@ export function generatePrintableReportHtml(
     <table>
       <thead>
         <tr>
-          <th style="width: 72px;">DNI</th>
+          <th style="width: 72px;">HCL</th>
           <th style="width: 145px;">Paciente</th>
           <th style="width: 72px;">Cama</th>
           ${studiesActive ? `<th>Estudios</th><th style="width: 88px;">Estado</th>` : ""}
@@ -819,7 +819,7 @@ export function generateFamilyOnlyPrintableHtml(
     <table>
       <thead>
         <tr>
-          <th style="width: 72px;">DNI</th>
+          <th style="width: 72px;">HCL</th>
           <th style="width: 155px;">Paciente</th>
           <th style="width: 72px;">Cama</th>
           <th style="width: 64px;">Lado</th>
@@ -831,6 +831,185 @@ export function generateFamilyOnlyPrintableHtml(
         ${tableRowsHtml}
       </tbody>
     </table>
+
+    <footer class="doc-footer">
+      <div>Generado por SSC — Sistema de Seguimiento Clínico</div>
+      <div class="signature-line">Firma / Sello del Médico</div>
+    </footer>
+  </body>
+</html>`;
+}
+
+export type ReportsPrintScope = "all" | "patient" | "general";
+
+export interface ReportsOnlyPrintItem {
+  report: ClinicalReport;
+  patient?: Patient;
+}
+
+export interface ReportsOnlyPrintDataset {
+  items: ReportsOnlyPrintItem[];
+}
+
+export function buildReportsOnlyPrintData(
+  reports: readonly ClinicalReport[],
+  patientsById: Record<string, Patient>,
+  scope: ReportsPrintScope,
+  selectedPatientId: string,
+  searchQuery: string,
+): ReportsOnlyPrintDataset {
+  const normalized = searchQuery.trim().toLowerCase();
+  const items: ReportsOnlyPrintItem[] = [];
+
+  for (const report of reports) {
+    const patient = report.patientId
+      ? patientsById[report.patientId]
+      : undefined;
+
+    if (scope === "general" && patient) continue;
+    if (scope === "patient") {
+      if (!patient) continue;
+      if (selectedPatientId && patient.id !== selectedPatientId) continue;
+    }
+
+    if (normalized) {
+      const patientText = patient
+        ? `${patient.firstName} ${patient.lastName} ${patient.dni} ${patient.bedNumber}`
+        : "nota general del turno";
+      const plain = report.contentHtml.replace(/<[^>]*>/g, " ");
+      const haystack = `${patientText} ${report.date} ${plain}`.toLowerCase();
+      if (!haystack.includes(normalized)) continue;
+    }
+
+    items.push({ report, patient });
+  }
+
+  return { items };
+}
+
+export function generateReportsOnlyPrintableHtml(
+  dataset: ReportsOnlyPrintDataset,
+  scopeLabel: string,
+  generatedAtLabel: string,
+): string {
+  const cardsHtml =
+    dataset.items.length === 0
+      ? `<div class="empty-cell">No hay reportes que coincidan con el filtro seleccionado.</div>`
+      : dataset.items
+          .map(({ report, patient }) => {
+            const title = patient
+              ? `${escapeHtml(`${patient.firstName} ${patient.lastName}`)} · ${escapeHtml(patient.bedNumber)} (HCL ${escapeHtml(patient.dni)})`
+              : "Nota general del turno";
+            return `<article class="report-card">
+              <div class="report-card-header">
+                <span class="badge ${patient ? "badge-primary" : "badge-neutral"}">${title}</span>
+                <span class="note-date">${escapeHtml(formatDateDMY(report.date))}</span>
+              </div>
+              <div class="note-body">${sanitizeReportHtml(report.contentHtml)}</div>
+            </article>`;
+          })
+          .join("");
+
+  return `<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SSC — Reporte de Interacciones y Reportes Médicos</title>
+    <style>
+      @page { size: A4 portrait; margin: 14mm 12mm; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        color: #0f172a;
+        background: #ffffff;
+        font-size: 11px;
+        line-height: 1.5;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .doc-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        border-bottom: 2px solid #2563eb;
+        padding-bottom: 10px;
+        margin-bottom: 14px;
+      }
+      .brand-kicker {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #2563eb;
+      }
+      .doc-title { margin: 2px 0 0; font-size: 18px; font-weight: 800; color: #0f172a; }
+      .doc-meta { text-align: right; font-size: 10px; color: #475569; font-variant-numeric: tabular-nums; }
+      .doc-meta strong { color: #0f172a; }
+      .report-card {
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        background: #f8fafc;
+        break-inside: avoid;
+      }
+      .report-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid #e2e8f0;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 9.5px;
+        font-weight: 700;
+        border: 1px solid transparent;
+      }
+      .badge-primary { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+      .badge-neutral { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+      .note-date { font-size: 10px; font-weight: 700; color: #475569; font-variant-numeric: tabular-nums; }
+      .note-body p { margin: 3px 0; }
+      .note-body ul, .note-body ol { margin: 3px 0 3px 16px; padding: 0; }
+      .empty-cell { text-align: center; padding: 24px; color: #64748b; border: 1px solid #e2e8f0; border-radius: 8px; }
+      .doc-footer {
+        margin-top: 20px;
+        padding-top: 10px;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        font-size: 9.5px;
+        color: #64748b;
+      }
+      .signature-line {
+        width: 180px;
+        border-top: 1px solid #94a3b8;
+        padding-top: 4px;
+        text-align: center;
+        color: #475569;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="doc-header">
+      <div>
+        <div class="brand-kicker">SSC · Sistema de Seguimiento Clínico</div>
+        <h1 class="doc-title">Interacciones y Reportes Médicos</h1>
+      </div>
+      <div class="doc-meta">
+        <div><strong>Emitido:</strong> ${escapeHtml(generatedAtLabel)}</div>
+        <div>Filtro: ${escapeHtml(scopeLabel)} · ${dataset.items.length} registros</div>
+      </div>
+    </header>
+
+    ${cardsHtml}
 
     <footer class="doc-footer">
       <div>Generado por SSC — Sistema de Seguimiento Clínico</div>

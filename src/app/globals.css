@@ -29,14 +29,14 @@ html[data-mode="light"] {
   --status-pending-border: #fb923c;
   --status-pending-foreground: #ffffff;
 
-  --status-progress: #b45309;
-  --status-progress-soft: #fef3c7;
-  --status-progress-border: #fcd34d;
+  --status-progress: #7c3aed;
+  --status-progress-soft: #f3e8ff;
+  --status-progress-border: #d8b4fe;
   --status-progress-foreground: #ffffff;
 
-  --status-done: #7c3aed;
-  --status-done-soft: #f3e8ff;
-  --status-done-border: #d8b4fe;
+  --status-done: #15803d;
+  --status-done-soft: #dcfce7;
+  --status-done-border: #86efac;
   --status-done-foreground: #ffffff;
 
   --status-success: #15803d;
@@ -82,15 +82,15 @@ html[data-mode="dark"] {
   --status-pending-border: #9a3412;
   --status-pending-foreground: #0f172a;
 
-  --status-progress: #fbbf24;
-  --status-progress-soft: #451a03;
-  --status-progress-border: #92400e;
+  --status-progress: #a78bfa;
+  --status-progress-soft: #2e1065;
+  --status-progress-border: #6d28d9;
   --status-progress-foreground: #0f172a;
 
-  --status-done: #a78bfa;
-  --status-done-soft: #2e1065;
-  --status-done-border: #6d28d9;
-  --status-done-foreground: #0f172a;
+  --status-done: #4ade80;
+  --status-done-soft: #052e16;
+  --status-done-border: #166534;
+  --status-done-foreground: #052e16;
 
   --status-success: #4ade80;
   --status-success-soft: #052e16;

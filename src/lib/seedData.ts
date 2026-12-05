@@ -14,7 +14,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
   patients: [
     {
       id: "p-1",
-      dni: "42819304",
+      dni: "42819",
       firstName: "María Elena",
       lastName: "Quispe Rojas",
       bedNumber: "Cama 302-A",
@@ -23,7 +23,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
     },
     {
       id: "p-2",
-      dni: "10948271",
+      dni: "10948",
       firstName: "Carlos Alberto",
       lastName: "Mendoza Silva",
       bedNumber: "Cama 305-B",
@@ -32,7 +32,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
     },
     {
       id: "p-3",
-      dni: "71452890",
+      dni: "71452",
       firstName: "Lucía Fernanda",
       lastName: "Paredes Ríos",
       bedNumber: "Cama 308-A",
@@ -41,7 +41,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
     },
     {
       id: "p-4",
-      dni: "08561239",
+      dni: "08561",
       firstName: "Jorge Luis",
       lastName: "Huamán Ccahuana",
       bedNumber: "Cama 311-C",
@@ -50,7 +50,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
     },
     {
       id: "p-5",
-      dni: "45690123",
+      dni: "45690",
       firstName: "Rosaura Milagros",
       lastName: "Vega Salazar",
       bedNumber: "Cama 314-A",
@@ -59,7 +59,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
     },
     {
       id: "p-6",
-      dni: "23891045",
+      dni: "23891",
       firstName: "Pedro Antonio",
       lastName: "Chávez Luján",
       bedNumber: "Cama 317-B",
@@ -68,7 +68,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
     },
     {
       id: "p-7",
-      dni: "60129483",
+      dni: "60129",
       firstName: "Ana Sofía",
       lastName: "Torres Benítez",
       bedNumber: "Cama 320-A",

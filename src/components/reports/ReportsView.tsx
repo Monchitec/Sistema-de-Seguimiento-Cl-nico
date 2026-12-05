@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Printer, Search } from "lucide-react";
 import { ReportHistoryList } from "@/components/reports/ReportHistoryList";
+import { ReportsPrintModal } from "@/components/reports/ReportsPrintModal";
 import { RichTextNoteEditor } from "@/components/reports/RichTextNoteEditor";
 import { usePendingStore } from "@/components/shared/providers/PendingStoreProvider";
 import { Input } from "@/components/shared/ui/Input";
+import { formatClockTime, formatLongDate } from "@/lib/dates";
 import { normalizeSearchText } from "@/lib/workflow";
 import type { Patient } from "@/types/patient";
 import type { ClinicalReport } from "@/types/report";
@@ -17,6 +19,14 @@ export function ReportsView() {
     null,
   );
   const [historyQuery, setHistoryQuery] = useState("");
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [printGeneratedAt, setPrintGeneratedAt] = useState("");
+
+  function handleOpenPrintModal() {
+    const now = new Date();
+    setPrintGeneratedAt(`${formatLongDate(now)} · ${formatClockTime(now)}`);
+    setIsPrintModalOpen(true);
+  }
 
   const patientsById = useMemo(() => {
     const map: Record<string, Patient> = {};
@@ -204,19 +214,31 @@ export function ReportsView() {
           />
 
           <div className="space-y-3">
-            <div className="relative w-full sm:max-w-sm">
-              <Search
-                className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2"
-                strokeWidth={1.75}
-              />
-              <Input
-                type="search"
-                value={historyQuery}
-                onChange={(event) => setHistoryQuery(event.target.value)}
-                placeholder="Buscar en reportes o paciente..."
-                aria-label="Buscar en el historial de reportes"
-                className="bg-card pl-10"
-              />
+            <div className="flex items-center gap-2">
+              <div className="relative w-full sm:max-w-sm">
+                <Search
+                  className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2"
+                  strokeWidth={1.75}
+                />
+                <Input
+                  type="search"
+                  value={historyQuery}
+                  onChange={(event) => setHistoryQuery(event.target.value)}
+                  placeholder="Buscar en reportes o paciente..."
+                  aria-label="Buscar en el historial de reportes"
+                  className="bg-card pl-10"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleOpenPrintModal}
+                title="Imprimir reporte de Interacciones y Reportes"
+                aria-label="Imprimir o exportar Interacciones y Reportes en PDF"
+                className="border-border bg-card text-foreground hover:border-primary hover:bg-primary-soft hover:text-primary focus-visible:ring-primary inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl border p-2.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <Printer className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              </button>
             </div>
 
             <ReportHistoryList
@@ -228,6 +250,17 @@ export function ReportsView() {
           </div>
         </div>
       </div>
+
+      <ReportsPrintModal
+        key={isPrintModalOpen ? `reports-print-${historyQuery}` : "reports-print-closed"}
+        open={isPrintModalOpen}
+        patients={patients}
+        patientsById={patientsById}
+        reports={reports}
+        initialQuery={historyQuery}
+        generatedAtLabel={printGeneratedAt}
+        onClose={() => setIsPrintModalOpen(false)}
+      />
     </section>
   );
 }

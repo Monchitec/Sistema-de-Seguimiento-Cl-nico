@@ -81,7 +81,7 @@ export function AddPendingModal({
             {patient.firstName} {patient.lastName}
           </span>
           <Badge variant="primary">{patient.bedNumber}</Badge>
-          <span className="font-mono tabular-nums">DNI {patient.dni}</span>
+          <span className="font-mono tabular-nums">HCL {patient.dni}</span>
           {patient.phone ? (
             <span className="inline-flex items-center gap-1 tabular-nums">
               <Phone className="h-3 w-3 shrink-0" strokeWidth={1.75} />

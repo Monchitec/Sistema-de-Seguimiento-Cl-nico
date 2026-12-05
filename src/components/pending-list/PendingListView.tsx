@@ -22,7 +22,9 @@ import { PendingFiltersBar } from "@/components/pending-list/PendingFiltersBar";
 import { PrintReportModal } from "@/components/pending-list/PrintReportModal";
 import { LiveClock } from "@/components/shared/layout/LiveClock";
 import { usePendingStore } from "@/components/shared/providers/PendingStoreProvider";
+import { Button } from "@/components/shared/ui/Button";
 import { EmptyState } from "@/components/shared/ui/EmptyState";
+import { Modal } from "@/components/shared/ui/Modal";
 import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/cn";
 import { formatClockTime, formatLongDate, getTodayIsoDate } from "@/lib/dates";
@@ -37,6 +39,7 @@ import {
 import {
   countPendingStatuses,
   filterTasksByStatus,
+  getPendingStatusLabel,
   matchesPatientQuery,
 } from "@/lib/workflow";
 import type { PatientSide } from "@/types/patient";
@@ -92,6 +95,10 @@ export function PendingListView() {
     removeAttachmentFromTask,
     addPatient,
     addPatientAndPending,
+    updatePatient,
+    deletePatient,
+    addAttachmentsToPatient,
+    removeAttachmentFromPatient,
     deletePending,
     handleTogglePendingStep,
     handleToggleInProgressStep,
@@ -129,6 +136,11 @@ export function PendingListView() {
     null,
   );
   const [isNewPatientModalOpen, setIsNewPatientModalOpen] = useState(false);
+  const [editingPatientId, setEditingPatientId] = useState<string | null>(null);
+  const [deletingPatientId, setDeletingPatientId] = useState<string | null>(
+    null,
+  );
+  const [shareCopied, setShareCopied] = useState(false);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [printGeneratedAt, setPrintGeneratedAt] = useState("");
   const [modalDefaultDate, setModalDefaultDate] = useState("2026-12-03");
@@ -181,10 +193,12 @@ export function PendingListView() {
         const completedPatientTasks = patientTasks.filter(
           (task) => task.status === "completed",
         ).length;
-        const attachmentCount = patientTasks.reduce(
-          (acc, task) => acc + (task.attachments?.length ?? 0),
-          0,
-        );
+        const attachmentCount =
+          (patient.attachments?.length ?? 0) +
+          patientTasks.reduce(
+            (acc, task) => acc + (task.attachments?.length ?? 0),
+            0,
+          );
         return {
           patient,
           visibleTasks,
@@ -240,6 +254,16 @@ export function PendingListView() {
     [patients, addPendingPatientId],
   );
 
+  const editingPatient = useMemo(
+    () => patients.find((patient) => patient.id === editingPatientId) ?? null,
+    [patients, editingPatientId],
+  );
+
+  const deletingPatient = useMemo(
+    () => patients.find((patient) => patient.id === deletingPatientId) ?? null,
+    [patients, deletingPatientId],
+  );
+
   const attachmentsPatient = useMemo(
     () =>
       attachmentsModalState
@@ -282,6 +306,56 @@ export function PendingListView() {
   function handleOpenAddPendingForPatient(patientId: string) {
     setModalDefaultDate(getTodayIsoDate());
     setAddPendingPatientId(patientId);
+  }
+
+  async function handleShareSummary() {
+    const tabTitle =
+      activeTab === "all"
+        ? "Lista de Pacientes"
+        : activeTab === "A"
+          ? "Lado A"
+          : "Lado Z";
+    const lines = rows.map(({ patient, visibleTasks }) => {
+      const tasksText =
+        visibleTasks.length === 0
+          ? "Sin pendientes"
+          : visibleTasks
+              .map((t) => `${t.title} (${getPendingStatusLabel(t.status)})`)
+              .join(", ");
+      return `• ${patient.firstName} ${patient.lastName} (${patient.bedNumber}, HCL ${patient.dni}): ${tasksText}`;
+    });
+    const shareText = `SSC · ${tabTitle} (${rows.length} pacientes)\n\n${lines.join("\n")}`;
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: `SSC · ${tabTitle}`,
+          text: shareText,
+        });
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+      }
+    }
+
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(shareText);
+        setShareCopied(true);
+        setTimeout(() => setShareCopied(false), 2500);
+        return;
+      } catch {
+        // Fallback a WhatsApp si falla el portapapeles
+      }
+    }
+
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(shareText)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   }
 
   function handleToggleSort(columnKey: "bed" | "studyCount") {
@@ -571,6 +645,8 @@ export function PendingListView() {
               density={config.rowDensity}
               onDensityChange={setRowDensity}
               onOpenPrintModal={handleOpenPrintModal}
+              onShareSummary={() => void handleShareSummary()}
+              shareCopied={shareCopied}
               onOpenNewPatient={handleOpenNewPatient}
             />
 
@@ -672,6 +748,8 @@ export function PendingListView() {
                             onViewAttachments={(id) =>
                               handleOpenAttachments(id)
                             }
+                            onEditPatient={(id) => setEditingPatientId(id)}
+                            onDeletePatient={(id) => setDeletingPatientId(id)}
                           />
                         ),
                       )}
@@ -701,6 +779,8 @@ export function PendingListView() {
                         onInspect={handleInspectPatient}
                         onAddPending={handleOpenAddPendingForPatient}
                         onViewAttachments={(id) => handleOpenAttachments(id)}
+                        onEditPatient={(id) => setEditingPatientId(id)}
+                        onDeletePatient={(id) => setDeletingPatientId(id)}
                       />
                     ),
                   )}
@@ -777,22 +857,78 @@ export function PendingListView() {
         tasks={attachmentsTasks}
         initialAttachmentId={attachmentsModalState?.initialAttachmentId}
         onClose={() => setAttachmentsModalState(null)}
-        onRemoveAttachment={removeAttachmentFromTask}
+        onAddPatientAttachments={addAttachmentsToPatient}
+        onRemoveAttachment={(taskId, attachmentId) => {
+          if (taskId) {
+            removeAttachmentFromTask(taskId, attachmentId);
+          } else if (attachmentsPatient) {
+            removeAttachmentFromPatient(attachmentsPatient.id, attachmentId);
+          }
+        }}
       />
 
       <AddPatientModal
         key={
-          isNewPatientModalOpen
-            ? `add-patient-open-${activeTab}`
-            : "add-patient-closed"
+          editingPatient
+            ? `edit-patient-${editingPatient.id}`
+            : isNewPatientModalOpen
+              ? `add-patient-open-${activeTab}`
+              : "add-patient-closed"
         }
-        open={isNewPatientModalOpen}
+        open={isNewPatientModalOpen || Boolean(editingPatient)}
         defaultDate={modalDefaultDate}
         defaultSide={activeTab === "all" ? undefined : activeTab}
-        onClose={() => setIsNewPatientModalOpen(false)}
+        editingPatient={editingPatient}
+        onClose={() => {
+          setIsNewPatientModalOpen(false);
+          setEditingPatientId(null);
+        }}
         onAddPatient={addPatient}
         onAddPatientAndPending={addPatientAndPending}
+        onUpdatePatient={updatePatient}
       />
+
+      <Modal
+        open={Boolean(deletingPatient)}
+        onClose={() => setDeletingPatientId(null)}
+        size="md"
+        title="Eliminar Paciente"
+        subtitle="Esta acción eliminará al paciente, sus pendientes, archivos adjuntos y notas asociadas."
+      >
+        {deletingPatient ? (
+          <div className="space-y-4">
+            <p className="text-foreground text-sm">
+              ¿Confirmas eliminar a{" "}
+              <strong>
+                {deletingPatient.firstName} {deletingPatient.lastName}
+              </strong>{" "}
+              ({deletingPatient.bedNumber} · HCL {deletingPatient.dni})?
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setDeletingPatientId(null)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                size="sm"
+                className="bg-status-alert text-status-alert-foreground hover:opacity-90"
+                onClick={() => {
+                  deletePatient(deletingPatient.id);
+                  if (selectedPatientId === deletingPatient.id) {
+                    setSelectedPatientId(null);
+                  }
+                  setDeletingPatientId(null);
+                }}
+              >
+                Eliminar paciente
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </Modal>
 
       <AddPendingModal
         key={

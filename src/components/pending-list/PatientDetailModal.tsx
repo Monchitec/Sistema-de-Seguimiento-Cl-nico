@@ -109,7 +109,7 @@ export function PatientDetailModal({
       }
       subtitle={
         <div className="flex flex-wrap items-center gap-2 pt-0.5 tabular-nums">
-          <span className="font-mono">DNI {patient.dni}</span>
+          <span className="font-mono">HCL {patient.dni}</span>
           {patient.phone ? (
             <>
               <span>·</span>

@@ -106,7 +106,7 @@ export function FamilyInfoView() {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Buscar paciente, DNI o cama..."
+                placeholder="Buscar paciente, HCL o cama..."
                 aria-label="Buscar paciente en información familiar"
                 className="pl-10"
               />
@@ -127,7 +127,7 @@ export function FamilyInfoView() {
 
       <Card className="overflow-hidden">
         <div className="border-border bg-muted text-muted-foreground hidden grid-cols-12 gap-3 border-b px-4 py-2.5 text-xs font-semibold tracking-wide uppercase md:grid">
-          <div className="col-span-4">Paciente / DNI</div>
+          <div className="col-span-4">Paciente / HCL</div>
           <div className="col-span-2">Cama</div>
           <div className="col-span-6 text-center">
             Estado de Información Familiar

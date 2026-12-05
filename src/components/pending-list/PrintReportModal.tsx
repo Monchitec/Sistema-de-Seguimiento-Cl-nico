@@ -357,7 +357,7 @@ export function PrintReportModal({
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
                     <tr className="border-border bg-muted text-muted-foreground border-b uppercase">
-                      <th className="px-2.5 py-2 font-semibold">DNI</th>
+                      <th className="px-2.5 py-2 font-semibold">HCL</th>
                       <th className="px-2.5 py-2 font-semibold">Paciente</th>
                       <th className="px-2.5 py-2 font-semibold">Cama</th>
                       {studiesActive ? (

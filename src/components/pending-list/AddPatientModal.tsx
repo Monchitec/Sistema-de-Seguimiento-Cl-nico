@@ -9,12 +9,13 @@ import { Input } from "@/components/shared/ui/Input";
 import { Modal } from "@/components/shared/ui/Modal";
 import { cn } from "@/lib/cn";
 import { getTodayIsoDate } from "@/lib/dates";
-import type { PatientSide } from "@/types/patient";
+import type { Patient, PatientSide } from "@/types/patient";
 
 export interface AddPatientModalProps {
   open: boolean;
   defaultDate: string;
   defaultSide?: PatientSide;
+  editingPatient?: Patient | null;
   onClose: () => void;
   onAddPatient: (patient: NewPatientPayload) => void;
   onAddPatientAndPending: (
@@ -22,22 +23,30 @@ export interface AddPatientModalProps {
     title: string,
     scheduledDate: string,
   ) => void;
+  onUpdatePatient?: (patientId: string, patient: NewPatientPayload) => void;
 }
 
 export function AddPatientModal({
   open,
   defaultDate,
   defaultSide,
+  editingPatient,
   onClose,
   onAddPatient,
   onAddPatientAndPending,
+  onUpdatePatient,
 }: AddPatientModalProps) {
-  const [dni, setDni] = useState("");
-  const [bedNumber, setBedNumber] = useState("");
-  const [side, setSide] = useState<PatientSide>(defaultSide ?? "A");
-  const [phone, setPhone] = useState("");
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
+  const isEditing = Boolean(editingPatient);
+  const [dni, setDni] = useState(editingPatient?.dni ?? "");
+  const [bedNumber, setBedNumber] = useState(
+    editingPatient?.bedNumber.replace(/^Cama\s+/i, "") ?? "",
+  );
+  const [side, setSide] = useState<PatientSide>(
+    editingPatient?.side ?? defaultSide ?? "A",
+  );
+  const [phone, setPhone] = useState(editingPatient?.phone ?? "");
+  const [firstName, setFirstName] = useState(editingPatient?.firstName ?? "");
+  const [lastName, setLastName] = useState(editingPatient?.lastName ?? "");
   const [includeFirstPending, setIncludeFirstPending] = useState(false);
   const [pendingTitle, setPendingTitle] = useState("");
   const [pendingDate, setPendingDate] = useState(defaultDate);
@@ -78,7 +87,9 @@ export function AddPatientModal({
       side,
     };
 
-    if (includeFirstPending && pendingTitle.trim()) {
+    if (editingPatient && onUpdatePatient) {
+      onUpdatePatient(editingPatient.id, payload);
+    } else if (includeFirstPending && pendingTitle.trim()) {
       onAddPatientAndPending(
         payload,
         pendingTitle.trim(),
@@ -97,8 +108,14 @@ export function AddPatientModal({
       open={open}
       onClose={onClose}
       size="md"
-      title="Registrar Nuevo Paciente"
-      subtitle="Ingresa los datos del paciente y opcionalmente registra su primer pendiente."
+      title={
+        isEditing ? "Editar Datos del Paciente" : "Registrar Nuevo Paciente"
+      }
+      subtitle={
+        isEditing
+          ? "Modifica los datos clínicos del paciente."
+          : "Ingresa los datos del paciente y opcionalmente registra su primer pendiente."
+      }
     >
       <form onSubmit={handleSubmit} className="space-y-3.5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -107,15 +124,18 @@ export function AddPatientModal({
               htmlFor="patient-dni"
               className="text-muted-foreground mb-1.5 block text-xs font-semibold tracking-wide uppercase"
             >
-              DNI
+              HCL (máx. 5 dígitos)
             </label>
             <Input
               id="patient-dni"
               type="text"
               inputMode="numeric"
+              maxLength={5}
               value={dni}
-              onChange={(event) => setDni(event.target.value)}
-              placeholder="Ej. 45819203"
+              onChange={(event) =>
+                setDni(event.target.value.replace(/\D/g, "").slice(0, 5))
+              }
+              placeholder="Ej. 45819"
               required
               className="font-mono tabular-nums"
             />
@@ -225,8 +245,9 @@ export function AddPatientModal({
             </div>
           </div>
 
-        {/* Opción para registrar un primer pendiente en el mismo paso */}
-        <div className="border-border bg-muted space-y-3 rounded-xl border p-3">
+        {/* Opción para registrar un primer pendiente en el mismo paso (solo al crear) */}
+        {!isEditing ? (
+          <div className="border-border bg-muted space-y-3 rounded-xl border p-3">
           <button
             type="button"
             role="checkbox"
@@ -287,15 +308,18 @@ export function AddPatientModal({
             </div>
           ) : null}
         </div>
+        ) : null}
 
         <div className="flex justify-end gap-2 pt-1">
           <Button variant="outline" size="sm" onClick={onClose}>
             Cancelar
           </Button>
           <Button type="submit" size="sm">
-            {includeFirstPending
-              ? "Registrar paciente y pendiente"
-              : "Registrar paciente"}
+            {isEditing
+              ? "Guardar cambios"
+              : includeFirstPending
+                ? "Registrar paciente y pendiente"
+                : "Registrar paciente"}
           </Button>
         </div>
       </form>

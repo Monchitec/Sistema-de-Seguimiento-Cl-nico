@@ -8,18 +8,26 @@ import {
   FileImage,
   FileText,
   Loader2,
-  Phone,
+  MessageCircle,
+  Plus,
   RotateCcw,
   RotateCw,
   Search,
+  Share2,
   Trash2,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { AttachmentPicker } from "@/components/pending-list/AttachmentPicker";
 import { Badge } from "@/components/shared/ui/Badge";
+import { Button } from "@/components/shared/ui/Button";
 import { EmptyState } from "@/components/shared/ui/EmptyState";
 import { Modal } from "@/components/shared/ui/Modal";
-import { formatFileSize } from "@/lib/attachmentProcessing";
+import {
+  formatFileSize,
+  persistProcessedAttachments,
+} from "@/lib/attachmentProcessing";
+import type { ProcessedAttachment } from "@/lib/attachmentProcessing";
 import { getAttachmentBlob } from "@/lib/attachmentStorage";
 import { cn } from "@/lib/cn";
 import { formatDateDMY } from "@/lib/dates";
@@ -31,11 +39,15 @@ export interface PatientAttachmentsModalProps {
   tasks: PendingTask[];
   initialAttachmentId?: string | null;
   onClose: () => void;
-  onRemoveAttachment: (taskId: string, attachmentId: string) => void;
+  onAddPatientAttachments: (
+    patientId: string,
+    attachments: PendingAttachment[],
+  ) => void;
+  onRemoveAttachment: (taskId: string | null, attachmentId: string) => void;
 }
 
 interface AttachmentEntry {
-  task: PendingTask;
+  task: PendingTask | null;
   attachment: PendingAttachment;
 }
 
@@ -46,16 +58,29 @@ interface LoadedBlobState {
 }
 
 interface AttachmentStageProps {
+  patientName: string;
   entry: AttachmentEntry;
-  onRemoveAttachment: (taskId: string, attachmentId: string) => void;
+  onRemoveAttachment: (taskId: string | null, attachmentId: string) => void;
 }
 
-function AttachmentStage({ entry, onRemoveAttachment }: AttachmentStageProps) {
+function formatEntryDate(entry: AttachmentEntry): string {
+  if (entry.task) {
+    return formatDateDMY(entry.task.scheduledDate);
+  }
+  return formatDateDMY(entry.attachment.createdAt.slice(0, 10));
+}
+
+function AttachmentStage({
+  patientName,
+  entry,
+  onRemoveAttachment,
+}: AttachmentStageProps) {
   const { task, attachment } = entry;
   const [loadedState, setLoadedState] = useState<LoadedBlobState | null>(null);
   const [zoomPercent, setZoomPercent] = useState(100);
   const [rotationDeg, setRotationDeg] = useState(0);
   const [invertColors, setInvertColors] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     if (attachment.staticUrl) {
@@ -107,6 +132,15 @@ function AttachmentStage({ entry, onRemoveAttachment }: AttachmentStageProps) {
     : !isLoading && Boolean(loadedState?.missing);
 
   const isImage = attachment.kind === "image";
+  const sourceLabel = task ? task.title : "Archivo independiente";
+  const dateLabel = formatEntryDate(entry);
+
+  function showTemporaryFeedback(msg: string) {
+    setShareFeedback(msg);
+    setTimeout(() => {
+      setShareFeedback(null);
+    }, 2800);
+  }
 
   function handleDownload() {
     if (!objectUrl) return;
@@ -121,6 +155,65 @@ function AttachmentStage({ entry, onRemoveAttachment }: AttachmentStageProps) {
   function handleOpenNewTab() {
     if (!objectUrl) return;
     window.open(objectUrl, "_blank", "noopener,noreferrer");
+  }
+
+  async function handleShare() {
+    if (!objectUrl) return;
+    const shareText = `${patientName} · ${sourceLabel} (${attachment.name})`;
+
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        const res = await fetch(objectUrl);
+        const blob = await res.blob();
+        const file = new File([blob], attachment.name, {
+          type: blob.type || attachment.mimeType,
+        });
+
+        if (
+          typeof navigator.canShare === "function" &&
+          navigator.canShare({ files: [file] })
+        ) {
+          await navigator.share({
+            files: [file],
+            title: attachment.name,
+            text: shareText,
+          });
+          return;
+        }
+
+        await navigator.share({
+          title: attachment.name,
+          text: shareText,
+        });
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+      }
+    }
+
+    handleDownload();
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(shareText);
+      } catch {
+        // Ignorar si el portapapeles no está disponible
+      }
+    }
+    showTemporaryFeedback("Archivo descargado para compartir");
+  }
+
+  function handleShareWhatsApp() {
+    if (!objectUrl) return;
+    handleDownload();
+    const text = `SSC · Paciente: ${patientName}\nEstudio/Archivo: ${sourceLabel} (${attachment.name})`;
+    window.open(
+      `https://wa.me/?text=${encodeURIComponent(text)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+    showTemporaryFeedback("Archivo descargado · Adjúntalo en WhatsApp");
   }
 
   function handleZoomOut() {
@@ -164,9 +257,9 @@ function AttachmentStage({ entry, onRemoveAttachment }: AttachmentStageProps) {
             </Badge>
           </div>
           <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-2 text-[11px] tabular-nums">
-            <span>{task.title}</span>
+            <span>{sourceLabel}</span>
             <span>·</span>
-            <span>{formatDateDMY(task.scheduledDate)}</span>
+            <span>{dateLabel}</span>
             <span>·</span>
             <span>{formatFileSize(attachment.size)}</span>
             {attachment.width && attachment.height ? (
@@ -257,6 +350,26 @@ function AttachmentStage({ entry, onRemoveAttachment }: AttachmentStageProps) {
               </button>
               <button
                 type="button"
+                onClick={() => void handleShare()}
+                title="Compartir archivo"
+                aria-label="Compartir archivo por otras aplicaciones"
+                className="border-border bg-card text-foreground hover:border-primary hover:bg-primary-soft hover:text-primary inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors"
+              >
+                <Share2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span className="hidden sm:inline">Compartir</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleShareWhatsApp}
+                title="Exportar para WhatsApp"
+                aria-label="Exportar archivo para WhatsApp"
+                className="border-status-success-border bg-status-success-soft text-status-success hover:bg-status-success hover:text-status-success-foreground inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors"
+              >
+                <MessageCircle className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span className="hidden sm:inline">WhatsApp</span>
+              </button>
+              <button
+                type="button"
                 onClick={handleOpenNewTab}
                 title="Abrir en pestaña nueva"
                 aria-label="Abrir en pestaña nueva"
@@ -269,7 +382,9 @@ function AttachmentStage({ entry, onRemoveAttachment }: AttachmentStageProps) {
 
           <button
             type="button"
-            onClick={() => onRemoveAttachment(task.id, attachment.id)}
+            onClick={() =>
+              onRemoveAttachment(task ? task.id : null, attachment.id)
+            }
             title="Eliminar archivo adjunto"
             aria-label={`Eliminar ${attachment.name}`}
             className="border-status-alert-border bg-status-alert-soft text-status-alert hover:bg-status-alert hover:text-status-alert-foreground inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border px-2 text-xs font-semibold transition-colors"
@@ -278,6 +393,12 @@ function AttachmentStage({ entry, onRemoveAttachment }: AttachmentStageProps) {
           </button>
         </div>
       </div>
+
+      {shareFeedback ? (
+        <div className="border-primary-border bg-primary-soft text-primary rounded-lg border px-3 py-1.5 text-xs font-semibold">
+          {shareFeedback}
+        </div>
+      ) : null}
 
       {/* Área de visualización */}
       {isLoading ? (
@@ -298,7 +419,9 @@ function AttachmentStage({ entry, onRemoveAttachment }: AttachmentStageProps) {
           </p>
           <button
             type="button"
-            onClick={() => onRemoveAttachment(task.id, attachment.id)}
+            onClick={() =>
+              onRemoveAttachment(task ? task.id : null, attachment.id)
+            }
             className="border-status-alert-border bg-status-alert-soft text-status-alert inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold"
           >
             <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -310,7 +433,7 @@ function AttachmentStage({ entry, onRemoveAttachment }: AttachmentStageProps) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={objectUrl}
-            alt={`${attachment.name} — ${task.title}`}
+            alt={`${attachment.name} — ${sourceLabel}`}
             style={{
               width: zoomPercent === 100 ? "auto" : `${zoomPercent}%`,
               maxWidth: zoomPercent === 100 ? "100%" : "none",
@@ -337,21 +460,28 @@ export function PatientAttachmentsModal({
   tasks,
   initialAttachmentId,
   onClose,
+  onAddPatientAttachments,
   onRemoveAttachment,
 }: PatientAttachmentsModalProps) {
   const entries = useMemo<AttachmentEntry[]>(() => {
     const list: AttachmentEntry[] = [];
+    for (const attachment of patient?.attachments ?? []) {
+      list.push({ task: null, attachment });
+    }
     for (const task of tasks) {
       for (const attachment of task.attachments ?? []) {
         list.push({ task, attachment });
       }
     }
     return list;
-  }, [tasks]);
+  }, [patient?.attachments, tasks]);
 
   const [selectedAttachmentId, setSelectedAttachmentId] = useState<
     string | null
   >(() => initialAttachmentId ?? null);
+  const [isAddingFiles, setIsAddingFiles] = useState(false);
+  const [stagedFiles, setStagedFiles] = useState<ProcessedAttachment[]>([]);
+  const [isSaving, setIsSaving] = useState(false);
 
   if (!patient) return null;
 
@@ -365,6 +495,22 @@ export function PatientAttachmentsModal({
     entries.length === 1
       ? "1 archivo adjunto"
       : `${entries.length} archivos adjuntos`;
+
+  async function handleSaveNewAttachments() {
+    if (!patient || stagedFiles.length === 0 || isSaving) return;
+    setIsSaving(true);
+    try {
+      const saved = await persistProcessedAttachments(stagedFiles);
+      onAddPatientAttachments(patient.id, saved);
+      if (saved[0]) {
+        setSelectedAttachmentId(saved[0].id);
+      }
+      setStagedFiles([]);
+      setIsAddingFiles(false);
+    } finally {
+      setIsSaving(false);
+    }
+  }
 
   return (
     <Modal
@@ -380,106 +526,143 @@ export function PatientAttachmentsModal({
           <Badge variant="primary">{patient.bedNumber}</Badge>
         </div>
       }
-      subtitle={
-        <div className="flex flex-wrap items-center gap-2 pt-0.5 tabular-nums">
-          <span className="font-mono">DNI {patient.dni}</span>
-          {patient.phone ? (
-            <>
-              <span>·</span>
-              <span className="inline-flex items-center gap-1">
-                <Phone className="h-3 w-3 shrink-0" strokeWidth={1.75} />
-                <span>{patient.phone}</span>
-              </span>
-            </>
-          ) : null}
-          <span>·</span>
-          <span>{totalLabel}</span>
-        </div>
-      }
+      subtitle={<span className="tabular-nums">{totalLabel}</span>}
     >
-      {entries.length === 0 || !activeEntry ? (
-        <EmptyState
-          icon={<Search className="h-6 w-6" strokeWidth={1.75} />}
-          title="Sin archivos adjuntos"
-          description="Puedes adjuntar radiografías, fotos o PDFs al crear un pendiente o desde el detalle del paciente."
-        />
-      ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_1fr]">
-          {/* Lista lateral de adjuntos */}
-          <div className="space-y-2 lg:max-h-[68vh] lg:overflow-y-auto lg:pr-1">
-            {entries.map(({ task, attachment }) => {
-              const isActive = activeEntry.attachment.id === attachment.id;
-              return (
-                <button
-                  key={attachment.id}
-                  type="button"
-                  onClick={() => setSelectedAttachmentId(attachment.id)}
-                  className={cn(
-                    "focus-visible:ring-primary flex w-full cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none",
-                    isActive
-                      ? "border-primary bg-primary-soft"
-                      : "border-border bg-card hover:bg-card-hover",
-                  )}
-                >
-                  <div className="border-border bg-muted mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border">
-                    {attachment.kind === "pdf" ? (
-                      <FileText
-                        className="text-primary h-4 w-4"
-                        strokeWidth={1.75}
-                      />
-                    ) : (
-                      <FileImage
-                        className="text-primary h-4 w-4"
-                        strokeWidth={1.75}
-                      />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-foreground truncate text-xs font-bold">
-                      {attachment.name}
-                    </div>
-                    <div className="text-muted-foreground mt-0.5 truncate text-[11px]">
-                      {task.title}
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] tabular-nums">
-                      <span className="text-muted-foreground">
-                        {formatDateDMY(task.scheduledDate)}
-                      </span>
-                      <span className="text-muted-foreground">·</span>
-                      <span className="text-muted-foreground">
-                        {formatFileSize(attachment.size)}
-                      </span>
-                      <Badge
-                        variant={
-                          attachment.kind === "pdf"
-                            ? "neutral"
-                            : attachment.compressed
-                              ? "primary"
-                              : "done"
-                        }
-                        className="px-1.5 py-0 text-[10px]"
-                      >
-                        {attachment.kind === "pdf"
-                          ? "PDF"
-                          : attachment.compressed
-                            ? "WebP"
-                            : "Original"}
-                      </Badge>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Visor principal */}
-          <AttachmentStage
-            key={activeEntry.attachment.id}
-            entry={activeEntry}
-            onRemoveAttachment={onRemoveAttachment}
-          />
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-muted-foreground text-xs">
+            Puedes visualizar archivos de pendientes o adicionar imágenes y PDFs
+            independientes.
+          </span>
+          <Button
+            size="sm"
+            variant={isAddingFiles ? "outline" : "primary"}
+            onClick={() => {
+              setIsAddingFiles((prev) => !prev);
+              setStagedFiles([]);
+            }}
+          >
+            <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+            <span>Adicionar imagen / PDF</span>
+          </Button>
         </div>
-      )}
+
+        {isAddingFiles ? (
+          <div className="border-border bg-muted/60 space-y-2.5 rounded-xl border p-3">
+            <AttachmentPicker
+              compact
+              items={stagedFiles}
+              onChange={setStagedFiles}
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setStagedFiles([]);
+                  setIsAddingFiles(false);
+                }}
+                disabled={isSaving}
+              >
+                Cancelar
+              </Button>
+              <Button
+                size="sm"
+                disabled={stagedFiles.length === 0 || isSaving}
+                onClick={() => void handleSaveNewAttachments()}
+              >
+                {isSaving ? "Guardando..." : "Guardar archivos"}
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {entries.length === 0 || !activeEntry ? (
+          <EmptyState
+            icon={<Search className="h-6 w-6" strokeWidth={1.75} />}
+            title="Sin archivos adjuntos"
+            description="Usa el botón Adicionar imagen / PDF para subir radiografías, fotos o documentos independientes."
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[260px_1fr]">
+            {/* Lista lateral de adjuntos */}
+            <div className="space-y-2 lg:max-h-[64vh] lg:overflow-y-auto lg:pr-1">
+              {entries.map((entry) => {
+                const { task, attachment } = entry;
+                const isActive = activeEntry.attachment.id === attachment.id;
+                return (
+                  <button
+                    key={attachment.id}
+                    type="button"
+                    onClick={() => setSelectedAttachmentId(attachment.id)}
+                    className={cn(
+                      "focus-visible:ring-primary flex w-full cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                      isActive
+                        ? "border-primary bg-primary-soft"
+                        : "border-border bg-card hover:bg-card-hover",
+                    )}
+                  >
+                    <div className="border-border bg-muted mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border">
+                      {attachment.kind === "pdf" ? (
+                        <FileText
+                          className="text-primary h-4 w-4"
+                          strokeWidth={1.75}
+                        />
+                      ) : (
+                        <FileImage
+                          className="text-primary h-4 w-4"
+                          strokeWidth={1.75}
+                        />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-foreground truncate text-xs font-bold">
+                        {attachment.name}
+                      </div>
+                      <div className="text-muted-foreground mt-0.5 truncate text-[11px]">
+                        {task ? task.title : "Archivo independiente"}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] tabular-nums">
+                        <span className="text-muted-foreground">
+                          {formatEntryDate(entry)}
+                        </span>
+                        <span className="text-muted-foreground">·</span>
+                        <span className="text-muted-foreground">
+                          {formatFileSize(attachment.size)}
+                        </span>
+                        <Badge
+                          variant={
+                            attachment.kind === "pdf"
+                              ? "neutral"
+                              : attachment.compressed
+                                ? "primary"
+                                : "done"
+                          }
+                          className="px-1.5 py-0 text-[10px]"
+                        >
+                          {attachment.kind === "pdf"
+                            ? "PDF"
+                            : attachment.compressed
+                              ? "WebP"
+                              : "Original"}
+                        </Badge>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Visor principal */}
+            <AttachmentStage
+              key={activeEntry.attachment.id}
+              patientName={`${patient.firstName} ${patient.lastName}`}
+              entry={activeEntry}
+              onRemoveAttachment={onRemoveAttachment}
+            />
+          </div>
+        )}
+      </div>
     </Modal>
   );
 }

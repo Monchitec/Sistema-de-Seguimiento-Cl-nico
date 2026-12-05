@@ -21,7 +21,7 @@ export interface PendingColumnMeta {
 
 export const PENDING_COLUMN_META: Record<PendingColumnId, PendingColumnMeta> = {
   patient: { id: "patient", label: "Paciente", align: "left" },
-  dni: { id: "dni", label: "DNI", align: "left" },
+  dni: { id: "dni", label: "HCL", align: "left" },
   bed: { id: "bed", label: "Cama", align: "left", sortable: true },
   side: { id: "side", label: "Lado", align: "center" },
   studyCount: {

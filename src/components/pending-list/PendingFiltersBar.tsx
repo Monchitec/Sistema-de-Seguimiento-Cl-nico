@@ -2,10 +2,12 @@
 
 import {
   Activity,
+  Check,
   CheckCircle2,
   Hourglass,
   Printer,
   Search,
+  Share2,
   UserPlus,
   X,
 } from "lucide-react";
@@ -24,6 +26,8 @@ export interface PendingFiltersBarProps {
   density: RowDensity;
   onDensityChange: (value: RowDensity) => void;
   onOpenPrintModal: () => void;
+  onShareSummary: () => void;
+  shareCopied?: boolean;
   onOpenNewPatient: () => void;
 }
 
@@ -94,6 +98,8 @@ export function PendingFiltersBar({
   density,
   onDensityChange,
   onOpenPrintModal,
+  onShareSummary,
+  shareCopied = false,
   onOpenNewPatient,
 }: PendingFiltersBarProps) {
   function handleToggleCardFilter(status: PendingStatus) {
@@ -113,8 +119,8 @@ export function PendingFiltersBar({
             type="text"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Buscar por DNI, Nombre, Apellido o Cama..."
-            aria-label="Buscar paciente por DNI, nombre, apellido o cama"
+            placeholder="Buscar por HCL, Nombre, Apellido o Cama..."
+            aria-label="Buscar paciente por HCL, nombre, apellido o cama"
             className="pr-8 pl-9 sm:pr-9 sm:pl-10"
           />
           {query ? (
@@ -161,6 +167,29 @@ export function PendingFiltersBar({
             Detalle rápido
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={onShareSummary}
+          title={
+            shareCopied
+              ? "Resumen copiado para compartir"
+              : "Compartir lista de pacientes"
+          }
+          aria-label="Compartir lista de pacientes"
+          className={cn(
+            "focus-visible:ring-primary inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl border p-2 transition-colors focus-visible:ring-2 focus-visible:outline-none sm:p-2.5",
+            shareCopied
+              ? "border-status-success-border bg-status-success-soft text-status-success"
+              : "border-border bg-muted text-foreground hover:border-primary hover:bg-primary-soft hover:text-primary",
+          )}
+        >
+          {shareCopied ? (
+            <Check className="h-4 w-4 shrink-0" strokeWidth={2} />
+          ) : (
+            <Share2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+          )}
+        </button>
 
         <button
           type="button"

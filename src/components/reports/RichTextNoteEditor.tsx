@@ -163,7 +163,7 @@ export function RichTextNoteEditor({
     <Card className="space-y-3 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          {/* Buscador con autocompletado por DNI, nombre o cama */}
+          {/* Buscador con autocompletado por HCL, nombre o cama */}
           <div ref={comboboxRef} className="relative w-full sm:max-w-sm">
             {selectedPatient ? (
               <div className="border-primary-border bg-primary-soft flex items-center justify-between gap-2 rounded-xl border px-3 py-1.5">
@@ -210,8 +210,8 @@ export function RichTextNoteEditor({
                     setPatientQuery(event.target.value);
                     setIsDropdownOpen(true);
                   }}
-                  placeholder="Buscar paciente por DNI, nombre o cama..."
-                  aria-label="Buscar y seleccionar paciente por DNI, nombre o cama"
+                  placeholder="Buscar paciente por HCL, nombre o cama..."
+                  aria-label="Buscar y seleccionar paciente por HCL, nombre o cama"
                   aria-expanded={isDropdownOpen}
                   role="combobox"
                   aria-controls="report-patient-listbox"
@@ -268,7 +268,7 @@ export function RichTextNoteEditor({
                           {patient.firstName} {patient.lastName}
                         </div>
                         <div className="text-muted-foreground font-mono text-xs tabular-nums">
-                          DNI {patient.dni}
+                          HCL {patient.dni}
                         </div>
                       </div>
                       <Badge variant="primary" className="shrink-0 rounded-md">

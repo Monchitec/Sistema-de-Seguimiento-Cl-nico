@@ -1,3 +1,5 @@
+import type { PendingAttachment } from "@/types/pending";
+
 export type PatientSide = "A" | "Z";
 
 export interface Patient {
@@ -8,4 +10,5 @@ export interface Patient {
   bedNumber: string;
   phone?: string;
   side?: PatientSide;
+  attachments?: PendingAttachment[];
 }
