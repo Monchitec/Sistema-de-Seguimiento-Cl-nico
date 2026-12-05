@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/shared/ui/Badge";
 import { HospitalBedBadge } from "@/components/shared/ui/HospitalBedBadge";
+import { PatientSideBadge } from "@/components/shared/ui/PatientSideBadge";
 import { cn } from "@/lib/cn";
 import { formatShortDateDM } from "@/lib/dates";
 import { countPendingStatuses } from "@/lib/workflow";
@@ -305,6 +306,15 @@ export function PatientPendingRow({
             <HospitalBedBadge bedNumber={patient.bedNumber} />
           </td>
         );
+      case "side":
+        return (
+          <td
+            key={columnId}
+            className={cn(highlightClass, "text-center whitespace-nowrap")}
+          >
+            <PatientSideBadge side={patient.side} />
+          </td>
+        );
       case "studyCount":
         return (
           <td
@@ -369,6 +379,7 @@ export interface PatientPendingMobileCardProps {
   totalPatientTasks: number;
   attachmentCount: number;
   completedPatientTasks: number;
+  showSide: boolean;
   density: RowDensity;
   onInspect: (patientId: string) => void;
   onAddPending: (patientId: string) => void;
@@ -380,6 +391,7 @@ export function PatientPendingMobileCard({
   tasks,
   totalPatientTasks,
   attachmentCount,
+  showSide,
   density,
   onInspect,
   onAddPending,
@@ -400,6 +412,7 @@ export function PatientPendingMobileCard({
             {patient.dni}
           </span>
           <HospitalBedBadge bedNumber={patient.bedNumber} />
+          {showSide ? <PatientSideBadge side={patient.side} /> : null}
         </div>
 
         <div className="flex shrink-0 items-center">

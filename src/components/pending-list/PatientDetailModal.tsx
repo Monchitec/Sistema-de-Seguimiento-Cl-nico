@@ -15,7 +15,7 @@ import {
   normalizeSearchText,
 } from "@/lib/workflow";
 import type { FamilyContactRecord } from "@/types/family";
-import type { Patient } from "@/types/patient";
+import type { Patient, PatientSide } from "@/types/patient";
 import type {
   PendingAttachment,
   PendingFilter,
@@ -28,6 +28,7 @@ export interface PatientDetailModalProps {
   familyRecord?: FamilyContactRecord;
   onClose: () => void;
   onAddPending: (patientId: string) => void;
+  onUpdateSide: (patientId: string, side: PatientSide) => void;
   onTogglePending: (taskId: string) => void;
   onToggleInProgress: (taskId: string) => void;
   onToggleCompleted: (taskId: string) => void;
@@ -52,6 +53,7 @@ export function PatientDetailModal({
   familyRecord,
   onClose,
   onAddPending,
+  onUpdateSide,
   onTogglePending,
   onToggleInProgress,
   onToggleCompleted,
@@ -102,6 +104,35 @@ export function PatientDetailModal({
             {patient.firstName} {patient.lastName}
           </span>
           <Badge variant="primary">{patient.bedNumber}</Badge>
+          <div
+            className="inline-flex items-center gap-1"
+            role="group"
+            aria-label="Cambiar lado del paciente"
+          >
+            {(["A", "B"] as const).map((option) => {
+              const selected = patient.side === option;
+              const activeClass =
+                option === "A"
+                  ? "border-primary-border bg-primary-soft text-primary"
+                  : "border-status-progress-border bg-status-progress-soft text-status-progress";
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => onUpdateSide(patient.id, option)}
+                  className={cn(
+                    "cursor-pointer rounded-lg border px-2 py-0.5 text-xs font-bold transition-colors",
+                    selected
+                      ? activeClass
+                      : "border-border bg-muted text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  Lado {option}
+                </button>
+              );
+            })}
+          </div>
           {familyBadge}
         </div>
       }

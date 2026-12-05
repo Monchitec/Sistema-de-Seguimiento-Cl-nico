@@ -9,10 +9,12 @@ import { Input } from "@/components/shared/ui/Input";
 import { Modal } from "@/components/shared/ui/Modal";
 import { cn } from "@/lib/cn";
 import { getTodayIsoDate } from "@/lib/dates";
+import type { PatientSide } from "@/types/patient";
 
 export interface AddPatientModalProps {
   open: boolean;
   defaultDate: string;
+  defaultSide?: PatientSide;
   onClose: () => void;
   onAddPatient: (patient: NewPatientPayload) => void;
   onAddPatientAndPending: (
@@ -25,12 +27,14 @@ export interface AddPatientModalProps {
 export function AddPatientModal({
   open,
   defaultDate,
+  defaultSide,
   onClose,
   onAddPatient,
   onAddPatientAndPending,
 }: AddPatientModalProps) {
   const [dni, setDni] = useState("");
   const [bedNumber, setBedNumber] = useState("");
+  const [side, setSide] = useState<PatientSide>(defaultSide ?? "A");
   const [phone, setPhone] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -43,6 +47,7 @@ export function AddPatientModal({
   function resetForm() {
     setDni("");
     setBedNumber("");
+    setSide(defaultSide ?? "A");
     setPhone("");
     setFirstName("");
     setLastName("");
@@ -70,6 +75,7 @@ export function AddPatientModal({
         ? cleanBed
         : `Cama ${cleanBed}`,
       phone: phone.trim() || undefined,
+      side,
     };
 
     if (includeFirstPending && pendingTitle.trim()) {
@@ -167,22 +173,56 @@ export function AddPatientModal({
             />
           </div>
 
-          <div>
-            <label
-              htmlFor="patient-phone"
-              className="text-muted-foreground mb-1.5 block text-xs font-semibold tracking-wide uppercase"
-            >
-              Teléfono (opcional)
-            </label>
-            <Input
-              id="patient-phone"
-              type="tel"
-              inputMode="tel"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              placeholder="Ej. 987 654 321"
-              className="tabular-nums"
-            />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="patient-phone"
+                className="text-muted-foreground mb-1.5 block text-xs font-semibold tracking-wide uppercase"
+              >
+                Teléfono (opcional)
+              </label>
+              <Input
+                id="patient-phone"
+                type="tel"
+                inputMode="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder="Ej. 987 654 321"
+                className="tabular-nums"
+              />
+            </div>
+
+            <div>
+              <span className="text-muted-foreground mb-1.5 block text-xs font-semibold tracking-wide uppercase">
+                Lado
+              </span>
+              <div
+                className="border-border bg-muted grid grid-cols-2 items-center gap-1 rounded-xl border p-1"
+                role="radiogroup"
+                aria-label="Seleccionar lado del paciente"
+              >
+                {(["A", "B"] as const).map((option) => {
+                  const selected = side === option;
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setSide(option)}
+                      className={cn(
+                        "cursor-pointer rounded-lg px-2.5 py-1.5 text-xs transition-colors",
+                        selected
+                          ? "border-border bg-card text-foreground border font-semibold shadow-xs"
+                          : "text-muted-foreground hover:text-foreground font-medium",
+                      )}
+                    >
+                      Lado {option}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
         {/* Opción para registrar un primer pendiente en el mismo paso */}

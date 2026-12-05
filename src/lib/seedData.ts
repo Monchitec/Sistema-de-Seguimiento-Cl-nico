@@ -19,6 +19,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       lastName: "Quispe Rojas",
       bedNumber: "Cama 302-A",
       phone: "987 412 309",
+      side: "A",
     },
     {
       id: "p-2",
@@ -27,6 +28,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       lastName: "Mendoza Silva",
       bedNumber: "Cama 305-B",
       phone: "945 812 390",
+      side: "A",
     },
     {
       id: "p-3",
@@ -35,6 +37,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       lastName: "Paredes Ríos",
       bedNumber: "Cama 308-A",
       phone: "992 104 778",
+      side: "A",
     },
     {
       id: "p-4",
@@ -43,6 +46,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       lastName: "Huamán Ccahuana",
       bedNumber: "Cama 311-C",
       phone: "961 330 415",
+      side: "A",
     },
     {
       id: "p-5",
@@ -51,6 +55,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       lastName: "Vega Salazar",
       bedNumber: "Cama 314-A",
       phone: "974 520 811",
+      side: "B",
     },
     {
       id: "p-6",
@@ -59,6 +64,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       lastName: "Chávez Luján",
       bedNumber: "Cama 317-B",
       phone: "953 209 642",
+      side: "B",
     },
     {
       id: "p-7",
@@ -67,6 +73,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
       lastName: "Torres Benítez",
       bedNumber: "Cama 320-A",
       phone: "981 745 120",
+      side: "B",
     },
   ],
   tasks: [

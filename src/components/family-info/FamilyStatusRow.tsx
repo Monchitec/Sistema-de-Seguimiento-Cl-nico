@@ -5,6 +5,7 @@ import { Check, MessageSquareText, Phone } from "lucide-react";
 import { Button } from "@/components/shared/ui/Button";
 import { HospitalBedBadge } from "@/components/shared/ui/HospitalBedBadge";
 import { Input } from "@/components/shared/ui/Input";
+import { PatientSideBadge } from "@/components/shared/ui/PatientSideBadge";
 import { cn } from "@/lib/cn";
 import type { FamilyContactRecord, FamilyNotifyStatus } from "@/types/family";
 import type { Patient } from "@/types/patient";
@@ -64,8 +65,9 @@ export function FamilyStatusRow({
           </div>
         </div>
 
-        <div className="md:col-span-2">
+        <div className="flex flex-wrap items-center gap-1.5 md:col-span-2">
           <HospitalBedBadge bedNumber={patient.bedNumber} />
+          <PatientSideBadge side={patient.side} />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 md:col-span-6 md:justify-end">

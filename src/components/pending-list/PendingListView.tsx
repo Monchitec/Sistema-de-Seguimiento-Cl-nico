@@ -39,7 +39,16 @@ import {
   filterTasksByStatus,
   matchesPatientQuery,
 } from "@/lib/workflow";
+import type { PatientSide } from "@/types/patient";
 import type { PendingColumnId, PendingFilter } from "@/types/pending";
+
+type PatientTab = "all" | PatientSide;
+
+const PATIENT_TABS: readonly { key: PatientTab; label: string }[] = [
+  { key: "all", label: "Lista de Pacientes" },
+  { key: "A", label: "Lado A" },
+  { key: "B", label: "Lado B" },
+];
 
 type SortConfig =
   | { key: "none"; direction: "asc" }
@@ -83,6 +92,7 @@ export function PendingListView() {
     removeAttachmentFromTask,
     addPatient,
     addPatientAndPending,
+    updatePatientSide,
     deletePending,
     handleTogglePendingStep,
     handleToggleInProgressStep,
@@ -96,6 +106,7 @@ export function PendingListView() {
     getServerColumnOrder,
   );
 
+  const [activeTab, setActiveTab] = useState<PatientTab>("all");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<PendingFilter>("all");
   const [sort, setSort] = useState<SortConfig>({
@@ -123,10 +134,45 @@ export function PendingListView() {
   const [printGeneratedAt, setPrintGeneratedAt] = useState("");
   const [modalDefaultDate, setModalDefaultDate] = useState("2026-12-03");
 
-  const counts = useMemo(() => countPendingStatuses(tasks), [tasks]);
+  const sideCounts = useMemo(
+    () => ({
+      all: patients.length,
+      A: patients.filter((patient) => patient.side === "A").length,
+      B: patients.filter((patient) => patient.side === "B").length,
+    }),
+    [patients],
+  );
+
+  const tabPatients = useMemo(
+    () =>
+      activeTab === "all"
+        ? patients
+        : patients.filter((patient) => patient.side === activeTab),
+    [patients, activeTab],
+  );
+
+  const tabPatientIds = useMemo(
+    () => new Set(tabPatients.map((patient) => patient.id)),
+    [tabPatients],
+  );
+
+  const tabTasks = useMemo(
+    () => tasks.filter((task) => tabPatientIds.has(task.patientId)),
+    [tasks, tabPatientIds],
+  );
+
+  const visibleColumns = useMemo(
+    () =>
+      activeTab === "all"
+        ? columnOrder
+        : columnOrder.filter((colId) => colId !== "side"),
+    [columnOrder, activeTab],
+  );
+
+  const counts = useMemo(() => countPendingStatuses(tabTasks), [tabTasks]);
 
   const rows = useMemo(() => {
-    const matched = patients
+    const matched = tabPatients
       .filter((patient) => matchesPatientQuery(patient, query))
       .map((patient) => {
         const patientTasks = tasks.filter(
@@ -169,7 +215,7 @@ export function PendingListView() {
       const diff = a.totalPatientTasks - b.totalPatientTasks;
       return sort.direction === "asc" ? diff : -diff;
     });
-  }, [patients, tasks, query, filter, sort]);
+  }, [tabPatients, tasks, query, filter, sort]);
 
   const visibleTasksCount = useMemo(
     () => rows.reduce((acc, row) => acc + row.visibleTasks.length, 0),
@@ -313,6 +359,8 @@ export function PendingListView() {
 
   return (
     <section aria-label="Lista de pacientes y pendientes">
+      <h1 className="sr-only">Lista de Pacientes</h1>
+
       {/* Reloj en móvil sobre la carpeta */}
       <div className="mb-2 flex justify-end sm:hidden">
         <LiveClock />
@@ -324,32 +372,192 @@ export function PendingListView() {
           <LiveClock />
         </div>
 
-        {/* Segunda pestaña posterior desplazada para efecto de carpeta real */}
-        <div className="clinical-folder-backtab" aria-hidden="true" />
-
-        {/* Pestaña principal prominente con ícono médico de carpeta + título */}
-        <div className="clinical-folder-tab">
+        {/* Pestañas reales de carpeta clínica: Lista de Pacientes, Lado A y Lado B */}
+        <div
+          className="clinical-folder-tabs"
+          role="tablist"
+          aria-label="Listas de pacientes por lado"
+        >
           <svg
+            width="0"
+            height="0"
             aria-hidden="true"
-            viewBox="0 0 28 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-6 w-7 shrink-0 sm:h-7 sm:w-8"
+            className="pointer-events-none absolute"
           >
-            <path
-              d="M2.5 5.5C2.5 3.84315 3.84315 2.5 5.5 2.5H10.1716C10.9672 2.5 11.7303 2.81607 12.2929 3.37868L13.7071 4.79289C14.2697 5.3555 15.0328 5.67157 15.8284 5.67157H22.5C24.1569 5.67157 25.5 7.01472 25.5 8.67157V18.5C25.5 20.1569 24.1569 21.5 22.5 21.5H5.5C3.84315 21.5 2.5 20.1569 2.5 18.5V5.5Z"
-              fill="currentColor"
-            />
-            <path
-              d="M14 10V17.2M10.4 13.6H17.6"
-              stroke="var(--primary)"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-            />
+            <defs>
+              <linearGradient
+                id="ssc-tab-active-grad"
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop offset="0%" stopColor="var(--tab-active-top)" />
+                <stop offset="52%" stopColor="var(--tab-active-mid)" />
+                <stop offset="100%" stopColor="var(--tab-active-bot)" />
+              </linearGradient>
+              <linearGradient
+                id="ssc-tab-inactive-grad"
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop offset="0%" stopColor="var(--tab-inactive-top)" />
+                <stop offset="100%" stopColor="var(--tab-inactive-bot)" />
+              </linearGradient>
+            </defs>
           </svg>
-          <h1 className="text-sm font-bold tracking-wide sm:text-base">
-            Lista de Pacientes
-          </h1>
+
+          {PATIENT_TABS.map((tab, index) => {
+            const isActive = activeTab === tab.key;
+            const activeIndex = PATIENT_TABS.findIndex(
+              (item) => item.key === activeTab,
+            );
+            const zIndex = isActive ? 4 : 3 - Math.abs(index - activeIndex);
+            const isFirst = tab.key === "all";
+            const fillUrl = isActive
+              ? "url(#ssc-tab-active-grad)"
+              : "url(#ssc-tab-inactive-grad)";
+
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(tab.key)}
+                style={{ zIndex }}
+                className={cn(
+                  "clinical-folder-tab-btn",
+                  isActive ? "is-active" : "is-inactive",
+                  !isFirst && "clinical-folder-tab-side",
+                )}
+              >
+                {/* Ala izquierda: esquina redondeada en Lista de Pacientes, inclinada en Lado A / Lado B */}
+                {isFirst ? (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 16 52"
+                    preserveAspectRatio="none"
+                    className="h-full w-3.5 shrink-0 sm:w-4"
+                  >
+                    <path
+                      d="M16 0.5 L12 0.5 Q0.5 0.5 0.5 12 L0.5 52 L16 52 Z"
+                      fill={fillUrl}
+                    />
+                    {!isActive ? (
+                      <path
+                        d="M0.5 52 L0.5 12 Q0.5 0.5 12 0.5 L16 0.5"
+                        fill="none"
+                        stroke="var(--tab-inactive-border)"
+                        strokeWidth="1"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    ) : null}
+                  </svg>
+                ) : (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 26 52"
+                    preserveAspectRatio="none"
+                    className="h-full w-5 shrink-0 sm:w-[26px]"
+                  >
+                    <path
+                      d="M0 52 Q4 51 7 44 L16 11 Q19 0.5 26 0.5 L26 52 Z"
+                      fill={fillUrl}
+                    />
+                    {!isActive ? (
+                      <path
+                        d="M0 51.5 Q4 50.5 7 44 L16 11 Q19 0.5 26 0.5"
+                        fill="none"
+                        stroke="var(--tab-inactive-border)"
+                        strokeWidth="1"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    ) : null}
+                  </svg>
+                )}
+
+                {/* Centro de la pestaña */}
+                <span className="clinical-folder-tab-center">
+                  {isFirst ? (
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 28 24"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      className={
+                        isActive
+                          ? "h-5 w-6 shrink-0 sm:h-6 sm:w-7"
+                          : "h-4 w-5 shrink-0 sm:h-5 sm:w-6"
+                      }
+                    >
+                      <path
+                        d="M2.5 5.5C2.5 3.84315 3.84315 2.5 5.5 2.5H10.1716C10.9672 2.5 11.7303 2.81607 12.2929 3.37868L13.7071 4.79289C14.2697 5.3555 15.0328 5.67157 15.8284 5.67157H22.5C24.1569 5.67157 25.5 7.01472 25.5 8.67157V18.5C25.5 20.1569 24.1569 21.5 22.5 21.5H5.5C3.84315 21.5 2.5 20.1569 2.5 18.5V5.5Z"
+                        fill={isActive ? "currentColor" : "var(--primary)"}
+                      />
+                      <path
+                        d="M14 10V17.2M10.4 13.6H17.6"
+                        stroke={isActive ? "var(--primary)" : "var(--card)"}
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  ) : null}
+
+                  {isFirst ? (
+                    <span
+                      className={
+                        isActive
+                          ? "text-sm font-bold tracking-wide sm:text-base"
+                          : undefined
+                      }
+                    >
+                      <span className="sm:hidden">Todos</span>
+                      <span className="hidden sm:inline">{tab.label}</span>
+                    </span>
+                  ) : (
+                    <span
+                      className={
+                        isActive
+                          ? "text-sm font-bold tracking-wide sm:text-base"
+                          : undefined
+                      }
+                    >
+                      {tab.label}
+                    </span>
+                  )}
+
+                  <span className="clinical-folder-tab-count">
+                    {sideCounts[tab.key]}
+                  </span>
+                </span>
+
+                {/* Ala derecha inclinada */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 26 52"
+                  preserveAspectRatio="none"
+                  className="h-full w-5 shrink-0 sm:w-[26px]"
+                >
+                  <path
+                    d="M0 0.5 Q7 0.5 10 11 L19 44 Q22 51 26 52 L0 52 Z"
+                    fill={fillUrl}
+                  />
+                  {!isActive ? (
+                    <path
+                      d="M0 0.5 Q7 0.5 10 11 L19 44 Q22 51 26 51.5"
+                      fill="none"
+                      stroke="var(--tab-inactive-border)"
+                      strokeWidth="1"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  ) : null}
+                </svg>
+              </button>
+            );
+          })}
         </div>
 
         {/* Marco frontal de carpeta clínica + hoja interior blanca */}
@@ -380,7 +588,7 @@ export function PendingListView() {
                   <table className="w-full border-collapse text-left">
                     <thead>
                       <tr className="border-border bg-muted text-muted-foreground border-b text-xs font-semibold tracking-wide uppercase">
-                        {columnOrder.map((colId) => {
+                        {visibleColumns.map((colId) => {
                           const meta = PENDING_COLUMN_META[colId];
                           const isDragged = draggedColumn === colId;
                           const isDropTarget =
@@ -457,7 +665,7 @@ export function PendingListView() {
                             totalPatientTasks={totalPatientTasks}
                             attachmentCount={attachmentCount}
                             density={config.rowDensity}
-                            columnOrder={columnOrder}
+                            columnOrder={visibleColumns}
                             draggedColumn={draggedColumn}
                             dropTargetColumn={dropTargetColumn}
                             onInspect={handleInspectPatient}
@@ -489,6 +697,7 @@ export function PendingListView() {
                         totalPatientTasks={totalPatientTasks}
                         attachmentCount={attachmentCount}
                         completedPatientTasks={completedPatientTasks}
+                        showSide={activeTab === "all"}
                         density={config.rowDensity}
                         onInspect={handleInspectPatient}
                         onAddPending={handleOpenAddPendingForPatient}
@@ -502,7 +711,7 @@ export function PendingListView() {
 
             <div className="border-border bg-muted text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-xs tabular-nums">
               <span>
-                Mostrando {rows.length} de {patients.length} pacientes ·{" "}
+                Mostrando {rows.length} de {tabPatients.length} pacientes ·{" "}
                 {visibleTasksCount} estudios
               </span>
 
@@ -548,6 +757,7 @@ export function PendingListView() {
         }
         onClose={() => setSelectedPatientId(null)}
         onAddPending={handleOpenAddPendingForPatient}
+        onUpdateSide={updatePatientSide}
         onTogglePending={handleTogglePendingStep}
         onToggleInProgress={handleToggleInProgressStep}
         onToggleCompleted={handleToggleCompletedStep}
@@ -573,9 +783,14 @@ export function PendingListView() {
       />
 
       <AddPatientModal
-        key={isNewPatientModalOpen ? "add-patient-open" : "add-patient-closed"}
+        key={
+          isNewPatientModalOpen
+            ? `add-patient-open-${activeTab}`
+            : "add-patient-closed"
+        }
         open={isNewPatientModalOpen}
         defaultDate={modalDefaultDate}
+        defaultSide={activeTab === "all" ? undefined : activeTab}
         onClose={() => setIsNewPatientModalOpen(false)}
         onAddPatient={addPatient}
         onAddPatientAndPending={addPatientAndPending}

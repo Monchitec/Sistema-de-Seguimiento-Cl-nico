@@ -5,7 +5,13 @@ export type PendingFilter = "all" | PendingStatus;
 export type RowDensity = "states" | "quick";
 
 export type PendingColumnId =
-  "patient" | "dni" | "bed" | "studyCount" | "status" | "actions";
+  | "patient"
+  | "dni"
+  | "bed"
+  | "side"
+  | "studyCount"
+  | "status"
+  | "actions";
 
 export type AttachmentKind = "image" | "pdf";
 

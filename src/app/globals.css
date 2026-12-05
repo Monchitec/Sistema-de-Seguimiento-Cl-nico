@@ -478,7 +478,7 @@ html[data-mode="dark"] .clipboard-paper {
 
 .clinical-folder-frame {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   border-radius: 1.35rem;
   padding: 0.5rem 0.25rem 0.25rem;
   background: linear-gradient(
@@ -535,5 +535,159 @@ html[data-mode="dark"] .clinical-folder-body {
 
   .clinical-folder-frame {
     padding: 0.625rem 0.3rem 0.3rem;
+  }
+}
+
+.clinical-folder-tabs {
+  position: absolute;
+  top: 0.15rem;
+  left: 1rem;
+  display: flex;
+  align-items: flex-end;
+  max-width: calc(100% - 1rem);
+  --tab-active-top: color-mix(in srgb, var(--primary) 82%, #ffffff);
+  --tab-active-mid: var(--primary);
+  --tab-active-bot: var(--primary);
+  --tab-inactive-top: color-mix(in srgb, var(--primary) 4%, var(--card));
+  --tab-inactive-bot: color-mix(in srgb, var(--primary) 12%, var(--card));
+  --tab-inactive-border: color-mix(in srgb, var(--primary) 42%, var(--border));
+}
+
+.clinical-folder-tab-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  padding: 0;
+  border: none;
+  background: transparent;
+  user-select: none;
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease;
+}
+
+.clinical-folder-tab-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 0.75rem;
+}
+
+.clinical-folder-tab-btn + .clinical-folder-tab-btn {
+  margin-left: -0.95rem;
+}
+
+.clinical-folder-tab-btn.is-active {
+  height: 2.7rem;
+  color: var(--primary-foreground);
+  cursor: default;
+  filter: drop-shadow(0 -3px 8px color-mix(in srgb, var(--primary) 28%, transparent));
+}
+
+.clinical-folder-tab-btn.is-inactive {
+  height: 2.25rem;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.clinical-folder-tab-btn.is-inactive:hover {
+  filter: brightness(0.98);
+  transform: translateY(-1px);
+}
+
+.clinical-folder-tab-side {
+  min-width: 5.75rem;
+}
+
+.clinical-folder-tab-center {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: 100%;
+  padding: 0 0.25rem 0.15rem;
+  white-space: nowrap;
+}
+
+.clinical-folder-tab-btn.is-active .clinical-folder-tab-center {
+  background: linear-gradient(
+    180deg,
+    var(--tab-active-top) 0%,
+    var(--tab-active-mid) 52%,
+    var(--tab-active-bot) 100%
+  );
+  font-weight: 700;
+}
+
+.clinical-folder-tab-btn.is-inactive .clinical-folder-tab-center {
+  border-top: 1px solid var(--tab-inactive-border);
+  background: linear-gradient(
+    180deg,
+    var(--tab-inactive-top) 0%,
+    var(--tab-inactive-bot) 100%
+  );
+  font-weight: 600;
+  font-size: 0.8125rem;
+}
+
+.clinical-folder-tab-count {
+  display: inline-flex;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.35rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.clinical-folder-tab-btn.is-active .clinical-folder-tab-count {
+  background: rgba(255, 255, 255, 0.24);
+  color: var(--primary-foreground);
+}
+
+.clinical-folder-tab-btn.is-inactive .clinical-folder-tab-count {
+  background: color-mix(in srgb, var(--primary) 15%, var(--card));
+  color: var(--primary);
+}
+
+@media (min-width: 640px) {
+  .clinical-folder-tabs {
+    top: 1.48rem;
+    left: 1.5rem;
+    max-width: calc(100% - 1.5rem);
+  }
+
+  .clinical-folder-tab-btn + .clinical-folder-tab-btn {
+    margin-left: -1.15rem;
+  }
+
+  .clinical-folder-tab-btn.is-active {
+    height: 3.15rem;
+  }
+
+  .clinical-folder-tab-btn.is-inactive {
+    height: 2.5rem;
+  }
+
+  .clinical-folder-tab-side {
+    min-width: 7.75rem;
+  }
+
+  .clinical-folder-tab-center {
+    gap: 0.55rem;
+    padding: 0 0.35rem 0.2rem;
+  }
+
+  .clinical-folder-tab-btn.is-inactive .clinical-folder-tab-center {
+    font-size: 0.875rem;
+  }
+
+  .clinical-folder-tab-count {
+    min-width: 1.5rem;
+    height: 1.5rem;
+    font-size: 0.75rem;
   }
 }

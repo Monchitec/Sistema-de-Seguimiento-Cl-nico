@@ -24,7 +24,7 @@ import {
   togglePendingStep,
 } from "@/lib/workflow";
 import type { FamilyContactRecord, FamilyNotifyStatus } from "@/types/family";
-import type { Patient } from "@/types/patient";
+import type { Patient, PatientSide } from "@/types/patient";
 import type { PendingAttachment, PendingTask } from "@/types/pending";
 import type { ClinicalReport } from "@/types/report";
 
@@ -34,6 +34,7 @@ export interface NewPatientPayload {
   lastName: string;
   bedNumber: string;
   phone?: string;
+  side?: PatientSide;
 }
 
 export interface PendingStoreContextValue {
@@ -58,6 +59,7 @@ export interface PendingStoreContextValue {
     title: string,
     scheduledDate: string,
   ) => string;
+  updatePatientSide: (patientId: string, side: PatientSide | undefined) => void;
   deletePending: (taskId: string) => void;
   handleTogglePendingStep: (taskId: string) => void;
   handleToggleInProgressStep: (taskId: string) => void;
@@ -193,6 +195,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       lastName: patientData.lastName.trim(),
       bedNumber: patientData.bedNumber.trim(),
       phone: patientData.phone?.trim() || undefined,
+      side: patientData.side,
     };
 
     updateAppStore((prev) => ({
@@ -223,6 +226,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
         lastName: patientData.lastName.trim(),
         bedNumber: patientData.bedNumber.trim(),
         phone: patientData.phone?.trim() || undefined,
+        side: patientData.side,
       };
       const cleanTitle = title.trim();
       const newTask: PendingTask | null = cleanTitle
@@ -248,6 +252,18 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
         },
       }));
       return patientId;
+    },
+    [],
+  );
+
+  const updatePatientSide = useCallback(
+    (patientId: string, side: PatientSide | undefined) => {
+      updateAppStore((prev) => ({
+        ...prev,
+        patients: prev.patients.map((patient) =>
+          patient.id === patientId ? { ...patient, side } : patient,
+        ),
+      }));
     },
     [],
   );
@@ -405,6 +421,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       removeAttachmentFromTask,
       addPatient,
       addPatientAndPending,
+      updatePatientSide,
       deletePending,
       handleTogglePendingStep,
       handleToggleInProgressStep,
@@ -426,6 +443,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       removeAttachmentFromTask,
       addPatient,
       addPatientAndPending,
+      updatePatientSide,
       deletePending,
       handleTogglePendingStep,
       handleToggleInProgressStep,

@@ -6,6 +6,7 @@ export const DEFAULT_COLUMN_ORDER: readonly PendingColumnId[] = [
   "dni",
   "patient",
   "bed",
+  "side",
   "studyCount",
   "status",
   "actions",
@@ -22,6 +23,7 @@ export const PENDING_COLUMN_META: Record<PendingColumnId, PendingColumnMeta> = {
   patient: { id: "patient", label: "Paciente", align: "left" },
   dni: { id: "dni", label: "DNI", align: "left" },
   bed: { id: "bed", label: "Cama", align: "left", sortable: true },
+  side: { id: "side", label: "Lado", align: "center" },
   studyCount: {
     id: "studyCount",
     label: "Total de Estudios",
@@ -49,10 +51,19 @@ export function normalizeColumnOrder(candidate: unknown): PendingColumnId[] {
       }
     }
   }
-  for (const fallback of DEFAULT_COLUMN_ORDER) {
-    if (!seen.has(fallback)) {
-      valid.push(fallback);
+  for (let i = 0; i < DEFAULT_COLUMN_ORDER.length; i += 1) {
+    const fallback = DEFAULT_COLUMN_ORDER[i];
+    if (seen.has(fallback)) continue;
+    let insertIndex = 0;
+    for (let j = i - 1; j >= 0; j -= 1) {
+      const prevIdx = valid.indexOf(DEFAULT_COLUMN_ORDER[j]);
+      if (prevIdx !== -1) {
+        insertIndex = prevIdx + 1;
+        break;
+      }
     }
+    valid.splice(insertIndex, 0, fallback);
+    seen.add(fallback);
   }
   return valid;
 }
