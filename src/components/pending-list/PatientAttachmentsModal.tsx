@@ -384,9 +384,9 @@ function AttachmentStage({
       {/* Barra superior organizada en 2 filas */}
       <div className="border-border bg-muted space-y-2.5 rounded-xl border px-3 py-2.5">
         {/* Fila 1: Título a la izquierda | Compartir, WhatsApp y Eliminar a la derecha */}
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 lg:flex-nowrap">
           {/* Izquierda: Título y fecha */}
-          <div className="min-w-0 flex-1 basis-44">
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-foreground truncate text-xs font-bold sm:text-sm">
                 {getEntryDisplayTitle(entry)}
