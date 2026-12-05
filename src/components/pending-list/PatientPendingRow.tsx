@@ -363,9 +363,9 @@ export function PatientPendingRow({
         return (
           <td
             key={columnId}
-            className={cn(highlightClass, "text-right whitespace-nowrap")}
+            className={cn(highlightClass, "text-center whitespace-nowrap")}
           >
-            <div className="inline-flex items-center justify-end gap-1.5">
+            <div className="inline-flex items-center justify-center gap-1.5">
               <button
                 type="button"
                 onClick={(event) => {

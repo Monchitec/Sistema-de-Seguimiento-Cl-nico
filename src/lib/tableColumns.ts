@@ -26,12 +26,12 @@ export const PENDING_COLUMN_META: Record<PendingColumnId, PendingColumnMeta> = {
   side: { id: "side", label: "Lado", align: "center" },
   studyCount: {
     id: "studyCount",
-    label: "Total de Estudios",
+    label: "Estudios/Exámenes",
     align: "center",
     sortable: true,
   },
   status: { id: "status", label: "Estado", align: "left" },
-  actions: { id: "actions", label: "Acciones", align: "right" },
+  actions: { id: "actions", label: "Acciones", align: "center" },
 };
 
 const VALID_COLUMN_IDS = new Set<string>(DEFAULT_COLUMN_ORDER);
