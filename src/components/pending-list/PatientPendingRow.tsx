@@ -9,14 +9,17 @@ import {
   Hourglass,
   Pencil,
   Plus,
+  RotateCcw,
+  ScrollText,
   Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/shared/ui/Badge";
 import { HospitalBedBadge } from "@/components/shared/ui/HospitalBedBadge";
 import { PatientSideBadge } from "@/components/shared/ui/PatientSideBadge";
 import { cn } from "@/lib/cn";
-import { formatShortDateDM } from "@/lib/dates";
+import { formatDateDMY, formatShortDateDM } from "@/lib/dates";
 import { formatLabDateTimeFull } from "@/lib/labAnalytics";
+import { getPatientFullName } from "@/lib/patient";
 import { countPendingStatuses } from "@/lib/workflow";
 import type { Patient } from "@/types/patient";
 import type { PendingColumnId, PendingTask, RowDensity } from "@/types/pending";
@@ -34,10 +37,13 @@ export interface PatientPendingRowProps {
   draggedColumn: PendingColumnId | null;
   dropTargetColumn: PendingColumnId | null;
   onInspect: (patientId: string) => void;
+  onViewProfile: (patientId: string) => void;
   onAddPending: (patientId: string) => void;
   onViewAttachments: (patientId: string) => void;
   onEditPatient: (patientId: string) => void;
   onDeletePatient: (patientId: string) => void;
+  onDischargePatient?: (patientId: string) => void;
+  onReadmitPatient?: (patientId: string) => void;
 }
 
 function renderStatusContent(tasks: PendingTask[], density: RowDensity) {
@@ -136,6 +142,7 @@ function renderLabAndImagingGroup(
   const lastDateLabel = labLatestCollectedAt
     ? ` · Último control: ${formatLabDateTimeFull(labLatestCollectedAt)}`
     : "";
+  const fullName = getPatientFullName(patient);
   const labTitle =
     labCount === 0
       ? "Sin resultados de laboratorio (clic para abrir Laboratorio)"
@@ -154,7 +161,7 @@ function renderLabAndImagingGroup(
         href={`/laboratorio?patientId=${patient.id}`}
         onClick={(event) => event.stopPropagation()}
         title={labTitle}
-        aria-label={`Abrir Laboratorio de ${patient.firstName} ${patient.lastName} (${labCount} controles)`}
+        aria-label={`Abrir Laboratorio de ${fullName} (${labCount} controles)`}
         className={cn(
           "focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-bold tabular-nums transition-colors focus-visible:ring-2 focus-visible:outline-none",
           labCriticalCount > 0
@@ -177,7 +184,7 @@ function renderLabAndImagingGroup(
           onViewAttachments(patient.id);
         }}
         title={examsTitle}
-        aria-label={`Ver o adicionar imágenes y PDFs de ${patient.firstName} ${patient.lastName} (${attachmentCount})`}
+        aria-label={`Ver o adicionar imágenes y PDFs de ${fullName} (${attachmentCount})`}
         className={cn(
           "focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-bold tabular-nums transition-colors focus-visible:ring-2 focus-visible:outline-none",
           "text-muted-foreground hover:border-border hover:bg-card hover:text-primary border-transparent bg-transparent",
@@ -203,11 +210,17 @@ export function PatientPendingRow({
   draggedColumn,
   dropTargetColumn,
   onInspect,
+  onViewProfile,
   onAddPending,
   onViewAttachments,
   onEditPatient,
   onDeletePatient,
+  onDischargePatient,
+  onReadmitPatient,
 }: PatientPendingRowProps) {
+  const fullName = getPatientFullName(patient);
+  const isDischarged = patient.status === "discharged";
+
   function renderCell(columnId: PendingColumnId) {
     const isDragged = draggedColumn === columnId;
     const isDropTarget =
@@ -226,9 +239,18 @@ export function PatientPendingRow({
             key={columnId}
             className={cn(highlightClass, "max-w-[180px] xl:max-w-[240px]")}
           >
-            <span className="text-foreground block truncate text-sm font-semibold">
-              {patient.firstName} {patient.lastName}
-            </span>
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onViewProfile(patient.id);
+              }}
+              title={`Ver datos de ${fullName}`}
+              aria-label={`Ver datos de ${fullName}`}
+              className="text-foreground hover:text-primary focus-visible:ring-primary block max-w-full cursor-pointer truncate rounded text-left text-sm font-semibold transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
+            >
+              {fullName}
+            </button>
           </td>
         );
       case "dni":
@@ -249,6 +271,21 @@ export function PatientPendingRow({
             className={cn(highlightClass, "whitespace-nowrap")}
           >
             <HospitalBedBadge bedNumber={patient.bedNumber} />
+          </td>
+        );
+      case "dischargeDate":
+        return (
+          <td
+            key={columnId}
+            className={cn(highlightClass, "whitespace-nowrap")}
+          >
+            {patient.dischargeDate ? (
+              <span className="text-status-done text-xs font-semibold tabular-nums">
+                {formatDateDMY(patient.dischargeDate)}
+              </span>
+            ) : (
+              <span className="text-muted-foreground text-xs">—</span>
+            )}
           </td>
         );
       case "side":
@@ -283,8 +320,8 @@ export function PatientPendingRow({
             <button
               type="button"
               onClick={() => onInspect(patient.id)}
-              title={`Ver y gestionar pendientes de ${patient.firstName} ${patient.lastName}`}
-              aria-label={`Ver y gestionar pendientes de ${patient.firstName} ${patient.lastName}`}
+              title={`Ver y gestionar pendientes de ${fullName}`}
+              aria-label={`Ver y gestionar pendientes de ${fullName}`}
               className="focus-visible:ring-primary inline-flex cursor-pointer rounded-xl text-left transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:outline-none"
             >
               {renderStatusContent(tasks, density)}
@@ -298,19 +335,81 @@ export function PatientPendingRow({
             className={cn(highlightClass, "text-center whitespace-nowrap")}
           >
             <div className="inline-flex items-center justify-center gap-1.5">
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onAddPending(patient.id);
-                }}
-                title="Agregar pendiente"
-                aria-label={`Agregar pendiente a ${patient.firstName} ${patient.lastName}`}
-                className="border-border bg-muted text-muted-foreground hover:border-primary hover:bg-primary-soft hover:text-primary focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
-              >
-                <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
-                <span>Pendiente</span>
-              </button>
+              {!isDischarged ? (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onAddPending(patient.id);
+                  }}
+                  title="Agregar pendiente"
+                  aria-label={`Agregar pendiente a ${fullName}`}
+                  className="border-border bg-muted text-muted-foreground hover:border-primary hover:bg-primary-soft hover:text-primary focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                  <span>Pendiente</span>
+                </button>
+              ) : (
+                <Link
+                  href={`/epicrisis?patientId=${encodeURIComponent(patient.id)}`}
+                  title="Ver o imprimir Epicrisis"
+                  aria-label={`Ver Epicrisis de ${fullName}`}
+                  className="border-primary-border bg-primary-soft text-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-primary inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  <ScrollText
+                    className="h-3.5 w-3.5 shrink-0"
+                    strokeWidth={1.85}
+                  />
+                  <span>Epicrisis</span>
+                </Link>
+              )}
+
+              {!isDischarged && onDischargePatient ? (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onDischargePatient(patient.id);
+                  }}
+                  title="Dar de alta al paciente"
+                  aria-label={`Dar de alta a ${fullName}`}
+                  className="border-border bg-muted text-muted-foreground hover:border-status-done-border hover:bg-status-done-soft hover:text-status-done focus-visible:ring-primary inline-flex cursor-pointer items-center justify-center rounded-xl border p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.75"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-3.5 w-3.5 shrink-0"
+                  >
+                    <circle cx="12" cy="8" r="3.5" />
+                    <path d="M10.7 8.5a1.6 1.6 0 0 0 2.6 0" />
+                    <path d="M4.5 9.5c1.2 2.5 3.1 3.8 5.2 4.2h4.6c2.1-.4 4-1.7 5.2-4.2" />
+                    <path d="M7 20v-2.2a4.8 4.8 0 0 1 5-4.3 4.8 4.8 0 0 1 5 4.3V20" />
+                  </svg>
+                </button>
+              ) : null}
+
+              {isDischarged && onReadmitPatient ? (
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onReadmitPatient(patient.id);
+                  }}
+                  title="Reingresar a hospitalizados"
+                  aria-label={`Reingresar a ${fullName}`}
+                  className="border-border bg-muted text-muted-foreground hover:border-primary hover:bg-primary-soft hover:text-primary focus-visible:ring-primary inline-flex cursor-pointer items-center justify-center rounded-xl border p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  <RotateCcw
+                    className="h-3.5 w-3.5 shrink-0"
+                    strokeWidth={1.75}
+                  />
+                </button>
+              ) : null}
 
               <button
                 type="button"
@@ -319,7 +418,7 @@ export function PatientPendingRow({
                   onEditPatient(patient.id);
                 }}
                 title="Editar datos del paciente"
-                aria-label={`Editar datos de ${patient.firstName} ${patient.lastName}`}
+                aria-label={`Editar datos de ${fullName}`}
                 className="border-border bg-muted text-muted-foreground hover:border-primary hover:bg-primary-soft hover:text-primary focus-visible:ring-primary inline-flex cursor-pointer items-center justify-center rounded-xl border p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
                 <Pencil className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
@@ -332,7 +431,7 @@ export function PatientPendingRow({
                   onDeletePatient(patient.id);
                 }}
                 title="Eliminar paciente"
-                aria-label={`Eliminar paciente ${patient.firstName} ${patient.lastName}`}
+                aria-label={`Eliminar paciente ${fullName}`}
                 className="border-border bg-muted text-muted-foreground hover:border-status-alert-border hover:bg-status-alert-soft hover:text-status-alert focus-visible:ring-primary inline-flex cursor-pointer items-center justify-center rounded-xl border p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
                 <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
@@ -362,10 +461,13 @@ export interface PatientPendingMobileCardProps {
   showSide: boolean;
   density: RowDensity;
   onInspect: (patientId: string) => void;
+  onViewProfile: (patientId: string) => void;
   onAddPending: (patientId: string) => void;
   onViewAttachments: (patientId: string) => void;
   onEditPatient: (patientId: string) => void;
   onDeletePatient: (patientId: string) => void;
+  onDischargePatient?: (patientId: string) => void;
+  onReadmitPatient?: (patientId: string) => void;
 }
 
 export function PatientPendingMobileCard({
@@ -379,19 +481,30 @@ export function PatientPendingMobileCard({
   showSide,
   density,
   onInspect,
+  onViewProfile,
   onAddPending,
   onViewAttachments,
   onEditPatient,
   onDeletePatient,
 }: PatientPendingMobileCardProps) {
+  const fullName = getPatientFullName(patient);
   return (
     <div className="hover:bg-card-hover space-y-2 px-4 py-3 transition-colors">
       {/* Fila 1: Nombre + HCL + Cama al lado | Acciones a la derecha */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="text-foreground truncate text-sm font-semibold">
-            {patient.firstName} {patient.lastName}
-          </span>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onViewProfile(patient.id);
+            }}
+            title={`Ver datos de ${fullName}`}
+            aria-label={`Ver datos de ${fullName}`}
+            className="text-foreground hover:text-primary focus-visible:ring-primary max-w-full cursor-pointer truncate rounded text-left text-sm font-semibold transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
+          >
+            {fullName}
+          </button>
           <span className="border-border bg-muted text-muted-foreground shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-xs tabular-nums">
             {patient.dni}
           </span>
@@ -407,7 +520,7 @@ export function PatientPendingMobileCard({
               onAddPending(patient.id);
             }}
             title="Agregar pendiente"
-            aria-label={`Agregar pendiente a ${patient.firstName} ${patient.lastName}`}
+            aria-label={`Agregar pendiente a ${fullName}`}
             className="border-border bg-muted text-muted-foreground hover:border-primary hover:bg-primary-soft hover:text-primary inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors"
           >
             <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
@@ -420,7 +533,7 @@ export function PatientPendingMobileCard({
               onEditPatient(patient.id);
             }}
             title="Editar datos del paciente"
-            aria-label={`Editar datos de ${patient.firstName} ${patient.lastName}`}
+            aria-label={`Editar datos de ${fullName}`}
             className="border-border bg-muted text-muted-foreground hover:text-primary inline-flex cursor-pointer items-center justify-center rounded-xl border p-1.5"
           >
             <Pencil className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
@@ -432,7 +545,7 @@ export function PatientPendingMobileCard({
               onDeletePatient(patient.id);
             }}
             title="Eliminar paciente"
-            aria-label={`Eliminar paciente ${patient.firstName} ${patient.lastName}`}
+            aria-label={`Eliminar paciente ${fullName}`}
             className="border-border bg-muted text-muted-foreground hover:text-status-alert inline-flex cursor-pointer items-center justify-center rounded-xl border p-1.5"
           >
             <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
@@ -454,8 +567,8 @@ export function PatientPendingMobileCard({
         <button
           type="button"
           onClick={() => onInspect(patient.id)}
-          title={`Ver y gestionar pendientes de ${patient.firstName} ${patient.lastName}`}
-          aria-label={`Ver y gestionar pendientes de ${patient.firstName} ${patient.lastName}`}
+          title={`Ver y gestionar pendientes de ${fullName}`}
+          aria-label={`Ver y gestionar pendientes de ${fullName}`}
           className="focus-visible:ring-primary inline-flex cursor-pointer rounded-xl text-left transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:outline-none"
         >
           {renderStatusContent(tasks, density)}

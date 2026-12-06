@@ -7,6 +7,7 @@ import { Button } from "@/components/shared/ui/Button";
 import { EmptyState } from "@/components/shared/ui/EmptyState";
 import { Modal } from "@/components/shared/ui/Modal";
 import { PatientSideBadge } from "@/components/shared/ui/PatientSideBadge";
+import { getPatientFullName } from "@/lib/patient";
 import {
   buildFamilyOnlyPrintData,
   generateFamilyOnlyPrintableHtml,
@@ -191,7 +192,7 @@ export function FamilyPrintModal({
                           </td>
                           <td className="px-2.5 py-2">
                             <div className="text-foreground font-semibold">
-                              {patient.firstName} {patient.lastName}
+                              {getPatientFullName(patient)}
                             </div>
                             {patient.phone ? (
                               <div className="text-muted-foreground mt-0.5 inline-flex items-center gap-1 text-[11px] tabular-nums">

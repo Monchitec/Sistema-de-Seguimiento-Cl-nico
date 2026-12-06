@@ -22,13 +22,9 @@ export function formatClockTime(date: Date): string {
 }
 
 export function formatLongDate(date: Date): string {
-  const formatted = date.toLocaleDateString("es-PE", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+  const month = date.toLocaleDateString("es-PE", { month: "long" });
+  const monthCapitalized = month.charAt(0).toUpperCase() + month.slice(1);
+  return `${monthCapitalized}, ${date.getDate()} del ${date.getFullYear()}`;
 }
 
 export function formatTimestampLabel(date: Date): string {

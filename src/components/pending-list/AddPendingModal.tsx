@@ -11,6 +11,7 @@ import { Modal } from "@/components/shared/ui/Modal";
 import { persistProcessedAttachments } from "@/lib/attachmentProcessing";
 import type { ProcessedAttachment } from "@/lib/attachmentProcessing";
 import { getTodayIsoDate } from "@/lib/dates";
+import { getPatientFullName } from "@/lib/patient";
 import type { Patient } from "@/types/patient";
 import type { PendingAttachment } from "@/types/pending";
 
@@ -78,7 +79,7 @@ export function AddPendingModal({
       subtitle={
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
           <span className="text-foreground font-semibold">
-            {patient.firstName} {patient.lastName}
+            {getPatientFullName(patient)}
           </span>
           <Badge variant="primary">{patient.bedNumber}</Badge>
           <span className="font-mono tabular-nums">HCL {patient.dni}</span>

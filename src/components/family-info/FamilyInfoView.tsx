@@ -21,8 +21,12 @@ const FAMILY_FILTERS: readonly { key: FamilyFilter; label: string }[] = [
 ];
 
 export function FamilyInfoView() {
-  const { patients, familyRecords, setFamilyStatus, updateFamilyNote } =
-    usePendingStore();
+  const {
+    yearPatients: patients,
+    familyRecords,
+    setFamilyStatus,
+    updateFamilyNote,
+  } = usePendingStore();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FamilyFilter>("all");
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
@@ -156,7 +160,9 @@ export function FamilyInfoView() {
         )}
       </Card>
       <FamilyPrintModal
-        key={isPrintModalOpen ? `family-print-${filter}` : "family-print-closed"}
+        key={
+          isPrintModalOpen ? `family-print-${filter}` : "family-print-closed"
+        }
         open={isPrintModalOpen}
         patients={patients}
         familyRecords={familyRecords}

@@ -2,13 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
-import {
-  FileImage,
-  FileText,
-  Loader2,
-  Paperclip,
-  X,
-} from "lucide-react";
+import { FileImage, FileText, Loader2, Paperclip, X } from "lucide-react";
 import { Badge } from "@/components/shared/ui/Badge";
 import { Input } from "@/components/shared/ui/Input";
 import {
@@ -221,7 +215,7 @@ export function AttachmentPicker({
                 <div className="flex items-start gap-3">
                   {/* Miniatura de imagen o ícono PDF */}
                   {meta.kind === "image" && previewUrl ? (
-                    <div className="border-border bg-slate-950 h-14 w-14 shrink-0 overflow-hidden rounded-lg border">
+                    <div className="border-border h-14 w-14 shrink-0 overflow-hidden rounded-lg border bg-slate-950">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={previewUrl}

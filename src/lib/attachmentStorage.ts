@@ -27,7 +27,10 @@ function openAttachmentDb(): Promise<IDBDatabase> {
   });
 }
 
-export async function saveAttachmentBlob(id: string, blob: Blob): Promise<void> {
+export async function saveAttachmentBlob(
+  id: string,
+  blob: Blob,
+): Promise<void> {
   if (typeof window === "undefined" || !window.indexedDB) return;
   const db = await openAttachmentDb();
   return new Promise((resolve, reject) => {

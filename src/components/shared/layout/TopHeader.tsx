@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { ClipboardList, LayoutGrid } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { LiveClock } from "@/components/shared/layout/LiveClock";
+import { AdmissionYearFilter } from "@/components/shared/layout/AdmissionYearFilter";
 import { TestResultsPatientSearch } from "@/components/test-results/TestResultsPatientSearch";
 import { cn } from "@/lib/cn";
 
@@ -27,6 +27,9 @@ function getModuleTitle(pathname: string, isMobileHome: boolean): string {
   if (pathname.startsWith("/interacciones-reportes")) {
     return "Interacciones y Reportes";
   }
+  if (pathname.startsWith("/epicrisis")) {
+    return "Epicrisis";
+  }
   if (pathname.startsWith("/ajustes")) {
     return "Ajustes";
   }
@@ -42,6 +45,8 @@ function TopHeaderContent() {
   const hasPatientHeaderSearch =
     pathname.startsWith("/laboratorio") ||
     pathname.startsWith("/imagenes-estudios") ||
+    pathname.startsWith("/interacciones-reportes") ||
+    pathname.startsWith("/epicrisis") ||
     pathname.startsWith("/resultados-pruebas");
   const title = getModuleTitle(pathname, isMobileHome);
 
@@ -83,7 +88,7 @@ function TopHeaderContent() {
           ) : null}
 
           <div className="md:hidden">
-            <LiveClock />
+            <AdmissionYearFilter />
           </div>
         </div>
 
@@ -95,7 +100,7 @@ function TopHeaderContent() {
         ) : null}
 
         <div className="hidden shrink-0 md:block">
-          <LiveClock />
+          <AdmissionYearFilter />
         </div>
       </div>
     </header>

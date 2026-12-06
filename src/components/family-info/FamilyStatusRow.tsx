@@ -7,6 +7,7 @@ import { HospitalBedBadge } from "@/components/shared/ui/HospitalBedBadge";
 import { Input } from "@/components/shared/ui/Input";
 import { PatientSideBadge } from "@/components/shared/ui/PatientSideBadge";
 import { cn } from "@/lib/cn";
+import { getPatientFullName } from "@/lib/patient";
 import type { FamilyContactRecord, FamilyNotifyStatus } from "@/types/family";
 import type { Patient } from "@/types/patient";
 
@@ -42,7 +43,7 @@ export function FamilyStatusRow({
         <div className="min-w-0 space-y-0.5 md:col-span-4">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-foreground truncate text-sm font-semibold">
-              {patient.firstName} {patient.lastName}
+              {getPatientFullName(patient)}
             </span>
             <span className="border-border bg-muted text-muted-foreground rounded-md border px-2 py-0.5 font-mono text-xs tabular-nums">
               HCL {patient.dni}
@@ -131,7 +132,7 @@ export function FamilyStatusRow({
               setDraftNote(record?.note ?? "");
               setEditingNote((prev) => !prev);
             }}
-            aria-label={`Agregar o editar nota familiar de ${patient.firstName} ${patient.lastName}`}
+            aria-label={`Agregar o editar nota familiar de ${getPatientFullName(patient)}`}
             className="border-border bg-muted text-muted-foreground hover:text-foreground focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
           >
             <MessageSquareText className="h-3.5 w-3.5" strokeWidth={1.75} />

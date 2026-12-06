@@ -1,5 +1,11 @@
 export type NavIconKey =
-  "pending" | "lab" | "imaging" | "family" | "reports" | "settings";
+  | "pending"
+  | "lab"
+  | "imaging"
+  | "family"
+  | "reports"
+  | "epicrisis"
+  | "settings";
 
 export interface NavItem {
   href: string;
@@ -44,6 +50,13 @@ export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
     shortLabel: "Reportes",
     description: "Notas médicas y evolución del turno",
     icon: "reports",
+  },
+  {
+    href: "/epicrisis",
+    label: "Epicrisis",
+    shortLabel: "Epicrisis",
+    description: "Historia clínica, epicrisis y exportación PDF",
+    icon: "epicrisis",
   },
 ];
 

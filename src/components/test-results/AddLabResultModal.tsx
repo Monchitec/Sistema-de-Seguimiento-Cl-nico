@@ -15,6 +15,7 @@ import { Button } from "@/components/shared/ui/Button";
 import { Input } from "@/components/shared/ui/Input";
 import { Modal } from "@/components/shared/ui/Modal";
 import { cn } from "@/lib/cn";
+import { getPatientFullName } from "@/lib/patient";
 import {
   evaluateLabFlag,
   formatReferenceRange,
@@ -175,7 +176,7 @@ export function AddLabResultModal({
           </span>
         </div>
       }
-      subtitle={`${patient.firstName} ${patient.lastName} · HCL ${patient.dni} · ${patient.bedNumber}`}
+      subtitle={`${getPatientFullName(patient)} · HCL ${patient.dni} · ${patient.bedNumber}`}
       footer={
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-muted-foreground flex items-center gap-1.5 text-xs">

@@ -9,8 +9,15 @@ import { Button } from "@/components/shared/ui/Button";
 import { EmptyState } from "@/components/shared/ui/EmptyState";
 import { Input } from "@/components/shared/ui/Input";
 import { Modal } from "@/components/shared/ui/Modal";
+import { PatientRaceBadge } from "@/components/shared/ui/PatientRaceBadge";
 import { PatientSideBadge } from "@/components/shared/ui/PatientSideBadge";
 import { cn } from "@/lib/cn";
+import { formatDateDMY } from "@/lib/dates";
+import {
+  calculateAgeYears,
+  getMaritalStatusLabel,
+  getPatientFullName,
+} from "@/lib/patient";
 import {
   countPendingStatuses,
   filterTasksByStatus,
@@ -98,6 +105,18 @@ export function PatientDetailModal({
       ? "1 pendiente registrado"
       : `${tasks.length} pendientes registrados`;
 
+  const fullName = getPatientFullName(patient);
+  const age = calculateAgeYears(patient.birthDate);
+  const maritalLabel = getMaritalStatusLabel(patient.maritalStatus);
+  const hasDemographics = Boolean(
+    patient.admissionDate ||
+    patient.birthDate ||
+    patient.occupation ||
+    maritalLabel ||
+    patient.phone ||
+    patient.address,
+  );
+
   return (
     <Modal
       open={Boolean(patient)}
@@ -105,11 +124,15 @@ export function PatientDetailModal({
       size="3xl"
       title={
         <div className="flex flex-wrap items-center gap-2">
-          <span>
-            {patient.firstName} {patient.lastName}
-          </span>
+          <span>{fullName}</span>
           <Badge variant="primary">{patient.bedNumber}</Badge>
           <PatientSideBadge side={patient.side} />
+          {patient.sex ? (
+            <Badge variant="neutral" title={`Sexo: ${patient.sex}`}>
+              {patient.sex}
+            </Badge>
+          ) : null}
+          <PatientRaceBadge race={patient.race} />
           {familyBadge}
         </div>
       }
@@ -122,6 +145,74 @@ export function PatientDetailModal({
       }
     >
       <div className="space-y-3">
+        {hasDemographics ? (
+          <div className="border-border bg-muted/50 grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl border px-3.5 py-2.5 text-xs sm:grid-cols-3">
+            {patient.admissionDate ? (
+              <div>
+                <span className="text-muted-foreground block text-[10px] font-semibold tracking-wide uppercase">
+                  Fecha de Ingreso
+                </span>
+                <span className="text-foreground font-medium tabular-nums">
+                  {formatDateDMY(patient.admissionDate)}
+                </span>
+              </div>
+            ) : null}
+            {patient.birthDate ? (
+              <div>
+                <span className="text-muted-foreground block text-[10px] font-semibold tracking-wide uppercase">
+                  Nacimiento
+                </span>
+                <span className="text-foreground font-medium tabular-nums">
+                  {formatDateDMY(patient.birthDate)}
+                  {age !== null ? ` (${age} años)` : ""}
+                </span>
+              </div>
+            ) : null}
+            {patient.occupation ? (
+              <div>
+                <span className="text-muted-foreground block text-[10px] font-semibold tracking-wide uppercase">
+                  Ocupación
+                </span>
+                <span className="text-foreground font-medium">
+                  {patient.occupation}
+                </span>
+              </div>
+            ) : null}
+            {maritalLabel ? (
+              <div>
+                <span className="text-muted-foreground block text-[10px] font-semibold tracking-wide uppercase">
+                  Estado Civil
+                </span>
+                <span className="text-foreground font-medium">
+                  {maritalLabel}
+                </span>
+              </div>
+            ) : null}
+            {patient.phone ? (
+              <div>
+                <span className="text-muted-foreground block text-[10px] font-semibold tracking-wide uppercase">
+                  Teléfono
+                </span>
+                <span className="text-foreground font-medium tabular-nums">
+                  {patient.phone}
+                </span>
+              </div>
+            ) : null}
+            {patient.address ? (
+              <div className="col-span-2 sm:col-span-1">
+                <span className="text-muted-foreground block text-[10px] font-semibold tracking-wide uppercase">
+                  Dirección
+                </span>
+                <span
+                  className="text-foreground block truncate font-medium"
+                  title={patient.address}
+                >
+                  {patient.address}
+                </span>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
           {tasks.length >= 2 ? (
             <div

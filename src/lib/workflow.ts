@@ -1,3 +1,4 @@
+import { getPatientFullName } from "@/lib/patient";
 import type { Patient } from "@/types/patient";
 import type {
   PendingFilter,
@@ -20,7 +21,7 @@ export function matchesPatientQuery(
   const query = normalizeSearchText(rawQuery);
   if (!query) return true;
   const searchable = normalizeSearchText(
-    `${patient.dni} ${patient.firstName} ${patient.lastName} ${patient.bedNumber} ${patient.phone ?? ""}`,
+    `${patient.dni} ${getPatientFullName(patient)} ${patient.bedNumber} ${patient.phone ?? ""} ${patient.occupation ?? ""}`,
   );
   return searchable.includes(query);
 }

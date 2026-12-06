@@ -16,7 +16,7 @@ export function TestResultsView() {
   const selectedPatientId = searchParams.get("patientId");
 
   const {
-    patients,
+    yearPatients: patients,
     labRecords,
     addLabRecord,
     updateLabRecord,

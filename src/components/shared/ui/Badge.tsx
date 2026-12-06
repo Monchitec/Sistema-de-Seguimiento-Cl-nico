@@ -2,13 +2,7 @@ import type { HTMLAttributes } from "react";
 import { cn } from "@/lib/cn";
 
 export type BadgeVariant =
-  | "neutral"
-  | "primary"
-  | "pending"
-  | "progress"
-  | "done"
-  | "success"
-  | "alert";
+  "neutral" | "primary" | "pending" | "progress" | "done" | "success" | "alert";
 
 export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant;

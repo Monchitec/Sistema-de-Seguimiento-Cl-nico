@@ -1,4 +1,5 @@
 import { formatDateDMY } from "@/lib/dates";
+import { getPatientFullName } from "@/lib/patient";
 import { sanitizeReportHtml } from "@/lib/sanitizeHtml";
 import { getPendingStatusLabel } from "@/lib/workflow";
 import type {
@@ -24,10 +25,10 @@ export interface PrintReportOptions {
 
 export const DEFAULT_PRINT_OPTIONS: PrintReportOptions = {
   includeStudies: true,
-  includePending: true,
-  includeInProgress: true,
-  includeCompleted: true,
-  includePatientsWithoutTasks: true,
+  includePending: false,
+  includeInProgress: false,
+  includeCompleted: false,
+  includePatientsWithoutTasks: false,
   showFamilyInfo: false,
   familyFilter: "all",
   includeNotes: false,
@@ -193,6 +194,7 @@ export function generatePrintableReportHtml(
   dataset: PrintableReportDataset,
   options: PrintReportOptions,
   generatedAtLabel: string,
+  admissionYearLabel?: string,
 ): string {
   const filtersSummary = escapeHtml(buildActiveFiltersSummary(options));
   const studiesActive = isStudiesSectionActive(options);
@@ -277,7 +279,7 @@ export function generatePrintableReportHtml(
 
             return `<tr class="patient-row">
               <td class="mono">${escapeHtml(patient.dni)}</td>
-              <td class="patient-name">${escapeHtml(`${patient.firstName} ${patient.lastName}`)}</td>
+              <td class="patient-name">${escapeHtml(getPatientFullName(patient))}</td>
               <td><span class="badge badge-primary">${escapeHtml(patient.bedNumber)}</span></td>
               ${studiesCellsHtml}
               ${familyCellHtml}
@@ -546,7 +548,11 @@ export function generatePrintableReportHtml(
         <h1 class="doc-title">Reporte de Lista de Pacientes</h1>
       </div>
       <div class="doc-meta">
-        <div><strong>Emitido:</strong> ${escapeHtml(generatedAtLabel)}</div>
+        ${
+          admissionYearLabel
+            ? `<div style="margin-bottom:3px;"><span class="badge badge-primary" style="font-size:10.5px;">Año de Ingreso: ${escapeHtml(admissionYearLabel)}</span></div>`
+            : ""
+        }
         <div>${filtersSummary}</div>
       </div>
     </header>
@@ -569,7 +575,7 @@ export function generatePrintableReportHtml(
     ${generalNotesSection}
 
     <footer class="doc-footer">
-      <div>Generado por SSC — Sistema de Seguimiento Clínico</div>
+      <div><strong>Emitido:</strong> ${escapeHtml(generatedAtLabel)}</div>
       <div class="signature-line">Firma / Sello del Médico</div>
     </footer>
   </body>
@@ -664,7 +670,7 @@ export function generateFamilyOnlyPrintableHtml(
             return `<tr class="patient-row">
               <td class="mono">${escapeHtml(patient.dni)}</td>
               <td class="patient-name">
-                <div>${escapeHtml(`${patient.firstName} ${patient.lastName}`)}</div>
+                <div>${escapeHtml(getPatientFullName(patient))}</div>
                 ${
                   patient.phone
                     ? `<div class="muted-text" style="font-weight:400;font-size:9.5px;">Tel: ${escapeHtml(patient.phone)}</div>`
@@ -833,14 +839,14 @@ export function generateFamilyOnlyPrintableHtml(
     </table>
 
     <footer class="doc-footer">
-      <div>Generado por SSC — Sistema de Seguimiento Clínico</div>
+      <div><strong>Emitido:</strong> ${escapeHtml(generatedAtLabel)}</div>
       <div class="signature-line">Firma / Sello del Médico</div>
     </footer>
   </body>
 </html>`;
 }
 
-export type ReportsPrintScope = "all" | "patient" | "general";
+export type ReportsPrintScope = "all" | "patient";
 
 export interface ReportsOnlyPrintItem {
   report: ClinicalReport;
@@ -866,7 +872,6 @@ export function buildReportsOnlyPrintData(
       ? patientsById[report.patientId]
       : undefined;
 
-    if (scope === "general" && patient) continue;
     if (scope === "patient") {
       if (!patient) continue;
       if (selectedPatientId && patient.id !== selectedPatientId) continue;
@@ -874,7 +879,7 @@ export function buildReportsOnlyPrintData(
 
     if (normalized) {
       const patientText = patient
-        ? `${patient.firstName} ${patient.lastName} ${patient.dni} ${patient.bedNumber}`
+        ? `${getPatientFullName(patient)} ${patient.dni} ${patient.bedNumber}`
         : "nota general del turno";
       const plain = report.contentHtml.replace(/<[^>]*>/g, " ");
       const haystack = `${patientText} ${report.date} ${plain}`.toLowerCase();
@@ -898,7 +903,7 @@ export function generateReportsOnlyPrintableHtml(
       : dataset.items
           .map(({ report, patient }) => {
             const title = patient
-              ? `${escapeHtml(`${patient.firstName} ${patient.lastName}`)} · ${escapeHtml(patient.bedNumber)} (HCL ${escapeHtml(patient.dni)})`
+              ? `${escapeHtml(getPatientFullName(patient))} · ${escapeHtml(patient.bedNumber)} (HCL ${escapeHtml(patient.dni)})`
               : "Nota general del turno";
             return `<article class="report-card">
               <div class="report-card-header">
@@ -1012,7 +1017,7 @@ export function generateReportsOnlyPrintableHtml(
     ${cardsHtml}
 
     <footer class="doc-footer">
-      <div>Generado por SSC — Sistema de Seguimiento Clínico</div>
+      <div><strong>Emitido:</strong> ${escapeHtml(generatedAtLabel)}</div>
       <div class="signature-line">Firma / Sello del Médico</div>
     </footer>
   </body>

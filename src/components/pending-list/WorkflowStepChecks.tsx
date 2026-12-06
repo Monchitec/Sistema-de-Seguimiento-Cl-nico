@@ -78,10 +78,7 @@ export interface WorkflowStepChecksProps {
   onToggleInProgress: (taskId: string) => void;
   onToggleCompleted: (taskId: string) => void;
   onDeleteTask?: (taskId: string) => void;
-  onAddAttachments?: (
-    taskId: string,
-    attachments: PendingAttachment[],
-  ) => void;
+  onAddAttachments?: (taskId: string, attachments: PendingAttachment[]) => void;
   onUpdateStatusNote?: (
     taskId: string,
     status: PendingStatus,
@@ -207,10 +204,7 @@ export function WorkflowStepChecks({
             activeChipClass,
           )}
         >
-          <MessageSquareText
-            className="h-3 w-3 shrink-0"
-            strokeWidth={2.1}
-          />
+          <MessageSquareText className="h-3 w-3 shrink-0" strokeWidth={2.1} />
           <span>Nota</span>
         </button>
       );
@@ -223,7 +217,10 @@ export function WorkflowStepChecks({
         title={`Agregar nota en ${getPendingStatusLabel(statusKey)}`}
         className="text-muted-foreground hover:border-border hover:bg-muted hover:text-foreground inline-flex cursor-pointer items-center gap-1 rounded-md border border-transparent px-1.5 py-0.5 text-[10px] font-medium transition-colors"
       >
-        <MessageSquareText className="h-2.5 w-2.5 shrink-0" strokeWidth={1.75} />
+        <MessageSquareText
+          className="h-2.5 w-2.5 shrink-0"
+          strokeWidth={1.75}
+        />
         <span>+ Nota</span>
       </button>
     );
@@ -311,169 +308,169 @@ export function WorkflowStepChecks({
           </div>
         </div>
 
-      {/* Derecha: flujo interactivo horizontal animado con nota por cada estado + botón eliminar */}
-      <div className="flex shrink-0 items-start justify-between gap-2 sm:justify-end">
-        <div
-          className="flex flex-wrap items-start gap-0 sm:flex-nowrap"
-          role="group"
-          aria-label={`Seguimiento de ${task.title}`}
-        >
-          {/* Paso 1: Pendiente + nota */}
-          <div className="flex flex-col items-center gap-1">
-            <button
-              type="button"
-              aria-pressed={pendingChecked}
-              onClick={() => onTogglePending(task.id)}
-              className={cn(
-                "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all duration-200 active:scale-95",
-                "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
-                step1PillClass,
-              )}
-            >
-              <span
-                className={cn(
-                  "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-200",
-                  step1DotClass,
-                )}
-              >
-                {pendingChecked ? (
-                  <Check
-                    className="animate-step-pop h-2.5 w-2.5"
-                    strokeWidth={3}
-                  />
-                ) : null}
-              </span>
-              <span>Pendiente</span>
-            </button>
-            {renderStatusNoteTrigger(
-              "pending",
-              "border-status-pending-border bg-status-pending-soft text-status-pending",
-            )}
-          </div>
-
-          {/* Conector animado 1 -> 2 */}
+        {/* Derecha: flujo interactivo horizontal animado con nota por cada estado + botón eliminar */}
+        <div className="flex shrink-0 items-start justify-between gap-2 sm:justify-end">
           <div
-            aria-hidden="true"
-            className="bg-border relative mx-1 mt-3.5 h-0.5 w-3.5 shrink-0 overflow-hidden rounded-full sm:w-5"
+            className="flex flex-wrap items-start gap-0 sm:flex-nowrap"
+            role="group"
+            aria-label={`Seguimiento de ${task.title}`}
           >
-            <span
-              className={cn(
-                "block h-full rounded-full transition-all duration-300 ease-out",
-                connector12FillClass,
-                pendingChecked ? "w-full" : "w-0",
+            {/* Paso 1: Pendiente + nota */}
+            <div className="flex flex-col items-center gap-1">
+              <button
+                type="button"
+                aria-pressed={pendingChecked}
+                onClick={() => onTogglePending(task.id)}
+                className={cn(
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all duration-200 active:scale-95",
+                  "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
+                  step1PillClass,
+                )}
+              >
+                <span
+                  className={cn(
+                    "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-200",
+                    step1DotClass,
+                  )}
+                >
+                  {pendingChecked ? (
+                    <Check
+                      className="animate-step-pop h-2.5 w-2.5"
+                      strokeWidth={3}
+                    />
+                  ) : null}
+                </span>
+                <span>Pendiente</span>
+              </button>
+              {renderStatusNoteTrigger(
+                "pending",
+                "border-status-pending-border bg-status-pending-soft text-status-pending",
               )}
-            />
-          </div>
+            </div>
 
-          {/* Paso 2: En proceso + nota */}
-          <div className="flex flex-col items-center gap-1">
-            <button
-              type="button"
-              disabled={!progressEnabled}
-              aria-pressed={progressChecked}
-              title={
-                !progressEnabled
-                  ? "Marca Pendiente primero"
-                  : progressChecked
-                    ? "Clic para volver a Pendiente"
-                    : "Iniciar En proceso"
-              }
-              onClick={() => onToggleInProgress(task.id)}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all duration-200 enabled:active:scale-95",
-                "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
-                step2PillClass,
-              )}
+            {/* Conector animado 1 -> 2 */}
+            <div
+              aria-hidden="true"
+              className="bg-border relative mx-1 mt-3.5 h-0.5 w-3.5 shrink-0 overflow-hidden rounded-full sm:w-5"
             >
               <span
                 className={cn(
-                  "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-200",
-                  step2DotClass,
+                  "block h-full rounded-full transition-all duration-300 ease-out",
+                  connector12FillClass,
+                  pendingChecked ? "w-full" : "w-0",
+                )}
+              />
+            </div>
+
+            {/* Paso 2: En proceso + nota */}
+            <div className="flex flex-col items-center gap-1">
+              <button
+                type="button"
+                disabled={!progressEnabled}
+                aria-pressed={progressChecked}
+                title={
+                  !progressEnabled
+                    ? "Marca Pendiente primero"
+                    : progressChecked
+                      ? "Clic para volver a Pendiente"
+                      : "Iniciar En proceso"
+                }
+                onClick={() => onToggleInProgress(task.id)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all duration-200 enabled:active:scale-95",
+                  "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
+                  step2PillClass,
                 )}
               >
-                {progressChecked ? (
-                  <Check
-                    className="animate-step-pop h-2.5 w-2.5"
-                    strokeWidth={3}
-                  />
-                ) : null}
-              </span>
-              <span>En proceso</span>
-            </button>
-            {renderStatusNoteTrigger(
-              "in_progress",
-              "border-status-progress-border bg-status-progress-soft text-status-progress",
-            )}
-          </div>
-
-          {/* Conector animado 2 -> 3 */}
-          <div
-            aria-hidden="true"
-            className="bg-border relative mx-1 mt-3.5 h-0.5 w-3.5 shrink-0 overflow-hidden rounded-full sm:w-5"
-          >
-            <span
-              className={cn(
-                "block h-full rounded-full transition-all duration-300 ease-out",
-                connector23FillClass,
-                progressChecked ? "w-full" : "w-0",
+                <span
+                  className={cn(
+                    "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-200",
+                    step2DotClass,
+                  )}
+                >
+                  {progressChecked ? (
+                    <Check
+                      className="animate-step-pop h-2.5 w-2.5"
+                      strokeWidth={3}
+                    />
+                  ) : null}
+                </span>
+                <span>En proceso</span>
+              </button>
+              {renderStatusNoteTrigger(
+                "in_progress",
+                "border-status-progress-border bg-status-progress-soft text-status-progress",
               )}
-            />
-          </div>
+            </div>
 
-          {/* Paso 3: Finalizado + nota */}
-          <div className="flex flex-col items-center gap-1">
-            <button
-              type="button"
-              disabled={!completedEnabled}
-              aria-pressed={completedChecked}
-              title={
-                !completedEnabled
-                  ? "Marca En proceso primero"
-                  : completedChecked
-                    ? "Clic para volver a En proceso"
-                    : "Marcar como Finalizado"
-              }
-              onClick={() => onToggleCompleted(task.id)}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all duration-200 enabled:active:scale-95",
-                "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
-                step3PillClass,
-              )}
+            {/* Conector animado 2 -> 3 */}
+            <div
+              aria-hidden="true"
+              className="bg-border relative mx-1 mt-3.5 h-0.5 w-3.5 shrink-0 overflow-hidden rounded-full sm:w-5"
             >
               <span
                 className={cn(
-                  "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-200",
-                  step3DotClass,
+                  "block h-full rounded-full transition-all duration-300 ease-out",
+                  connector23FillClass,
+                  progressChecked ? "w-full" : "w-0",
+                )}
+              />
+            </div>
+
+            {/* Paso 3: Finalizado + nota */}
+            <div className="flex flex-col items-center gap-1">
+              <button
+                type="button"
+                disabled={!completedEnabled}
+                aria-pressed={completedChecked}
+                title={
+                  !completedEnabled
+                    ? "Marca En proceso primero"
+                    : completedChecked
+                      ? "Clic para volver a En proceso"
+                      : "Marcar como Finalizado"
+                }
+                onClick={() => onToggleCompleted(task.id)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all duration-200 enabled:active:scale-95",
+                  "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
+                  step3PillClass,
                 )}
               >
-                {completedChecked ? (
-                  <Check
-                    className="animate-step-pop h-2.5 w-2.5"
-                    strokeWidth={3}
-                  />
-                ) : null}
-              </span>
-              <span>Finalizado</span>
-            </button>
-            {renderStatusNoteTrigger(
-              "completed",
-              "border-status-done-border bg-status-done-soft text-status-done",
-            )}
+                <span
+                  className={cn(
+                    "flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-200",
+                    step3DotClass,
+                  )}
+                >
+                  {completedChecked ? (
+                    <Check
+                      className="animate-step-pop h-2.5 w-2.5"
+                      strokeWidth={3}
+                    />
+                  ) : null}
+                </span>
+                <span>Finalizado</span>
+              </button>
+              {renderStatusNoteTrigger(
+                "completed",
+                "border-status-done-border bg-status-done-soft text-status-done",
+              )}
+            </div>
           </div>
+
+          {onDeleteTask ? (
+            <button
+              type="button"
+              onClick={() => onDeleteTask(task.id)}
+              title="Eliminar pendiente"
+              aria-label={`Eliminar pendiente ${task.title}`}
+              className="text-muted-foreground hover:bg-status-alert-soft hover:text-status-alert focus-visible:ring-primary mt-0.5 cursor-pointer rounded-lg p-1.5 opacity-70 transition-colors hover:opacity-100 focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+            </button>
+          ) : null}
         </div>
-
-        {onDeleteTask ? (
-          <button
-            type="button"
-            onClick={() => onDeleteTask(task.id)}
-            title="Eliminar pendiente"
-            aria-label={`Eliminar pendiente ${task.title}`}
-            className="text-muted-foreground hover:bg-status-alert-soft hover:text-status-alert focus-visible:ring-primary mt-0.5 cursor-pointer rounded-lg p-1.5 opacity-70 transition-colors hover:opacity-100 focus-visible:ring-2 focus-visible:outline-none"
-          >
-            <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-          </button>
-        ) : null}
-      </div>
       </div>
 
       {onUpdateStatusNote ? (

@@ -21,6 +21,7 @@ import { Badge } from "@/components/shared/ui/Badge";
 import { cn } from "@/lib/cn";
 import { formatDateDMY } from "@/lib/dates";
 import { formatLabDateTimeFull } from "@/lib/labAnalytics";
+import { calculateAgeYears, getPatientFullName } from "@/lib/patient";
 import { countPendingStatuses } from "@/lib/workflow";
 import type { FamilyContactRecord } from "@/types/family";
 import type { Patient } from "@/types/patient";
@@ -38,6 +39,7 @@ export interface PatientFlipCardProps {
   showSide: boolean;
   index: number;
   onInspect: (patientId: string) => void;
+  onViewProfile: (patientId: string) => void;
   onAddPending: (patientId: string) => void;
   onViewAttachments: (patientId: string) => void;
   onEditPatient: (patientId: string) => void;
@@ -56,6 +58,7 @@ export function PatientFlipCard({
   showSide,
   index,
   onInspect,
+  onViewProfile,
   onAddPending,
   onViewAttachments,
   onEditPatient,
@@ -63,6 +66,8 @@ export function PatientFlipCard({
 }: PatientFlipCardProps) {
   const [isFlipped, setIsFlipped] = useState(false);
 
+  const fullName = getPatientFullName(patient);
+  const age = calculateAgeYears(patient.birthDate);
   const counts = countPendingStatuses(tasks);
   const totalTasks = tasks.length;
 
@@ -103,9 +108,18 @@ export function PatientFlipCard({
             {/* Sección 1: Datos del paciente */}
             <div className="space-y-1.5">
               <div className="flex items-start justify-between gap-2">
-                <h3 className="text-foreground truncate text-sm font-bold tracking-tight">
-                  {patient.firstName} {patient.lastName}
-                </h3>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onViewProfile(patient.id);
+                  }}
+                  title={`Ver datos de ${fullName}`}
+                  aria-label={`Ver datos de ${fullName}`}
+                  className="text-foreground hover:text-primary focus-visible:ring-primary min-w-0 cursor-pointer truncate rounded text-left text-sm font-bold tracking-tight transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  {fullName}
+                </button>
 
                 <button
                   type="button"
@@ -114,7 +128,7 @@ export function PatientFlipCard({
                     setIsFlipped(true);
                   }}
                   title="Voltear tarjeta para ver el detalle de estados"
-                  aria-label={`Voltear tarjeta de ${patient.firstName} ${patient.lastName} para ver estados`}
+                  aria-label={`Voltear tarjeta de ${fullName} para ver estados`}
                   className="border-border bg-muted text-muted-foreground hover:border-primary hover:bg-primary-soft hover:text-primary focus-visible:ring-primary inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
                 >
                   <RotateCw className="h-3 w-3 shrink-0" strokeWidth={2} />
@@ -138,6 +152,12 @@ export function PatientFlipCard({
                   <>
                     <span aria-hidden="true">·</span>
                     <span className="font-medium">Lado {patient.side}</span>
+                  </>
+                ) : null}
+                {age !== null ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{age} a</span>
                   </>
                 ) : null}
               </div>
@@ -247,8 +267,8 @@ export function PatientFlipCard({
                   event.stopPropagation();
                   onInspect(patient.id);
                 }}
-                title={`Ver y gestionar pendientes de ${patient.firstName} ${patient.lastName}`}
-                aria-label={`Ver y gestionar pendientes de ${patient.firstName} ${patient.lastName}`}
+                title={`Ver y gestionar pendientes de ${fullName}`}
+                aria-label={`Ver y gestionar pendientes de ${fullName}`}
                 className="focus-visible:ring-primary inline-flex cursor-pointer flex-wrap items-center gap-1.5 rounded-xl text-left transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:outline-none"
               >
                 {totalTasks === 0 ? (
@@ -310,7 +330,7 @@ export function PatientFlipCard({
                   onEditPatient(patient.id);
                 }}
                 title="Editar datos del paciente"
-                aria-label={`Editar datos de ${patient.firstName} ${patient.lastName}`}
+                aria-label={`Editar datos de ${fullName}`}
                 className="text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-primary inline-flex cursor-pointer items-center justify-center rounded-xl p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
                 <Pencil className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
@@ -322,7 +342,7 @@ export function PatientFlipCard({
                   onDeletePatient(patient.id);
                 }}
                 title="Eliminar paciente"
-                aria-label={`Eliminar paciente ${patient.firstName} ${patient.lastName}`}
+                aria-label={`Eliminar paciente ${fullName}`}
                 className="text-muted-foreground hover:bg-status-alert-soft hover:text-status-alert focus-visible:ring-primary inline-flex cursor-pointer items-center justify-center rounded-xl p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
                 <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
@@ -343,7 +363,7 @@ export function PatientFlipCard({
           <div className="border-border flex items-center justify-between gap-2 border-b pb-2.5">
             <div className="min-w-0">
               <div className="text-foreground truncate text-sm font-bold">
-                {patient.firstName} {patient.lastName}
+                {fullName}
               </div>
               <div className="text-muted-foreground text-[11px] tabular-nums">
                 {patient.bedNumber} · HCL {patient.dni}
@@ -353,7 +373,7 @@ export function PatientFlipCard({
             <button
               type="button"
               onClick={() => setIsFlipped(false)}
-              aria-label={`Volver al frente de la tarjeta de ${patient.firstName} ${patient.lastName}`}
+              aria-label={`Volver al frente de la tarjeta de ${fullName}`}
               className="border-border bg-muted text-foreground hover:border-primary hover:bg-primary-soft hover:text-primary focus-visible:ring-primary inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
             >
               <RotateCcw className="h-3 w-3 shrink-0" strokeWidth={2} />

@@ -8,6 +8,7 @@ export type PendingColumnId =
   | "patient"
   | "dni"
   | "bed"
+  | "dischargeDate"
   | "side"
   | "studyCount"
   | "status"

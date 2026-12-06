@@ -14,7 +14,7 @@ export function ImagingStudiesView() {
   const selectedPatientId = searchParams.get("patientId");
 
   const {
-    patients,
+    yearPatients: patients,
     tasks,
     addAttachmentsToPatient,
     removeAttachmentFromPatient,

@@ -5,9 +5,9 @@ import { FileText, Printer } from "lucide-react";
 import { Badge } from "@/components/shared/ui/Badge";
 import { Button } from "@/components/shared/ui/Button";
 import { EmptyState } from "@/components/shared/ui/EmptyState";
-import { Input } from "@/components/shared/ui/Input";
 import { Modal } from "@/components/shared/ui/Modal";
 import { formatDateDMY } from "@/lib/dates";
+import { getPatientFullName } from "@/lib/patient";
 import {
   buildReportsOnlyPrintData,
   generateReportsOnlyPrintableHtml,
@@ -23,29 +23,23 @@ export interface ReportsPrintModalProps {
   patients: Patient[];
   patientsById: Record<string, Patient>;
   reports: ClinicalReport[];
-  initialQuery: string;
+  initialPatientId?: string;
   generatedAtLabel: string;
   onClose: () => void;
 }
-
-const SCOPE_OPTIONS: readonly { key: ReportsPrintScope; label: string }[] = [
-  { key: "all", label: "Todos los reportes" },
-  { key: "patient", label: "Por paciente" },
-  { key: "general", label: "Solo notas generales" },
-];
 
 export function ReportsPrintModal({
   open,
   patients,
   patientsById,
   reports,
-  initialQuery,
+  initialPatientId = "",
   generatedAtLabel,
   onClose,
 }: ReportsPrintModalProps) {
-  const [scope, setScope] = useState<ReportsPrintScope>("all");
-  const [selectedPatientId, setSelectedPatientId] = useState("");
-  const [searchQuery, setSearchQuery] = useState(initialQuery);
+  const [selectedPatientId, setSelectedPatientId] = useState(initialPatientId);
+
+  const scope: ReportsPrintScope = selectedPatientId ? "patient" : "all";
 
   const dataset = useMemo(
     () =>
@@ -54,22 +48,18 @@ export function ReportsPrintModal({
         patientsById,
         scope,
         selectedPatientId,
-        searchQuery,
+        "",
       ),
-    [reports, patientsById, scope, selectedPatientId, searchQuery],
+    [reports, patientsById, scope, selectedPatientId],
   );
 
   const scopeLabel = useMemo(() => {
-    if (scope === "general") return "Solo notas generales";
-    if (scope === "patient") {
-      if (selectedPatientId && patientsById[selectedPatientId]) {
-        const p = patientsById[selectedPatientId];
-        return `${p.firstName} ${p.lastName}`;
-      }
-      return "Por paciente (todos)";
+    if (selectedPatientId && patientsById[selectedPatientId]) {
+      const p = patientsById[selectedPatientId];
+      return getPatientFullName(p);
     }
-    return "Todos los reportes";
-  }, [scope, selectedPatientId, patientsById]);
+    return "Todos los pacientes";
+  }, [selectedPatientId, patientsById]);
 
   function handlePrintPdf() {
     const html = generateReportsOnlyPrintableHtml(
@@ -122,71 +112,42 @@ export function ReportsPrintModal({
         {/* Filtro directo de Interacciones y Reportes */}
         <div className="space-y-3 lg:col-span-3">
           <div className="border-border bg-muted space-y-2.5 rounded-xl border p-3">
-            <div className="text-foreground flex items-center gap-1.5 text-xs font-bold tracking-wide uppercase">
-              <FileText className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
-              <span>Alcance del Reporte</span>
-            </div>
-
-            <div className="flex flex-col gap-1.5">
-              {SCOPE_OPTIONS.map((item) => {
-                const selected = scope === item.key;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setScope(item.key)}
-                    className={
-                      selected
-                        ? "border-primary bg-primary text-primary-foreground cursor-pointer rounded-lg border px-3 py-1.5 text-left text-xs font-semibold transition-colors"
-                        : "border-border bg-card text-foreground hover:bg-card-hover cursor-pointer rounded-lg border px-3 py-1.5 text-left text-xs font-medium transition-colors"
-                    }
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {scope === "patient" ? (
-              <div className="space-y-1 pt-1">
-                <label
-                  htmlFor="reports-print-patient"
-                  className="text-muted-foreground block text-[11px] font-semibold uppercase"
-                >
-                  Paciente
-                </label>
-                <select
-                  id="reports-print-patient"
-                  value={selectedPatientId}
-                  onChange={(event) => setSelectedPatientId(event.target.value)}
-                  className="border-border bg-card text-foreground focus-visible:border-primary focus-visible:ring-ring w-full rounded-lg border px-2.5 py-1.5 text-xs font-semibold focus-visible:ring-2 focus-visible:outline-none"
-                >
-                  <option value="">Todos los pacientes</option>
-                  {patients.map((patient) => (
-                    <option key={patient.id} value={patient.id}>
-                      {patient.firstName} {patient.lastName} · {patient.bedNumber}
-                    </option>
-                  ))}
-                </select>
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-foreground flex items-center gap-1.5 text-xs font-bold tracking-wide uppercase">
+                <FileText className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
+                <span>Alcance del Reporte</span>
               </div>
-            ) : null}
+              {selectedPatientId ? (
+                <button
+                  type="button"
+                  onClick={() => setSelectedPatientId("")}
+                  className="text-primary hover:text-primary/80 cursor-pointer text-[11px] font-semibold transition-colors"
+                >
+                  Ver todos
+                </button>
+              ) : null}
+            </div>
 
-            <div className="space-y-1 pt-1">
+            <div className="space-y-1">
               <label
-                htmlFor="reports-print-search"
+                htmlFor="reports-print-patient"
                 className="text-muted-foreground block text-[11px] font-semibold uppercase"
               >
-                Buscar texto
+                Paciente
               </label>
-              <Input
-                id="reports-print-search"
-                type="search"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Palabra clave o HCL..."
-                className="bg-card py-1.5 text-xs"
-              />
+              <select
+                id="reports-print-patient"
+                value={selectedPatientId}
+                onChange={(event) => setSelectedPatientId(event.target.value)}
+                className="border-border bg-card text-foreground focus-visible:border-primary focus-visible:ring-ring w-full rounded-lg border px-2.5 py-1.5 text-xs font-semibold focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <option value="">Todos los pacientes</option>
+                {patients.map((patient) => (
+                  <option key={patient.id} value={patient.id}>
+                    {getPatientFullName(patient)} · {patient.bedNumber}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         </div>
@@ -228,7 +189,7 @@ export function ReportsPrintModal({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <Badge variant={patient ? "primary" : "neutral"}>
                         {patient
-                          ? `${patient.firstName} ${patient.lastName} · ${patient.bedNumber} (HCL ${patient.dni})`
+                          ? `${getPatientFullName(patient)} · ${patient.bedNumber} (HCL ${patient.dni})`
                           : "Nota general del turno"}
                       </Badge>
                       <span className="text-muted-foreground font-semibold tabular-nums">

@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useState,
   useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
@@ -28,9 +29,17 @@ import {
   toggleInProgressStep,
   togglePendingStep,
 } from "@/lib/workflow";
+import type { EpicrisisRecord } from "@/types/epicrisis";
 import type { FamilyContactRecord, FamilyNotifyStatus } from "@/types/family";
 import type { LabRecord, NewLabRecordPayload } from "@/types/lab";
-import type { Patient, PatientSide } from "@/types/patient";
+import type {
+  HospitalBed,
+  MaritalStatus,
+  Patient,
+  PatientRace,
+  PatientSex,
+  PatientSide,
+} from "@/types/patient";
 import type {
   PendingAttachment,
   PendingStatus,
@@ -42,18 +51,53 @@ import type { ClinicalReport } from "@/types/report";
 export interface NewPatientPayload {
   dni: string;
   firstName: string;
-  lastName: string;
+  paternalLastName: string;
+  maternalLastName: string;
   bedNumber: string;
   phone?: string;
   side?: PatientSide;
+  admissionDate?: string;
+  birthDate?: string;
+  race?: PatientRace;
+  occupation?: string;
+  maritalStatus?: MaritalStatus;
+  address?: string;
+  sex?: PatientSex;
+}
+
+function normalizePatientPayload(
+  patientData: NewPatientPayload,
+): Omit<Patient, "id" | "attachments"> {
+  return {
+    dni: patientData.dni.trim(),
+    firstName: patientData.firstName.trim(),
+    paternalLastName: patientData.paternalLastName.trim(),
+    maternalLastName: patientData.maternalLastName.trim(),
+    bedNumber: patientData.bedNumber.trim(),
+    phone: patientData.phone?.trim() || undefined,
+    side: patientData.side,
+    admissionDate: patientData.admissionDate?.trim() || undefined,
+    birthDate: patientData.birthDate?.trim() || undefined,
+    race: patientData.race,
+    occupation: patientData.occupation?.trim() || undefined,
+    maritalStatus: patientData.maritalStatus,
+    address: patientData.address?.trim() || undefined,
+    sex: patientData.sex,
+  };
 }
 
 export interface PendingStoreContextValue {
   patients: Patient[];
+  yearPatients: Patient[];
+  admissionYearFilter: string;
+  setAdmissionYearFilter: (year: string) => void;
+  availableAdmissionYears: string[];
   tasks: PendingTask[];
   familyRecords: Record<string, FamilyContactRecord>;
   reports: ClinicalReport[];
   labRecords: LabRecord[];
+  epicrisisRecords: Record<string, EpicrisisRecord>;
+  beds: HospitalBed[];
   addPendingToPatient: (
     patientId: string,
     title: string,
@@ -93,6 +137,12 @@ export interface PendingStoreContextValue {
     attachmentId: string,
   ) => void;
   updatePatientSide: (patientId: string, side: PatientSide | undefined) => void;
+  dischargePatient: (patientId: string, dischargeDate: string) => void;
+  readmitPatient: (
+    patientId: string,
+    bedNumber: string,
+    side: PatientSide,
+  ) => void;
   deletePending: (taskId: string) => void;
   handleTogglePendingStep: (taskId: string) => void;
   handleToggleInProgressStep: (taskId: string) => void;
@@ -115,6 +165,10 @@ export interface PendingStoreContextValue {
     payload: Omit<NewLabRecordPayload, "patientId">,
   ) => void;
   deleteLabRecord: (recordId: string) => void;
+  saveEpicrisis: (record: EpicrisisRecord) => void;
+  clearEpicrisis: (patientId: string) => void;
+  addBed: (bedLabel: string, side: PatientSide) => void;
+  removeBed: (bedId: string) => void;
   resetDemoData: () => void;
 }
 
@@ -161,6 +215,37 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
     getClientStoreSnapshot,
     getServerStoreSnapshot,
   );
+  const [selectedAdmissionYear, setSelectedAdmissionYear] = useState<
+    string | null
+  >(null);
+
+  const availableAdmissionYears = useMemo(() => {
+    const years = new Set<string>();
+    for (const patient of state.patients) {
+      const year = patient.admissionDate?.slice(0, 4);
+      if (year && /^\d{4}$/.test(year)) {
+        years.add(year);
+      }
+    }
+    if (
+      selectedAdmissionYear &&
+      selectedAdmissionYear !== "all" &&
+      /^\d{4}$/.test(selectedAdmissionYear)
+    ) {
+      years.add(selectedAdmissionYear);
+    }
+    return Array.from(years).sort((a, b) => b.localeCompare(a));
+  }, [state.patients, selectedAdmissionYear]);
+
+  const admissionYearFilter =
+    selectedAdmissionYear ?? availableAdmissionYears[0] ?? "all";
+
+  const yearPatients = useMemo(() => {
+    if (admissionYearFilter === "all") return state.patients;
+    return state.patients.filter(
+      (patient) => patient.admissionDate?.slice(0, 4) === admissionYearFilter,
+    );
+  }, [state.patients, admissionYearFilter]);
 
   const addPendingToPatient = useCallback(
     (
@@ -321,12 +406,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
     const patientId = createId("p");
     const newPatient: Patient = {
       id: patientId,
-      dni: patientData.dni.trim(),
-      firstName: patientData.firstName.trim(),
-      lastName: patientData.lastName.trim(),
-      bedNumber: patientData.bedNumber.trim(),
-      phone: patientData.phone?.trim() || undefined,
-      side: patientData.side,
+      ...normalizePatientPayload(patientData),
     };
 
     updateAppStore((prev) => ({
@@ -352,12 +432,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       const patientId = createId("p");
       const newPatient: Patient = {
         id: patientId,
-        dni: patientData.dni.trim(),
-        firstName: patientData.firstName.trim(),
-        lastName: patientData.lastName.trim(),
-        bedNumber: patientData.bedNumber.trim(),
-        phone: patientData.phone?.trim() || undefined,
-        side: patientData.side,
+        ...normalizePatientPayload(patientData),
       };
       const cleanTitle = title.trim();
       const newTask: PendingTask | null = cleanTitle
@@ -389,18 +464,14 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
 
   const updatePatient = useCallback(
     (patientId: string, patientData: NewPatientPayload) => {
+      const normalized = normalizePatientPayload(patientData);
       updateAppStore((prev) => ({
         ...prev,
         patients: prev.patients.map((patient) =>
           patient.id === patientId
             ? {
                 ...patient,
-                dni: patientData.dni.trim(),
-                firstName: patientData.firstName.trim(),
-                lastName: patientData.lastName.trim(),
-                bedNumber: patientData.bedNumber.trim(),
-                phone: patientData.phone?.trim() || undefined,
-                side: patientData.side,
+                ...normalized,
               }
             : patient,
         ),
@@ -425,6 +496,8 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
     updateAppStore((prev) => {
       const nextFamilyRecords = { ...prev.familyRecords };
       delete nextFamilyRecords[patientId];
+      const nextEpicrisisRecords = { ...prev.epicrisisRecords };
+      delete nextEpicrisisRecords[patientId];
       return {
         ...prev,
         patients: prev.patients.filter((p) => p.id !== patientId),
@@ -432,6 +505,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
         familyRecords: nextFamilyRecords,
         reports: prev.reports.filter((r) => r.patientId !== patientId),
         labRecords: prev.labRecords.filter((l) => l.patientId !== patientId),
+        epicrisisRecords: nextEpicrisisRecords,
       };
     });
   }, []);
@@ -480,6 +554,60 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
         ...prev,
         patients: prev.patients.map((patient) =>
           patient.id === patientId ? { ...patient, side } : patient,
+        ),
+      }));
+    },
+    [],
+  );
+
+  const dischargePatient = useCallback(
+    (patientId: string, dischargeDate: string) => {
+      const cleanDate = dischargeDate.trim() || getTodayIsoDate();
+      updateAppStore((prev) => {
+        const existingEpicrisis = prev.epicrisisRecords[patientId];
+        const nextEpicrisisRecords = existingEpicrisis
+          ? {
+              ...prev.epicrisisRecords,
+              [patientId]: {
+                ...existingEpicrisis,
+                dischargeDate: cleanDate,
+                epicrisisDischargeDate: cleanDate,
+              },
+            }
+          : prev.epicrisisRecords;
+
+        return {
+          ...prev,
+          patients: prev.patients.map((patient) =>
+            patient.id === patientId
+              ? {
+                  ...patient,
+                  status: "discharged",
+                  dischargeDate: cleanDate,
+                }
+              : patient,
+          ),
+          epicrisisRecords: nextEpicrisisRecords,
+        };
+      });
+    },
+    [],
+  );
+
+  const readmitPatient = useCallback(
+    (patientId: string, bedNumber: string, side: PatientSide) => {
+      updateAppStore((prev) => ({
+        ...prev,
+        patients: prev.patients.map((patient) =>
+          patient.id === patientId
+            ? {
+                ...patient,
+                status: "hospitalized",
+                dischargeDate: undefined,
+                bedNumber: bedNumber.trim() || patient.bedNumber,
+                side,
+              }
+            : patient,
         ),
       }));
     },
@@ -674,6 +802,65 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const saveEpicrisis = useCallback((record: EpicrisisRecord) => {
+    const stampedRecord: EpicrisisRecord = {
+      ...record,
+      updatedAt: formatTimestampLabel(new Date()),
+    };
+    updateAppStore((prev) => ({
+      ...prev,
+      epicrisisRecords: {
+        ...prev.epicrisisRecords,
+        [record.patientId]: stampedRecord,
+      },
+    }));
+  }, []);
+
+  const clearEpicrisis = useCallback((patientId: string) => {
+    updateAppStore((prev) => {
+      const nextEpicrisisRecords = { ...prev.epicrisisRecords };
+      delete nextEpicrisisRecords[patientId];
+      return {
+        ...prev,
+        epicrisisRecords: nextEpicrisisRecords,
+      };
+    });
+  }, []);
+
+  const addBed = useCallback((bedLabel: string, side: PatientSide) => {
+    const clean = bedLabel.trim();
+    if (!clean) return;
+    const normalized = clean.toLowerCase().startsWith("cama")
+      ? clean
+      : `Cama ${clean}`;
+    updateAppStore((prev) => {
+      const currentBeds = prev.beds ?? [];
+      if (
+        currentBeds.some(
+          (item) => item.label.toLowerCase() === normalized.toLowerCase(),
+        )
+      ) {
+        return prev;
+      }
+      const nextBed: HospitalBed = {
+        id: createId("bed"),
+        label: normalized,
+        side,
+      };
+      return {
+        ...prev,
+        beds: [...currentBeds, nextBed],
+      };
+    });
+  }, []);
+
+  const removeBed = useCallback((bedId: string) => {
+    updateAppStore((prev) => ({
+      ...prev,
+      beds: (prev.beds ?? []).filter((item) => item.id !== bedId),
+    }));
+  }, []);
+
   const resetDemoData = useCallback(() => {
     void clearAllAttachmentBlobs();
     updateAppStore(() => INITIAL_SEED_DATA);
@@ -682,10 +869,16 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
   const value = useMemo<PendingStoreContextValue>(
     () => ({
       patients: state.patients,
+      yearPatients,
+      admissionYearFilter,
+      setAdmissionYearFilter: setSelectedAdmissionYear,
+      availableAdmissionYears,
       tasks: state.tasks,
       familyRecords: state.familyRecords,
       reports: state.reports,
       labRecords: state.labRecords,
+      epicrisisRecords: state.epicrisisRecords,
+      beds: state.beds ?? [],
       addPendingToPatient,
       addAttachmentsToTask,
       removeAttachmentFromTask,
@@ -698,6 +891,8 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       addAttachmentsToPatient,
       removeAttachmentFromPatient,
       updatePatientSide,
+      dischargePatient,
+      readmitPatient,
       deletePending,
       handleTogglePendingStep,
       handleToggleInProgressStep,
@@ -710,14 +905,23 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       addLabRecord,
       updateLabRecord,
       deleteLabRecord,
+      saveEpicrisis,
+      clearEpicrisis,
+      addBed,
+      removeBed,
       resetDemoData,
     }),
     [
       state.patients,
+      yearPatients,
+      admissionYearFilter,
+      availableAdmissionYears,
       state.tasks,
       state.familyRecords,
       state.reports,
       state.labRecords,
+      state.epicrisisRecords,
+      state.beds,
       addPendingToPatient,
       addAttachmentsToTask,
       removeAttachmentFromTask,
@@ -730,6 +934,8 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       addAttachmentsToPatient,
       removeAttachmentFromPatient,
       updatePatientSide,
+      dischargePatient,
+      readmitPatient,
       deletePending,
       handleTogglePendingStep,
       handleToggleInProgressStep,
@@ -742,6 +948,10 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       addLabRecord,
       updateLabRecord,
       deleteLabRecord,
+      saveEpicrisis,
+      clearEpicrisis,
+      addBed,
+      removeBed,
       resetDemoData,
     ],
   );

@@ -5,7 +5,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeftRight,
   FileImage,
+  FileText,
   FlaskConical,
+  ScrollText,
   Search,
   User,
   X,
@@ -14,18 +16,31 @@ import { usePendingStore } from "@/components/shared/providers/PendingStoreProvi
 import { Badge } from "@/components/shared/ui/Badge";
 import { Input } from "@/components/shared/ui/Input";
 import { getPatientLabAlertStats } from "@/lib/labAnalytics";
+import { getPatientFullName } from "@/lib/patient";
 import { matchesPatientQuery } from "@/lib/workflow";
 
 export function TestResultsPatientSearch() {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { patients, tasks, labRecords } = usePendingStore();
+  const {
+    yearPatients: patients,
+    tasks,
+    labRecords,
+    reports,
+    epicrisisRecords,
+  } = usePendingStore();
 
   const selectedPatientId = searchParams.get("patientId");
+  const isReportsRoute = pathname.startsWith("/interacciones-reportes");
+  const isEpicrisisRoute = pathname.startsWith("/epicrisis");
   const basePath = pathname.startsWith("/imagenes-estudios")
     ? "/imagenes-estudios"
-    : "/laboratorio";
+    : isReportsRoute
+      ? "/interacciones-reportes"
+      : isEpicrisisRoute
+        ? "/epicrisis"
+        : "/laboratorio";
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -54,8 +69,12 @@ export function TestResultsPatientSearch() {
 
   const filteredPatients = useMemo(
     () =>
-      patients.filter((patient) => matchesPatientQuery(patient, searchQuery)),
-    [patients, searchQuery],
+      patients.filter(
+        (patient) =>
+          (!isEpicrisisRoute || patient.status === "discharged") &&
+          matchesPatientQuery(patient, searchQuery),
+      ),
+    [patients, isEpicrisisRoute, searchQuery],
   );
 
   function getPatientAttachmentCount(patientId: string): number {
@@ -96,7 +115,7 @@ export function TestResultsPatientSearch() {
               strokeWidth={2}
             />
             <span className="text-foreground truncate text-xs font-bold sm:text-sm">
-              {activePatient.firstName} {activePatient.lastName}
+              {getPatientFullName(activePatient)}
             </span>
             <Badge
               variant="primary"
@@ -169,6 +188,9 @@ export function TestResultsPatientSearch() {
             filteredPatients.map((patient) => {
               const labStats = getPatientLabAlertStats(labRecords, patient.id);
               const imgCount = getPatientAttachmentCount(patient.id);
+              const reportCount = reports.filter(
+                (r) => r.patientId === patient.id,
+              ).length;
 
               return (
                 <button
@@ -181,26 +203,50 @@ export function TestResultsPatientSearch() {
                 >
                   <div className="min-w-0">
                     <div className="text-foreground truncate text-sm font-bold">
-                      {patient.firstName} {patient.lastName}
+                      {getPatientFullName(patient)}
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs">
                       <span className="text-muted-foreground font-mono tabular-nums">
                         HCL {patient.dni}
                       </span>
-                      <span className="text-muted-foreground inline-flex items-center gap-1 tabular-nums">
-                        <FlaskConical
-                          className="h-3 w-3 shrink-0"
-                          strokeWidth={1.85}
-                        />
-                        <span>{labStats.totalRecords}</span>
-                      </span>
-                      <span className="text-muted-foreground inline-flex items-center gap-1 tabular-nums">
-                        <FileImage
-                          className="h-3 w-3 shrink-0"
-                          strokeWidth={1.85}
-                        />
-                        <span>{imgCount}</span>
-                      </span>
+                      {isReportsRoute ? (
+                        <span className="text-muted-foreground inline-flex items-center gap-1 tabular-nums">
+                          <FileText
+                            className="h-3 w-3 shrink-0"
+                            strokeWidth={1.85}
+                          />
+                          <span>{reportCount}</span>
+                        </span>
+                      ) : isEpicrisisRoute ? (
+                        <span className="text-muted-foreground inline-flex items-center gap-1">
+                          <ScrollText
+                            className="h-3 w-3 shrink-0"
+                            strokeWidth={1.85}
+                          />
+                          <span>
+                            {epicrisisRecords[patient.id]
+                              ? "Epicrisis guardada"
+                              : "Sin epicrisis"}
+                          </span>
+                        </span>
+                      ) : (
+                        <>
+                          <span className="text-muted-foreground inline-flex items-center gap-1 tabular-nums">
+                            <FlaskConical
+                              className="h-3 w-3 shrink-0"
+                              strokeWidth={1.85}
+                            />
+                            <span>{labStats.totalRecords}</span>
+                          </span>
+                          <span className="text-muted-foreground inline-flex items-center gap-1 tabular-nums">
+                            <FileImage
+                              className="h-3 w-3 shrink-0"
+                              strokeWidth={1.85}
+                            />
+                            <span>{imgCount}</span>
+                          </span>
+                        </>
+                      )}
                     </div>
                   </div>
 

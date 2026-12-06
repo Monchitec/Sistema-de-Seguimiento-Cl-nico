@@ -10,9 +10,11 @@ import {
   FileImage,
   FileText,
   FlaskConical,
+  ScrollText,
   Settings,
   Users,
 } from "lucide-react";
+import { LiveClock } from "@/components/shared/layout/LiveClock";
 import { cn } from "@/lib/cn";
 import {
   isNavHrefActive,
@@ -86,6 +88,10 @@ function renderNavIcon(icon: NavIconKey, sizeClass = "h-4 w-4") {
       return (
         <FileText className={cn(sizeClass, "shrink-0")} strokeWidth={1.75} />
       );
+    case "epicrisis":
+      return (
+        <ScrollText className={cn(sizeClass, "shrink-0")} strokeWidth={1.75} />
+      );
     case "settings":
       return (
         <Settings className={cn(sizeClass, "shrink-0")} strokeWidth={1.75} />
@@ -133,22 +139,13 @@ export function SidebarNav() {
       <div
         className={cn(
           "border-border flex h-[73px] shrink-0 items-center border-b",
-          isCollapsed ? "justify-center px-2" : "gap-3 px-5",
+          isCollapsed ? "justify-center px-2" : "gap-2 pr-5 pl-3.5",
         )}
       >
-        <div className="bg-primary text-primary-foreground flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-sm">
-          <ClipboardList className="h-5 w-5" strokeWidth={1.75} />
+        <div className="bg-primary text-primary-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-sm">
+          <ClipboardList className="h-4 w-4" strokeWidth={1.75} />
         </div>
-        {!isCollapsed ? (
-          <div className="min-w-0">
-            <div className="text-foreground truncate text-sm font-bold tracking-tight">
-              SSC
-            </div>
-            <div className="text-muted-foreground truncate text-xs">
-              Sistema de Seguimiento Clínico
-            </div>
-          </div>
-        ) : null}
+        {!isCollapsed ? <LiveClock variant="sidebar" /> : null}
       </div>
 
       <nav

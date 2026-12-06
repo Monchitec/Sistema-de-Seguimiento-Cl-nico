@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import {
   Activity,
+  Calendar,
   Check,
   CheckCircle2,
   FileText,
@@ -16,6 +17,7 @@ import { EmptyState } from "@/components/shared/ui/EmptyState";
 import { Modal } from "@/components/shared/ui/Modal";
 import { cn } from "@/lib/cn";
 import { formatDateDMY } from "@/lib/dates";
+import { getPatientFullName } from "@/lib/patient";
 import {
   buildPrintReportData,
   DEFAULT_PRINT_OPTIONS,
@@ -39,6 +41,7 @@ export interface PrintReportModalProps {
   familyRecords: Record<string, FamilyContactRecord>;
   reports: ClinicalReport[];
   generatedAtLabel: string;
+  admissionYearLabel?: string;
   onClose: () => void;
 }
 
@@ -71,6 +74,7 @@ export function PrintReportModal({
   familyRecords,
   reports,
   generatedAtLabel,
+  admissionYearLabel,
   onClose,
 }: PrintReportModalProps) {
   const [options, setOptions] = useState<PrintReportOptions>(
@@ -96,6 +100,7 @@ export function PrintReportModal({
       dataset,
       options,
       generatedAtLabel,
+      admissionYearLabel,
     );
     printClinicalReportHtml(html);
   }
@@ -337,10 +342,17 @@ export function PrintReportModal({
                 </h3>
               </div>
               <div className="text-muted-foreground text-right text-xs tabular-nums">
-                <div>
-                  <strong className="text-foreground">Emitido:</strong>{" "}
-                  {generatedAtLabel}
-                </div>
+                {admissionYearLabel ? (
+                  <div className="mb-0.5 flex justify-end">
+                    <Badge
+                      variant="primary"
+                      className="inline-flex items-center gap-1 rounded-lg px-2.5 py-0.5 text-xs font-bold tabular-nums"
+                    >
+                      <Calendar className="h-3 w-3 shrink-0" strokeWidth={2} />
+                      <span>Año de Ingreso: {admissionYearLabel}</span>
+                    </Badge>
+                  </div>
+                ) : null}
                 <div>{dataset.totals.patients} pacientes en este reporte</div>
               </div>
             </div>
@@ -362,7 +374,9 @@ export function PrintReportModal({
                       <th className="px-2.5 py-2 font-semibold">Cama</th>
                       {studiesActive ? (
                         <>
-                          <th className="px-2.5 py-2 font-semibold">Estudios</th>
+                          <th className="px-2.5 py-2 font-semibold">
+                            Estudios
+                          </th>
                           <th className="px-2.5 py-2 font-semibold">Estado</th>
                         </>
                       ) : null}
@@ -394,9 +408,7 @@ export function PrintReportModal({
                               {patient.dni}
                             </td>
                             <td className="text-foreground px-2.5 py-2 font-semibold">
-                              <div>
-                                {patient.firstName} {patient.lastName}
-                              </div>
+                              <div>{getPatientFullName(patient)}</div>
                               {options.includeNotes && pReps.length > 0 ? (
                                 <div className="border-primary mt-1.5 space-y-1 border-l-2 pl-2 font-normal">
                                   {pReps.map((rep) => (
@@ -443,7 +455,8 @@ export function PrintReportModal({
                                             {task.title}
                                           </span>{" "}
                                           <span className="text-muted-foreground tabular-nums">
-                                            ({formatDateDMY(task.scheduledDate)})
+                                            ({formatDateDMY(task.scheduledDate)}
+                                            )
                                           </span>
                                         </div>
                                       ))}
@@ -465,7 +478,10 @@ export function PrintReportModal({
                                               ? "progress"
                                               : "done";
                                         return (
-                                          <Badge key={task.id} variant={variant}>
+                                          <Badge
+                                            key={task.id}
+                                            variant={variant}
+                                          >
                                             {getPendingStatusLabel(task.status)}
                                           </Badge>
                                         );
@@ -519,6 +535,13 @@ export function PrintReportModal({
                 ))}
               </div>
             ) : null}
+
+            <div className="border-border text-muted-foreground flex items-center justify-between border-t pt-2.5 text-xs tabular-nums">
+              <div>
+                <strong className="text-foreground">Emitido:</strong>{" "}
+                {generatedAtLabel}
+              </div>
+            </div>
           </div>
         </div>
       </div>

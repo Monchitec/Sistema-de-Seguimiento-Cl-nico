@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { ReportsView } from "@/components/reports/ReportsView";
 
 export const metadata: Metadata = {
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function ReportsPage() {
-  return <ReportsView />;
+  return (
+    <Suspense fallback={null}>
+      <ReportsView />
+    </Suspense>
+  );
 }

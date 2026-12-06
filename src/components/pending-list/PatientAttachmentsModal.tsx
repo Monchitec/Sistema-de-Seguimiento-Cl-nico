@@ -23,6 +23,7 @@ import { Button } from "@/components/shared/ui/Button";
 import { EmptyState } from "@/components/shared/ui/EmptyState";
 import { Modal } from "@/components/shared/ui/Modal";
 import { persistProcessedAttachments } from "@/lib/attachmentProcessing";
+import { getPatientFullName } from "@/lib/patient";
 import type { ProcessedAttachment } from "@/lib/attachmentProcessing";
 import { getAttachmentBlob } from "@/lib/attachmentStorage";
 import { cn } from "@/lib/cn";
@@ -717,7 +718,7 @@ export function PatientAttachmentsModal({
               <span>Imágenes y Documentos</span>
             </div>
             <div className="text-foreground truncate text-base font-bold">
-              {patient.firstName} {patient.lastName}
+              {getPatientFullName(patient)}
             </div>
           </div>
           <Button
@@ -847,7 +848,7 @@ export function PatientAttachmentsModal({
             {/* Visor principal */}
             <AttachmentStage
               key={activeEntry.attachment.id}
-              patientName={`${patient.firstName} ${patient.lastName}`}
+              patientName={getPatientFullName(patient)}
               entry={activeEntry}
               onRemoveAttachment={onRemoveAttachment}
               onUpdateAttachmentNote={onUpdateAttachmentNote}

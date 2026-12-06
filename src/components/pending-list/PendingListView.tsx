@@ -12,8 +12,11 @@ import {
 } from "lucide-react";
 import { AddPatientModal } from "@/components/pending-list/AddPatientModal";
 import { AddPendingModal } from "@/components/pending-list/AddPendingModal";
+import { AvailableBedsModal } from "@/components/pending-list/AvailableBedsModal";
+import { DischargePatientModal } from "@/components/pending-list/DischargePatientModal";
 import { PatientAttachmentsModal } from "@/components/pending-list/PatientAttachmentsModal";
 import { PatientDetailModal } from "@/components/pending-list/PatientDetailModal";
+import { PatientProfileModal } from "@/components/pending-list/PatientProfileModal";
 import { PatientFlipCard } from "@/components/pending-list/PatientFlipCard";
 import {
   PatientPendingMobileCard,
@@ -21,7 +24,7 @@ import {
 } from "@/components/pending-list/PatientPendingRow";
 import { PendingFiltersBar } from "@/components/pending-list/PendingFiltersBar";
 import { PrintReportModal } from "@/components/pending-list/PrintReportModal";
-import { LiveClock } from "@/components/shared/layout/LiveClock";
+import { AdmissionYearFilter } from "@/components/shared/layout/AdmissionYearFilter";
 import { usePendingStore } from "@/components/shared/providers/PendingStoreProvider";
 import { Button } from "@/components/shared/ui/Button";
 import { EmptyState } from "@/components/shared/ui/EmptyState";
@@ -30,6 +33,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/cn";
 import { formatClockTime, formatLongDate, getTodayIsoDate } from "@/lib/dates";
 import { getPatientLabAlertStats } from "@/lib/labAnalytics";
+import { getPatientFullName } from "@/lib/patient";
 import {
   DEFAULT_COLUMN_ORDER,
   isDefaultColumnOrder,
@@ -43,7 +47,7 @@ import {
   filterTasksByStatus,
   matchesPatientQuery,
 } from "@/lib/workflow";
-import type { PatientSide } from "@/types/patient";
+import type { HospitalBed, PatientSide, PatientStatus } from "@/types/patient";
 import type { PendingColumnId, PendingFilter } from "@/types/pending";
 
 type PatientTab = "all" | PatientSide;
@@ -88,6 +92,9 @@ function updateColumnOrderStore(nextOrder: PendingColumnId[]): void {
 export function PendingListView() {
   const {
     patients,
+    yearPatients,
+    beds,
+    admissionYearFilter,
     tasks,
     familyRecords,
     reports,
@@ -101,6 +108,8 @@ export function PendingListView() {
     addPatientAndPending,
     updatePatient,
     deletePatient,
+    dischargePatient,
+    readmitPatient,
     addAttachmentsToPatient,
     removeAttachmentFromPatient,
     deletePending,
@@ -117,6 +126,19 @@ export function PendingListView() {
   );
 
   const [activeTab, setActiveTab] = useState<PatientTab>("all");
+  const [stayFilter, setStayFilter] = useState<PatientStatus>("hospitalized");
+  const [isAvailableBedsModalOpen, setIsAvailableBedsModalOpen] =
+    useState(false);
+  const [preselectedNewBed, setPreselectedNewBed] = useState<{
+    label: string;
+    side: PatientSide;
+  } | null>(null);
+  const [dischargingPatientId, setDischargingPatientId] = useState<
+    string | null
+  >(null);
+  const [viewingProfilePatientId, setViewingProfilePatientId] = useState<
+    string | null
+  >(null);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<PendingFilter>("all");
   const [sort, setSort] = useState<SortConfig>({
@@ -148,21 +170,63 @@ export function PendingListView() {
   const [printGeneratedAt, setPrintGeneratedAt] = useState("");
   const [modalDefaultDate, setModalDefaultDate] = useState("2026-12-03");
 
+  const dischargedCount = useMemo(
+    () =>
+      yearPatients.filter((patient) => patient.status === "discharged").length,
+    [yearPatients],
+  );
+
+  const stayFilteredPatients = useMemo(
+    () =>
+      yearPatients.filter((patient) =>
+        stayFilter === "discharged"
+          ? patient.status === "discharged"
+          : patient.status !== "discharged",
+      ),
+    [yearPatients, stayFilter],
+  );
+
+  const occupiedBedLabels = useMemo(() => {
+    const occupied = new Set<string>();
+    for (const patient of patients) {
+      if (patient.status === "discharged") continue;
+      const clean = patient.bedNumber
+        .replace(/^Cama\s+/i, "")
+        .trim()
+        .toLowerCase();
+      if (clean) occupied.add(clean);
+    }
+    return occupied;
+  }, [patients]);
+
+  const availableBedsForTab = useMemo(
+    () =>
+      beds.filter((bed) => {
+        if (activeTab !== "all" && bed.side !== activeTab) return false;
+        const clean = bed.label
+          .replace(/^Cama\s+/i, "")
+          .trim()
+          .toLowerCase();
+        return !occupiedBedLabels.has(clean);
+      }),
+    [beds, activeTab, occupiedBedLabels],
+  );
+
   const sideCounts = useMemo(
     () => ({
-      all: patients.length,
-      A: patients.filter((patient) => patient.side === "A").length,
-      Z: patients.filter((patient) => patient.side === "Z").length,
+      all: stayFilteredPatients.length,
+      A: stayFilteredPatients.filter((patient) => patient.side === "A").length,
+      Z: stayFilteredPatients.filter((patient) => patient.side === "Z").length,
     }),
-    [patients],
+    [stayFilteredPatients],
   );
 
   const tabPatients = useMemo(
     () =>
       activeTab === "all"
-        ? patients
-        : patients.filter((patient) => patient.side === activeTab),
-    [patients, activeTab],
+        ? stayFilteredPatients
+        : stayFilteredPatients.filter((patient) => patient.side === activeTab),
+    [stayFilteredPatients, activeTab],
   );
 
   const tabPatientIds = useMemo(
@@ -175,13 +239,23 @@ export function PendingListView() {
     [tasks, tabPatientIds],
   );
 
-  const visibleColumns = useMemo(
-    () =>
+  const visibleColumns = useMemo<readonly PendingColumnId[]>(() => {
+    const base =
       activeTab === "all"
         ? columnOrder
-        : columnOrder.filter((colId) => colId !== "side"),
-    [columnOrder, activeTab],
-  );
+        : columnOrder.filter((colId) => colId !== "side");
+    if (stayFilter !== "discharged") {
+      return base.filter((colId) => colId !== "dischargeDate");
+    }
+    if (base.includes("dischargeDate")) return base;
+    const bedIdx = base.indexOf("bed");
+    if (bedIdx === -1) return [...base, "dischargeDate"];
+    return [
+      ...base.slice(0, bedIdx + 1),
+      "dischargeDate",
+      ...base.slice(bedIdx + 1),
+    ];
+  }, [columnOrder, activeTab, stayFilter]);
 
   const counts = useMemo(() => countPendingStatuses(tabTasks), [tabTasks]);
 
@@ -397,9 +471,9 @@ export function PendingListView() {
       <h1 className="sr-only">Lista de Pacientes</h1>
 
       <div className="clinical-folder-wrapper">
-        {/* Reloj notorio alineado a la derecha sobre la carpeta en tablet y escritorio */}
-        <div className="hidden md:absolute md:-top-2 md:right-0 md:z-10 md:block">
-          <LiveClock />
+        {/* Filtro global por Año de Ingreso en la esquina superior derecha */}
+        <div className="mb-2 flex items-center justify-end md:absolute md:-top-2 md:right-0 md:z-10 md:mb-0">
+          <AdmissionYearFilter />
         </div>
 
         {/* Pestañas reales de carpeta clínica: Lista de Pacientes, Lado A y Lado Z */}
@@ -601,8 +675,16 @@ export function PendingListView() {
               counts={counts}
               density={config.rowDensity}
               onDensityChange={setRowDensity}
+              stayFilter={stayFilter}
+              onStayFilterChange={setStayFilter}
+              dischargedCount={dischargedCount}
+              availableBedsCount={availableBedsForTab.length}
+              onOpenAvailableBeds={() => setIsAvailableBedsModalOpen(true)}
               onOpenPrintModal={handleOpenPrintModal}
-              onOpenNewPatient={handleOpenNewPatient}
+              onOpenNewPatient={() => {
+                setPreselectedNewBed(null);
+                handleOpenNewPatient();
+              }}
             />
 
             {rows.length === 0 ? (
@@ -640,6 +722,7 @@ export function PendingListView() {
                       showSide={activeTab === "all"}
                       index={index}
                       onInspect={handleInspectPatient}
+                      onViewProfile={setViewingProfilePatientId}
                       onAddPending={handleOpenAddPendingForPatient}
                       onViewAttachments={(id) => handleOpenAttachments(id)}
                       onEditPatient={(id) => setEditingPatientId(id)}
@@ -742,12 +825,25 @@ export function PendingListView() {
                             draggedColumn={draggedColumn}
                             dropTargetColumn={dropTargetColumn}
                             onInspect={handleInspectPatient}
+                            onViewProfile={setViewingProfilePatientId}
                             onAddPending={handleOpenAddPendingForPatient}
                             onViewAttachments={(id) =>
                               handleOpenAttachments(id)
                             }
                             onEditPatient={(id) => setEditingPatientId(id)}
                             onDeletePatient={(id) => setDeletingPatientId(id)}
+                            onDischargePatient={(id) =>
+                              setDischargingPatientId(id)
+                            }
+                            onReadmitPatient={(id) => {
+                              const target = patients.find((p) => p.id === id);
+                              if (!target) return;
+                              readmitPatient(
+                                id,
+                                target.bedNumber,
+                                target.side ?? "A",
+                              );
+                            }}
                           />
                         ),
                       )}
@@ -781,10 +877,21 @@ export function PendingListView() {
                         showSide={activeTab === "all"}
                         density={config.rowDensity}
                         onInspect={handleInspectPatient}
+                        onViewProfile={setViewingProfilePatientId}
                         onAddPending={handleOpenAddPendingForPatient}
                         onViewAttachments={(id) => handleOpenAttachments(id)}
                         onEditPatient={(id) => setEditingPatientId(id)}
                         onDeletePatient={(id) => setDeletingPatientId(id)}
+                        onDischargePatient={(id) => setDischargingPatientId(id)}
+                        onReadmitPatient={(id) => {
+                          const target = patients.find((p) => p.id === id);
+                          if (!target) return;
+                          readmitPatient(
+                            id,
+                            target.bedNumber,
+                            target.side ?? "A",
+                          );
+                        }}
                       />
                     ),
                   )}
@@ -834,6 +941,16 @@ export function PendingListView() {
           </div>
         </div>
       </div>
+
+      <PatientProfileModal
+        patient={
+          viewingProfilePatientId
+            ? (patients.find((p) => p.id === viewingProfilePatientId) ?? null)
+            : null
+        }
+        onClose={() => setViewingProfilePatientId(null)}
+        onEditPatient={(patientId) => setEditingPatientId(patientId)}
+      />
 
       <PatientDetailModal
         key={
@@ -889,20 +1006,53 @@ export function PendingListView() {
           editingPatient
             ? `edit-patient-${editingPatient.id}`
             : isNewPatientModalOpen
-              ? `add-patient-open-${activeTab}`
+              ? `add-patient-open-${activeTab}-${preselectedNewBed?.label ?? "none"}`
               : "add-patient-closed"
         }
         open={isNewPatientModalOpen || Boolean(editingPatient)}
         defaultDate={modalDefaultDate}
-        defaultSide={activeTab === "all" ? undefined : activeTab}
+        defaultSide={
+          preselectedNewBed?.side ??
+          (activeTab === "all" ? undefined : activeTab)
+        }
+        initialBedNumber={preselectedNewBed?.label}
         editingPatient={editingPatient}
         onClose={() => {
           setIsNewPatientModalOpen(false);
           setEditingPatientId(null);
+          setPreselectedNewBed(null);
         }}
         onAddPatient={addPatient}
         onAddPatientAndPending={addPatientAndPending}
         onUpdatePatient={updatePatient}
+      />
+
+      <AvailableBedsModal
+        open={isAvailableBedsModalOpen}
+        allBeds={beds}
+        hospitalizedPatients={patients.filter((p) => p.status !== "discharged")}
+        activeSideFilter={activeTab === "all" ? undefined : activeTab}
+        onClose={() => setIsAvailableBedsModalOpen(false)}
+        onSelectBedForNewPatient={(bed: HospitalBed) => {
+          setIsAvailableBedsModalOpen(false);
+          setPreselectedNewBed({ label: bed.label, side: bed.side });
+          handleOpenNewPatient();
+        }}
+      />
+
+      <DischargePatientModal
+        key={
+          dischargingPatientId
+            ? `discharge-${dischargingPatientId}`
+            : "discharge-closed"
+        }
+        patient={
+          dischargingPatientId
+            ? (patients.find((p) => p.id === dischargingPatientId) ?? null)
+            : null
+        }
+        onClose={() => setDischargingPatientId(null)}
+        onConfirmDischarge={dischargePatient}
       />
 
       <Modal
@@ -916,10 +1066,8 @@ export function PendingListView() {
           <div className="space-y-4">
             <p className="text-foreground text-sm">
               ¿Confirmas eliminar a{" "}
-              <strong>
-                {deletingPatient.firstName} {deletingPatient.lastName}
-              </strong>{" "}
-              ({deletingPatient.bedNumber} · HCL {deletingPatient.dni})?
+              <strong>{getPatientFullName(deletingPatient)}</strong> (
+              {deletingPatient.bedNumber} · HCL {deletingPatient.dni})?
             </p>
             <div className="flex justify-end gap-2">
               <Button
@@ -962,11 +1110,14 @@ export function PendingListView() {
       <PrintReportModal
         key={isPrintModalOpen ? "print-open" : "print-closed"}
         open={isPrintModalOpen}
-        patients={patients}
+        patients={rows.map((row) => row.patient)}
         tasks={tasks}
         familyRecords={familyRecords}
         reports={reports}
         generatedAtLabel={printGeneratedAt}
+        admissionYearLabel={
+          admissionYearFilter === "all" ? "Todos" : admissionYearFilter
+        }
         onClose={() => setIsPrintModalOpen(false)}
       />
     </section>

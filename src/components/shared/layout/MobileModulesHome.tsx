@@ -6,6 +6,7 @@ import {
   FileImage,
   FileText,
   FlaskConical,
+  ScrollText,
   Settings,
   Users,
 } from "lucide-react";
@@ -23,6 +24,8 @@ function renderModuleIcon(icon: NavIconKey) {
       return <Users className="h-6 w-6" strokeWidth={1.75} />;
     case "reports":
       return <FileText className="h-6 w-6" strokeWidth={1.75} />;
+    case "epicrisis":
+      return <ScrollText className="h-6 w-6" strokeWidth={1.75} />;
     case "settings":
       return <Settings className="h-6 w-6" strokeWidth={1.75} />;
   }
