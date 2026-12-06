@@ -18,6 +18,13 @@ export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
     icon: "pending",
   },
   {
+    href: "/informacion-familiar",
+    label: "Información Familiar",
+    shortLabel: "Familiar",
+    description: "Registro de contacto a familiares",
+    icon: "family",
+  },
+  {
     href: "/laboratorio",
     label: "Laboratorio",
     shortLabel: "Laboratorio",
@@ -30,13 +37,6 @@ export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
     shortLabel: "Imágenes",
     description: "Rayos X, tomografías, ecografías y PDFs",
     icon: "imaging",
-  },
-  {
-    href: "/informacion-familiar",
-    label: "Información Familiar",
-    shortLabel: "Familiar",
-    description: "Registro de contacto a familiares",
-    icon: "family",
   },
   {
     href: "/interacciones-reportes",
