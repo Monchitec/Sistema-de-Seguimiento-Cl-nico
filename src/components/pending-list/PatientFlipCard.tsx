@@ -65,8 +65,6 @@ export function PatientFlipCard({
 
   const counts = countPendingStatuses(tasks);
   const totalTasks = tasks.length;
-  const completedPercent =
-    totalTasks > 0 ? Math.round((counts.completed / totalTasks) * 100) : 0;
 
   const labCountLabel = labCount === 1 ? "1 control" : `${labCount} controles`;
   const labLastDateLabel = labLatestCollectedAt
@@ -238,12 +236,21 @@ export function PatientFlipCard({
               </div>
             </div>
 
-            {/* Sección 3: Pendientes (único foco de color clínico) */}
+            {/* Sección 3: Pendientes (abre el detalle sin voltear la tarjeta) */}
             <div className="space-y-1">
               <div className="text-muted-foreground text-[10px] font-bold tracking-wider uppercase">
                 Pendientes
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onInspect(patient.id);
+                }}
+                title={`Ver y gestionar pendientes de ${patient.firstName} ${patient.lastName}`}
+                aria-label={`Ver y gestionar pendientes de ${patient.firstName} ${patient.lastName}`}
+                className="focus-visible:ring-primary inline-flex cursor-pointer flex-wrap items-center gap-1.5 rounded-xl text-left transition-opacity hover:opacity-85 focus-visible:ring-2 focus-visible:outline-none"
+              >
                 {totalTasks === 0 ? (
                   <Badge variant="neutral">Sin pendientes</Badge>
                 ) : (
@@ -277,7 +284,7 @@ export function PatientFlipCard({
                     ) : null}
                   </>
                 )}
-              </div>
+              </button>
             </div>
           </div>
 
@@ -357,81 +364,62 @@ export function PatientFlipCard({
           {/* Progreso + lista detallada de pendientes */}
           <div className="flex flex-1 flex-col gap-2 overflow-hidden py-2.5">
             {totalTasks > 0 ? (
-              <>
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px] font-semibold tabular-nums">
-                    <span className="text-muted-foreground">
-                      Avance de pendientes
-                    </span>
-                    <span className="text-foreground">
-                      {counts.completed}/{totalTasks} ({completedPercent}%)
-                    </span>
-                  </div>
-                  <div className="bg-muted h-1.5 w-full overflow-hidden rounded-full">
-                    <div
-                      className="bg-status-done h-full rounded-full transition-all duration-300"
-                      style={{ width: `${completedPercent}%` }}
-                    />
-                  </div>
-                </div>
+              <div className="flex-1 space-y-1.5 overflow-y-auto pr-0.5">
+                {tasks.map((task) => {
+                  const variant =
+                    task.status === "pending"
+                      ? "pending"
+                      : task.status === "in_progress"
+                        ? "progress"
+                        : "done";
+                  const label =
+                    task.status === "pending"
+                      ? "Pendiente"
+                      : task.status === "in_progress"
+                        ? "En proceso"
+                        : "Finalizado";
 
-                <div className="flex-1 space-y-1.5 overflow-y-auto pr-0.5">
-                  {tasks.map((task) => {
-                    const variant =
-                      task.status === "pending"
-                        ? "pending"
-                        : task.status === "in_progress"
-                          ? "progress"
-                          : "done";
-                    const label =
-                      task.status === "pending"
-                        ? "Pendiente"
-                        : task.status === "in_progress"
-                          ? "En proceso"
-                          : "Finalizado";
-
-                    return (
-                      <button
-                        key={task.id}
-                        type="button"
-                        onClick={() => onInspect(patient.id)}
-                        className="border-border bg-card hover:border-primary-border hover:bg-card-hover flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left transition-colors"
-                      >
-                        <div className="min-w-0">
-                          <div className="text-foreground truncate text-xs font-semibold">
-                            {task.title}
-                          </div>
-                          <div className="text-muted-foreground text-[11px] tabular-nums">
-                            {formatDateDMY(task.scheduledDate)}
-                          </div>
+                  return (
+                    <button
+                      key={task.id}
+                      type="button"
+                      onClick={() => onInspect(patient.id)}
+                      className="border-border bg-card hover:border-primary-border hover:bg-card-hover flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-left transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-foreground truncate text-xs font-semibold">
+                          {task.title}
                         </div>
-                        <Badge
-                          variant={variant}
-                          className="shrink-0 px-2 py-0.5 text-[10px]"
-                        >
-                          {task.status === "pending" ? (
-                            <Hourglass
-                              className="h-2.5 w-2.5"
-                              strokeWidth={2.25}
-                            />
-                          ) : task.status === "in_progress" ? (
-                            <Activity
-                              className="h-2.5 w-2.5"
-                              strokeWidth={2.25}
-                            />
-                          ) : (
-                            <CheckCircle2
-                              className="h-2.5 w-2.5"
-                              strokeWidth={2.25}
-                            />
-                          )}
-                          <span>{label}</span>
-                        </Badge>
-                      </button>
-                    );
-                  })}
-                </div>
-              </>
+                        <div className="text-muted-foreground text-[11px] tabular-nums">
+                          {formatDateDMY(task.scheduledDate)}
+                        </div>
+                      </div>
+                      <Badge
+                        variant={variant}
+                        className="shrink-0 px-2 py-0.5 text-[10px]"
+                      >
+                        {task.status === "pending" ? (
+                          <Hourglass
+                            className="h-2.5 w-2.5"
+                            strokeWidth={2.25}
+                          />
+                        ) : task.status === "in_progress" ? (
+                          <Activity
+                            className="h-2.5 w-2.5"
+                            strokeWidth={2.25}
+                          />
+                        ) : (
+                          <CheckCircle2
+                            className="h-2.5 w-2.5"
+                            strokeWidth={2.25}
+                          />
+                        )}
+                        <span>{label}</span>
+                      </Badge>
+                    </button>
+                  );
+                })}
+              </div>
             ) : (
               <div className="flex flex-1 flex-col items-center justify-center text-center">
                 <ClipboardCheck
@@ -449,19 +437,7 @@ export function PatientFlipCard({
           </div>
 
           {/* Pie trasero */}
-          <div className="border-border flex items-center justify-between gap-2 border-t pt-2.5">
-            <button
-              type="button"
-              onClick={() => onInspect(patient.id)}
-              className="bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:ring-primary inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
-            >
-              <ClipboardCheck
-                className="h-3.5 w-3.5 shrink-0"
-                strokeWidth={2}
-              />
-              <span>Gestionar</span>
-            </button>
-
+          <div className="border-border flex items-center justify-end gap-2 border-t pt-2.5">
             <button
               type="button"
               onClick={() => onAddPending(patient.id)}
