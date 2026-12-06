@@ -252,7 +252,7 @@ export function SettingsView() {
                   : "border-border bg-muted text-muted-foreground hover:text-foreground",
               )}
             >
-              Solo estados (Más compacto)
+              Ver Lista (Más compacto)
             </button>
             <button
               type="button"
@@ -265,7 +265,7 @@ export function SettingsView() {
                   : "border-border bg-muted text-muted-foreground hover:text-foreground",
               )}
             >
-              Detalle rápido (Estudio + Fecha)
+              Tarjetas (Con volteo interactivo)
             </button>
           </div>
         </Card>

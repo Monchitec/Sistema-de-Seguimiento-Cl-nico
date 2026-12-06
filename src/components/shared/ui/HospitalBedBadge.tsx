@@ -43,9 +43,9 @@ export function HospitalBedIcon() {
       />
       <path
         d="M9.5 8.8C9.5 8.1 10.1 7.6 10.8 7.6H19.2C19.8 7.6 20.2 8.1 20.2 8.7V12.8H9.5V8.8Z"
-        fill="#2563EB"
+        fill="#64748B"
       />
-      <rect x="9.5" y="8.8" width="2.4" height="4" fill="#DBEAFE" />
+      <rect x="9.5" y="8.8" width="2.4" height="4" fill="#E2E8F0" />
       <circle cx="4.5" cy="16.5" r="1.5" fill="#334155" />
       <circle cx="19.5" cy="16.5" r="1.5" fill="#334155" />
     </svg>
@@ -60,7 +60,10 @@ export function HospitalBedBadge({
   className?: string;
 }) {
   return (
-    <Badge variant="primary" className={cn("rounded-lg", className)}>
+    <Badge
+      variant="neutral"
+      className={cn("text-foreground rounded-lg", className)}
+    >
       <HospitalBedIcon />
       <span>{formatBedCode(bedNumber)}</span>
     </Badge>

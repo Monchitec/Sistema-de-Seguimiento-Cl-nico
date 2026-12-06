@@ -4,6 +4,8 @@ import {
   Activity,
   CheckCircle2,
   Hourglass,
+  LayoutGrid,
+  List,
   Printer,
   Search,
   UserPlus,
@@ -139,26 +141,28 @@ export function PendingFiltersBar({
             aria-pressed={density === "states"}
             onClick={() => onDensityChange("states")}
             className={cn(
-              "cursor-pointer rounded-lg px-2.5 py-1 text-xs transition-colors",
+              "inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs transition-colors",
               density === "states"
                 ? "border-border bg-card text-foreground border font-semibold shadow-xs"
                 : "text-muted-foreground hover:text-foreground font-medium",
             )}
           >
-            Solo estados
+            <List className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+            <span>Ver Lista</span>
           </button>
           <button
             type="button"
             aria-pressed={density === "quick"}
             onClick={() => onDensityChange("quick")}
             className={cn(
-              "cursor-pointer rounded-lg px-2.5 py-1 text-xs transition-colors",
+              "inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs transition-colors",
               density === "quick"
                 ? "border-border bg-card text-foreground border font-semibold shadow-xs"
                 : "text-muted-foreground hover:text-foreground font-medium",
             )}
           >
-            Detalle rápido
+            <LayoutGrid className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+            <span>Tarjetas</span>
           </button>
         </div>
 
@@ -248,26 +252,28 @@ export function PendingFiltersBar({
             aria-pressed={density === "states"}
             onClick={() => onDensityChange("states")}
             className={cn(
-              "cursor-pointer rounded-lg px-2.5 py-1 text-center text-xs transition-colors",
+              "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-1 text-center text-xs transition-colors",
               density === "states"
                 ? "border-border bg-card text-foreground border font-semibold shadow-xs"
                 : "text-muted-foreground hover:text-foreground font-medium",
             )}
           >
-            Solo estados
+            <List className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+            <span>Ver Lista</span>
           </button>
           <button
             type="button"
             aria-pressed={density === "quick"}
             onClick={() => onDensityChange("quick")}
             className={cn(
-              "cursor-pointer rounded-lg px-2.5 py-1 text-center text-xs transition-colors",
+              "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-1 text-center text-xs transition-colors",
               density === "quick"
                 ? "border-border bg-card text-foreground border font-semibold shadow-xs"
                 : "text-muted-foreground hover:text-foreground font-medium",
             )}
           >
-            Detalle rápido
+            <LayoutGrid className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+            <span>Tarjetas</span>
           </button>
         </div>
       </div>

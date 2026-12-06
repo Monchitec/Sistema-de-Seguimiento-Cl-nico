@@ -161,9 +161,7 @@ function renderLabAndImagingGroup(
             ? "border-status-alert-border bg-status-alert-soft text-status-alert hover:bg-status-alert hover:text-status-alert-foreground"
             : labAbnormalCount > 0
               ? "border-status-pending-border bg-status-pending-soft text-status-pending hover:bg-status-pending hover:text-status-pending-foreground"
-              : labCount > 0
-                ? "border-primary-border bg-primary-soft text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground"
-                : "text-muted-foreground hover:border-border hover:bg-card hover:text-primary border-transparent bg-transparent",
+              : "text-muted-foreground hover:border-border hover:bg-card hover:text-primary border-transparent bg-transparent",
         )}
       >
         <FlaskConical className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
@@ -182,9 +180,7 @@ function renderLabAndImagingGroup(
         aria-label={`Ver o adicionar imágenes y PDFs de ${patient.firstName} ${patient.lastName} (${attachmentCount})`}
         className={cn(
           "focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-bold tabular-nums transition-colors focus-visible:ring-2 focus-visible:outline-none",
-          attachmentCount > 0
-            ? "border-primary-border bg-primary-soft text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground"
-            : "text-muted-foreground hover:border-border hover:bg-card hover:text-primary border-transparent bg-transparent",
+          "text-muted-foreground hover:border-border hover:bg-card hover:text-primary border-transparent bg-transparent",
         )}
       >
         <FileImage className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
@@ -310,7 +306,7 @@ export function PatientPendingRow({
                 }}
                 title="Agregar pendiente"
                 aria-label={`Agregar pendiente a ${patient.firstName} ${patient.lastName}`}
-                className="border-primary-border bg-primary-soft text-primary hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                className="border-border bg-muted text-muted-foreground hover:border-primary hover:bg-primary-soft hover:text-primary focus-visible:ring-primary inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
                 <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                 <span>Pendiente</span>
@@ -412,7 +408,7 @@ export function PatientPendingMobileCard({
             }}
             title="Agregar pendiente"
             aria-label={`Agregar pendiente a ${patient.firstName} ${patient.lastName}`}
-            className="border-primary-border bg-primary-soft text-primary inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold"
+            className="border-border bg-muted text-muted-foreground hover:border-primary hover:bg-primary-soft hover:text-primary inline-flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition-colors"
           >
             <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
             <span>Pendiente</span>

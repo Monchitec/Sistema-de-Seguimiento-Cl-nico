@@ -14,6 +14,7 @@ import { AddPatientModal } from "@/components/pending-list/AddPatientModal";
 import { AddPendingModal } from "@/components/pending-list/AddPendingModal";
 import { PatientAttachmentsModal } from "@/components/pending-list/PatientAttachmentsModal";
 import { PatientDetailModal } from "@/components/pending-list/PatientDetailModal";
+import { PatientFlipCard } from "@/components/pending-list/PatientFlipCard";
 import {
   PatientPendingMobileCard,
   PatientPendingRow,
@@ -610,6 +611,43 @@ export function PendingListView() {
                 title="No se encontraron pacientes"
                 description="Ajusta el texto de búsqueda o el filtro de estado, o registra un nuevo paciente."
               />
+            ) : config.rowDensity === "quick" ? (
+              /* Vista profesional en Tarjetas con volteo 3D */
+              <div className="bg-muted/30 grid grid-cols-1 gap-4 p-3.5 sm:grid-cols-2 sm:p-5 lg:grid-cols-3 2xl:grid-cols-4">
+                {rows.map(
+                  (
+                    {
+                      patient,
+                      visibleTasks,
+                      labCount,
+                      labAbnormalCount,
+                      labCriticalCount,
+                      labLatestCollectedAt,
+                      attachmentCount,
+                    },
+                    index,
+                  ) => (
+                    <PatientFlipCard
+                      key={patient.id}
+                      patient={patient}
+                      tasks={visibleTasks}
+                      familyRecord={familyRecords[patient.id]}
+                      labCount={labCount}
+                      labAbnormalCount={labAbnormalCount}
+                      labCriticalCount={labCriticalCount}
+                      labLatestCollectedAt={labLatestCollectedAt}
+                      attachmentCount={attachmentCount}
+                      showSide={activeTab === "all"}
+                      index={index}
+                      onInspect={handleInspectPatient}
+                      onAddPending={handleOpenAddPendingForPatient}
+                      onViewAttachments={(id) => handleOpenAttachments(id)}
+                      onEditPatient={(id) => setEditingPatientId(id)}
+                      onDeletePatient={(id) => setDeletingPatientId(id)}
+                    />
+                  ),
+                )}
+              </div>
             ) : (
               <>
                 {/* Tabla semántica en escritorio con columnas arrastrables */}
@@ -761,10 +799,16 @@ export function PendingListView() {
               </span>
 
               <div className="flex flex-wrap items-center gap-3">
-                <span className="hidden md:inline">
-                  Arrastra los encabezados para reordenar columnas
-                </span>
-                {hasCustomColumnOrder ? (
+                {config.rowDensity === "quick" ? (
+                  <span>
+                    Haz clic en una tarjeta para voltearla y ver sus estados
+                  </span>
+                ) : (
+                  <span className="hidden md:inline">
+                    Arrastra los encabezados para reordenar columnas
+                  </span>
+                )}
+                {config.rowDensity !== "quick" && hasCustomColumnOrder ? (
                   <button
                     type="button"
                     onClick={() =>
