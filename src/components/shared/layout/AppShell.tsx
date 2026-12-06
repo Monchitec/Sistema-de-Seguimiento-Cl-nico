@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { MobileBottomBar } from "@/components/shared/layout/MobileBottomBar";
 import { SidebarNav } from "@/components/shared/layout/SidebarNav";
 import { TopHeader } from "@/components/shared/layout/TopHeader";
 
@@ -12,6 +13,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+      <MobileBottomBar />
     </div>
   );
 }

@@ -28,6 +28,7 @@ import { Modal } from "@/components/shared/ui/Modal";
 import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/cn";
 import { formatClockTime, formatLongDate, getTodayIsoDate } from "@/lib/dates";
+import { getPatientLabAlertStats } from "@/lib/labAnalytics";
 import {
   DEFAULT_COLUMN_ORDER,
   isDefaultColumnOrder,
@@ -89,6 +90,7 @@ export function PendingListView() {
     tasks,
     familyRecords,
     reports,
+    labRecords,
     addPendingToPatient,
     addAttachmentsToTask,
     removeAttachmentFromTask,
@@ -199,10 +201,15 @@ export function PendingListView() {
             (acc, task) => acc + (task.attachments?.length ?? 0),
             0,
           );
+        const labStats = getPatientLabAlertStats(labRecords, patient.id);
         return {
           patient,
           visibleTasks,
           totalPatientTasks: patientTasks.length,
+          labCount: labStats.totalRecords,
+          labAbnormalCount: labStats.abnormalCount,
+          labCriticalCount: labStats.criticalCount,
+          labLatestCollectedAt: labStats.latestCollectedAt,
           attachmentCount,
           completedPatientTasks,
         };
@@ -225,10 +232,11 @@ export function PendingListView() {
         );
         return sort.direction === "asc" ? comparison : -comparison;
       }
-      const diff = a.totalPatientTasks - b.totalPatientTasks;
+      const diff =
+        a.labCount + a.attachmentCount - (b.labCount + b.attachmentCount);
       return sort.direction === "asc" ? diff : -diff;
     });
-  }, [tabPatients, tasks, query, filter, sort]);
+  }, [tabPatients, tasks, labRecords, query, filter, sort]);
 
   const visibleTasksCount = useMemo(
     () => rows.reduce((acc, row) => acc + row.visibleTasks.length, 0),
@@ -288,7 +296,10 @@ export function PendingListView() {
     setSelectedPatientId(patientId);
   }
 
-  function handleOpenAttachments(patientId: string, initialAttachmentId?: string) {
+  function handleOpenAttachments(
+    patientId: string,
+    initialAttachmentId?: string,
+  ) {
     setAttachmentsModalState({ patientId, initialAttachmentId });
   }
 
@@ -384,14 +395,9 @@ export function PendingListView() {
     <section aria-label="Lista de pacientes y pendientes">
       <h1 className="sr-only">Lista de Pacientes</h1>
 
-      {/* Reloj en móvil sobre la carpeta */}
-      <div className="mb-2 flex justify-end sm:hidden">
-        <LiveClock />
-      </div>
-
       <div className="clinical-folder-wrapper">
-        {/* Reloj notorio alineado a la derecha sobre la carpeta en escritorio/tablet */}
-        <div className="hidden sm:absolute sm:-top-2 sm:right-0 sm:z-10 sm:block">
+        {/* Reloj notorio alineado a la derecha sobre la carpeta en tablet y escritorio */}
+        <div className="hidden md:absolute md:-top-2 md:right-0 md:z-10 md:block">
           <LiveClock />
         </div>
 
@@ -678,14 +684,20 @@ export function PendingListView() {
                         ({
                           patient,
                           visibleTasks,
-                          totalPatientTasks,
+                          labCount,
+                          labAbnormalCount,
+                          labCriticalCount,
+                          labLatestCollectedAt,
                           attachmentCount,
                         }) => (
                           <PatientPendingRow
                             key={patient.id}
                             patient={patient}
                             tasks={visibleTasks}
-                            totalPatientTasks={totalPatientTasks}
+                            labCount={labCount}
+                            labAbnormalCount={labAbnormalCount}
+                            labCriticalCount={labCriticalCount}
+                            labLatestCollectedAt={labLatestCollectedAt}
                             attachmentCount={attachmentCount}
                             density={config.rowDensity}
                             columnOrder={visibleColumns}
@@ -711,7 +723,10 @@ export function PendingListView() {
                     ({
                       patient,
                       visibleTasks,
-                      totalPatientTasks,
+                      labCount,
+                      labAbnormalCount,
+                      labCriticalCount,
+                      labLatestCollectedAt,
                       attachmentCount,
                       completedPatientTasks,
                     }) => (
@@ -719,7 +734,10 @@ export function PendingListView() {
                         key={patient.id}
                         patient={patient}
                         tasks={visibleTasks}
-                        totalPatientTasks={totalPatientTasks}
+                        labCount={labCount}
+                        labAbnormalCount={labAbnormalCount}
+                        labCriticalCount={labCriticalCount}
+                        labLatestCollectedAt={labLatestCollectedAt}
                         attachmentCount={attachmentCount}
                         completedPatientTasks={completedPatientTasks}
                         showSide={activeTab === "all"}

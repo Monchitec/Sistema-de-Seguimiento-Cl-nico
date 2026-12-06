@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { PendingListView } from "@/components/pending-list/PendingListView";
+import { Suspense } from "react";
+import { HomeResponsiveView } from "@/components/pending-list/HomeResponsiveView";
 
 export const metadata: Metadata = {
   title: "Lista de Pacientes",
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
-  return <PendingListView />;
+  return (
+    <Suspense fallback={null}>
+      <HomeResponsiveView />
+    </Suspense>
+  );
 }

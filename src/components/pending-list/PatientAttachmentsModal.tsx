@@ -224,7 +224,11 @@ function AttachmentStage({
       let shareType = rawBlob.type || attachment.mimeType;
 
       // Los menús de compartir del sistema (WhatsApp, Correo) no aceptan SVG: convertir a PNG
-      if (isImage && (shareType === "image/svg+xml" || shareName.toLowerCase().endsWith(".svg"))) {
+      if (
+        isImage &&
+        (shareType === "image/svg+xml" ||
+          shareName.toLowerCase().endsWith(".svg"))
+      ) {
         shareBlob = await convertImageBlobToPng(rawBlob);
         shareName = shareName.replace(/\.svg$/i, ".png");
         shareType = "image/png";
@@ -311,7 +315,10 @@ function AttachmentStage({
       }
     }
 
-    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    if (
+      typeof navigator !== "undefined" &&
+      typeof navigator.share === "function"
+    ) {
       try {
         const res = await fetch(objectUrl);
         const rawBlob = await res.blob();
@@ -342,9 +349,7 @@ function AttachmentStage({
       "_blank",
       "noopener,noreferrer",
     );
-    showTemporaryFeedback(
-      "PDF descargado · Adjúntalo en el chat de WhatsApp",
-    );
+    showTemporaryFeedback("PDF descargado · Adjúntalo en el chat de WhatsApp");
   }
 
   function handleZoomOut() {
@@ -397,7 +402,7 @@ function AttachmentStage({
                 </Badge>
               ) : null}
             </div>
-            <div className="text-muted-foreground mt-0.5 text-[11px] tabular-nums">
+            <div className="text-muted-foreground mt-0.5 text-xs font-medium tabular-nums sm:text-sm">
               <span>{dateLabel}</span>
             </div>
           </div>
@@ -814,7 +819,7 @@ export function PatientAttachmentsModal({
                       <div className="text-foreground truncate text-xs font-bold">
                         {getEntryDisplayTitle(entry)}
                       </div>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] tabular-nums">
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium tabular-nums">
                         <span className="text-muted-foreground">
                           {formatEntryDate(entry)}
                         </span>

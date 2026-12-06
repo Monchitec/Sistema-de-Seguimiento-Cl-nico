@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ClipboardCheck, Plus, Search, X } from "lucide-react";
+import Link from "next/link";
+import { ClipboardCheck, FlaskConical, Plus, Search, X } from "lucide-react";
 import { WorkflowStepChecks } from "@/components/pending-list/WorkflowStepChecks";
 import { Badge } from "@/components/shared/ui/Badge";
 import { Button } from "@/components/shared/ui/Button";
@@ -179,6 +180,15 @@ export function PatientDetailModal({
                 ) : null}
               </div>
             ) : null}
+
+            <Link
+              href={`/laboratorio?patientId=${patient.id}`}
+              onClick={onClose}
+              className="border-primary-border bg-primary-soft text-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-primary inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <FlaskConical className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+              <span>Laboratorio</span>
+            </Link>
 
             <Button
               size="sm"

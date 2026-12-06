@@ -29,6 +29,7 @@ import {
   togglePendingStep,
 } from "@/lib/workflow";
 import type { FamilyContactRecord, FamilyNotifyStatus } from "@/types/family";
+import type { LabRecord, NewLabRecordPayload } from "@/types/lab";
 import type { Patient, PatientSide } from "@/types/patient";
 import type {
   PendingAttachment,
@@ -52,6 +53,7 @@ export interface PendingStoreContextValue {
   tasks: PendingTask[];
   familyRecords: Record<string, FamilyContactRecord>;
   reports: ClinicalReport[];
+  labRecords: LabRecord[];
   addPendingToPatient: (
     patientId: string,
     title: string,
@@ -107,6 +109,12 @@ export interface PendingStoreContextValue {
     payload: { patientId?: string; date: string; contentHtml: string },
   ) => void;
   deleteReport: (reportId: string) => void;
+  addLabRecord: (payload: NewLabRecordPayload) => string;
+  updateLabRecord: (
+    recordId: string,
+    payload: Omit<NewLabRecordPayload, "patientId">,
+  ) => void;
+  deleteLabRecord: (recordId: string) => void;
   resetDemoData: () => void;
 }
 
@@ -423,6 +431,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
         tasks: prev.tasks.filter((t) => t.patientId !== patientId),
         familyRecords: nextFamilyRecords,
         reports: prev.reports.filter((r) => r.patientId !== patientId),
+        labRecords: prev.labRecords.filter((l) => l.patientId !== patientId),
       };
     });
   }, []);
@@ -614,6 +623,57 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const addLabRecord = useCallback((payload: NewLabRecordPayload) => {
+    const id = createId("lab");
+    const newRecord: LabRecord = {
+      id,
+      patientId: payload.patientId,
+      panelId: payload.panelId,
+      panelTitle: payload.panelTitle.trim() || "Laboratorio",
+      collectedAt: payload.collectedAt,
+      source: payload.source ?? "manual",
+      notes: payload.notes?.trim() || undefined,
+      attachmentId: payload.attachmentId,
+      results: payload.results,
+      createdAt: new Date().toISOString(),
+    };
+    updateAppStore((prev) => ({
+      ...prev,
+      labRecords: [newRecord, ...prev.labRecords],
+    }));
+    return id;
+  }, []);
+
+  const updateLabRecord = useCallback(
+    (recordId: string, payload: Omit<NewLabRecordPayload, "patientId">) => {
+      updateAppStore((prev) => ({
+        ...prev,
+        labRecords: prev.labRecords.map((record) =>
+          record.id === recordId
+            ? {
+                ...record,
+                panelId: payload.panelId,
+                panelTitle: payload.panelTitle.trim() || record.panelTitle,
+                collectedAt: payload.collectedAt,
+                source: payload.source ?? record.source,
+                notes: payload.notes?.trim() || undefined,
+                attachmentId: payload.attachmentId,
+                results: payload.results,
+              }
+            : record,
+        ),
+      }));
+    },
+    [],
+  );
+
+  const deleteLabRecord = useCallback((recordId: string) => {
+    updateAppStore((prev) => ({
+      ...prev,
+      labRecords: prev.labRecords.filter((record) => record.id !== recordId),
+    }));
+  }, []);
+
   const resetDemoData = useCallback(() => {
     void clearAllAttachmentBlobs();
     updateAppStore(() => INITIAL_SEED_DATA);
@@ -625,6 +685,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       tasks: state.tasks,
       familyRecords: state.familyRecords,
       reports: state.reports,
+      labRecords: state.labRecords,
       addPendingToPatient,
       addAttachmentsToTask,
       removeAttachmentFromTask,
@@ -646,6 +707,9 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       addReport,
       updateReport,
       deleteReport,
+      addLabRecord,
+      updateLabRecord,
+      deleteLabRecord,
       resetDemoData,
     }),
     [
@@ -653,6 +717,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       state.tasks,
       state.familyRecords,
       state.reports,
+      state.labRecords,
       addPendingToPatient,
       addAttachmentsToTask,
       removeAttachmentFromTask,
@@ -674,6 +739,9 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       addReport,
       updateReport,
       deleteReport,
+      addLabRecord,
+      updateLabRecord,
+      deleteLabRecord,
       resetDemoData,
     ],
   );

@@ -14,6 +14,7 @@ export const APP_STORE_STORAGE_KEY = "lista-pendientes:store:v1";
 const DEMO_SEED_MIGRATION_KEY = "lista-pendientes:demo-seed:v2";
 const SIDE_SEED_MIGRATION_KEY = "lista-pendientes:side-seed:v3";
 const HCL_SEED_MIGRATION_KEY = "lista-pendientes:hcl-seed:v4";
+const LAB_SEED_MIGRATION_KEY = "lista-pendientes:lab-seed:v5";
 
 function applyOneTimeDemoBackfill(state: AppStoreState): AppStoreState {
   if (typeof window === "undefined") return state;
@@ -140,6 +141,36 @@ function applyOneTimeHclBackfill(state: AppStoreState): AppStoreState {
   }
 }
 
+function applyOneTimeLabBackfill(state: AppStoreState): AppStoreState {
+  if (typeof window === "undefined") return state;
+  try {
+    if (window.localStorage.getItem(LAB_SEED_MIGRATION_KEY) === "1") {
+      return state;
+    }
+
+    const existingIds = new Set(state.patients.map((patient) => patient.id));
+    const seedLabs = INITIAL_SEED_DATA.labRecords.filter((record) =>
+      existingIds.has(record.patientId),
+    );
+    const nextLabRecords =
+      state.labRecords.length > 0 ? state.labRecords : seedLabs;
+
+    const migratedState: AppStoreState = {
+      ...state,
+      labRecords: nextLabRecords,
+    };
+
+    window.localStorage.setItem(
+      APP_STORE_STORAGE_KEY,
+      JSON.stringify(migratedState),
+    );
+    window.localStorage.setItem(LAB_SEED_MIGRATION_KEY, "1");
+    return migratedState;
+  } catch {
+    return state;
+  }
+}
+
 export function loadAppStoreState(): AppStoreState {
   if (typeof window === "undefined") return INITIAL_SEED_DATA;
   try {
@@ -148,20 +179,26 @@ export function loadAppStoreState(): AppStoreState {
       window.localStorage.setItem(DEMO_SEED_MIGRATION_KEY, "1");
       window.localStorage.setItem(SIDE_SEED_MIGRATION_KEY, "1");
       window.localStorage.setItem(HCL_SEED_MIGRATION_KEY, "1");
+      window.localStorage.setItem(LAB_SEED_MIGRATION_KEY, "1");
       return INITIAL_SEED_DATA;
     }
     const parsed = JSON.parse(raw) as Partial<AppStoreState>;
     if (!Array.isArray(parsed.patients) || !Array.isArray(parsed.tasks)) {
       return INITIAL_SEED_DATA;
     }
-    return applyOneTimeHclBackfill(
-      applyOneTimeSideBackfill(
-        applyOneTimeDemoBackfill({
-          patients: parsed.patients,
-          tasks: parsed.tasks,
-          familyRecords: parsed.familyRecords ?? {},
-          reports: Array.isArray(parsed.reports) ? parsed.reports : [],
-        }),
+    return applyOneTimeLabBackfill(
+      applyOneTimeHclBackfill(
+        applyOneTimeSideBackfill(
+          applyOneTimeDemoBackfill({
+            patients: parsed.patients,
+            tasks: parsed.tasks,
+            familyRecords: parsed.familyRecords ?? {},
+            reports: Array.isArray(parsed.reports) ? parsed.reports : [],
+            labRecords: Array.isArray(parsed.labRecords)
+              ? parsed.labRecords
+              : [],
+          }),
+        ),
       ),
     );
   } catch {
