@@ -1,60 +1,98 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlertTriangle,
-  ArrowLeft,
-  CalendarClock,
-  ClipboardList,
   FlaskConical,
-  Pencil,
   Plus,
+  Search,
   Table2,
-  Trash2,
+  TrendingUp,
+  X,
 } from "lucide-react";
 import { Badge } from "@/components/shared/ui/Badge";
 import { Button } from "@/components/shared/ui/Button";
 import { Card } from "@/components/shared/ui/Card";
 import { EmptyState } from "@/components/shared/ui/EmptyState";
+import { Input } from "@/components/shared/ui/Input";
 import { LabMatrixTable } from "@/components/test-results/LabMatrixTable";
 import { LabTrendChart } from "@/components/test-results/LabTrendChart";
 import { cn } from "@/lib/cn";
 import {
-  formatLabDateTimeFull,
   formatLabValue,
-  getLabFlagLabel,
+  formatReferenceRange,
+  getParameterTrendSeries,
   getPatientAvailableParameters,
-  isAbnormalFlag,
   isCriticalFlag,
 } from "@/lib/labAnalytics";
-import { getLabParameter } from "@/lib/labCatalog";
-import type { LabRecord } from "@/types/lab";
+import { normalizeSearchText } from "@/lib/workflow";
+import type { LabFlag, LabRecord, NewLabRecordPayload } from "@/types/lab";
 
-type LabSubView = "history" | "matrix" | "trends";
+type LabSubView = "matrix" | "trends";
 
 export interface LabPanelViewProps {
+  patientId: string;
   records: readonly LabRecord[];
   onOpenNewResult: (presetPanelId?: string) => void;
+  onQuickCreateRecord: (payload: NewLabRecordPayload) => void;
   onEditRecord: (record: LabRecord) => void;
   onDeleteRecord: (recordId: string) => void;
 }
 
+function getFlagBadgeVariant(flag: LabFlag): "done" | "pending" | "alert" {
+  if (flag === "normal") return "done";
+  if (isCriticalFlag(flag)) return "alert";
+  return "pending";
+}
+
 export function LabPanelView({
+  patientId,
   records,
   onOpenNewResult,
+  onQuickCreateRecord,
   onEditRecord,
   onDeleteRecord,
 }: LabPanelViewProps) {
-  const [subView, setSubView] = useState<LabSubView>("history");
-  const [previousView, setPreviousView] = useState<"history" | "matrix">(
-    "history",
-  );
+  const [subView, setSubView] = useState<LabSubView>("matrix");
   const [selectedParamId, setSelectedParamId] = useState<string>("hb");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isSearchOpen) return;
+    function handleOutsideClick(event: MouseEvent) {
+      if (
+        searchBoxRef.current &&
+        !searchBoxRef.current.contains(event.target as Node)
+      ) {
+        setIsSearchOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, [isSearchOpen]);
 
   const availableParameters = useMemo(
     () => getPatientAvailableParameters(records),
     [records],
   );
+
+  const matchingParameters = useMemo(() => {
+    const normalized = normalizeSearchText(searchQuery);
+    const list = !normalized
+      ? [...availableParameters]
+      : availableParameters.filter((param) => {
+          const searchable = normalizeSearchText(
+            `${param.name} ${param.shortName} ${param.aliases.join(" ")}`,
+          );
+          return searchable.includes(normalized);
+        });
+    return list.sort((a, b) =>
+      a.name.localeCompare(b.name, "es", { sensitivity: "base" }),
+    );
+  }, [availableParameters, searchQuery]);
 
   const effectiveParamId = useMemo(() => {
     if (availableParameters.some((p) => p.id === selectedParamId)) {
@@ -69,7 +107,7 @@ export function LabPanelView({
         <EmptyState
           icon={<FlaskConical className="h-7 w-7" strokeWidth={1.75} />}
           title="Sin resultados de laboratorio registrados"
-          description="Agrega el primer resultado de laboratorio para habilitar los controles, la sábana evolutiva y las tendencias interactivas."
+          description="Agrega el primer resultado de laboratorio para habilitar la sábana evolutiva y las tendencias interactivas."
           action={
             <Button onClick={() => onOpenNewResult("hemograma")}>
               <Plus className="h-4 w-4" strokeWidth={2} />
@@ -82,44 +120,52 @@ export function LabPanelView({
   }
 
   function handleInspectTrend(parameterId: string) {
-    if (subView === "history" || subView === "matrix") {
-      setPreviousView(subView);
-    }
     setSelectedParamId(parameterId);
     setSubView("trends");
+    setIsSearchOpen(false);
+  }
+
+  function handlePickParameter(paramId: string) {
+    setSelectedParamId(paramId);
+    setSearchQuery("");
+    setIsSearchOpen(false);
+  }
+
+  function handleSearchChange(nextQuery: string) {
+    setSearchQuery(nextQuery);
+    if (subView === "trends") {
+      setIsSearchOpen(true);
+      const normalized = normalizeSearchText(nextQuery);
+      if (!normalized) return;
+      const firstMatch = availableParameters.find((param) =>
+        normalizeSearchText(
+          `${param.name} ${param.shortName} ${param.aliases.join(" ")}`,
+        ).includes(normalized),
+      );
+      if (firstMatch && firstMatch.id !== effectiveParamId) {
+        setSelectedParamId(firstMatch.id);
+      }
+    }
   }
 
   return (
     <div className="space-y-4">
-      {/* Barra única: Controles (primero) | Sábana Evolutiva + Alertas + Agregar Nuevo Resultado */}
+      {/* Barra superior: Tendencias | Sábana Evolutiva + Buscador dinámico + Agregar Nuevo Resultado */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
           <div
-            className="border-border bg-surface inline-flex flex-wrap items-center gap-1 rounded-2xl border p-1 shadow-xs"
+            className="border-border bg-surface inline-flex shrink-0 flex-wrap items-center gap-1 rounded-2xl border p-1 shadow-xs"
             role="tablist"
             aria-label="Vistas de laboratorio"
           >
             <button
               type="button"
               role="tab"
-              aria-selected={subView === "history"}
-              onClick={() => setSubView("history")}
-              className={cn(
-                "inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all",
-                subView === "history"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
-            >
-              <ClipboardList className="h-3.5 w-3.5" strokeWidth={2} />
-              <span>Controles ({records.length})</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
               aria-selected={subView === "matrix"}
-              onClick={() => setSubView("matrix")}
+              onClick={() => {
+                setSubView("matrix");
+                setIsSearchOpen(false);
+              }}
               className={cn(
                 "inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all",
                 subView === "matrix"
@@ -130,21 +176,139 @@ export function LabPanelView({
               <Table2 className="h-3.5 w-3.5" strokeWidth={2} />
               <span>Sábana Evolutiva</span>
             </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subView === "trends"}
+              onClick={() => {
+                setSubView("trends");
+                setIsSearchOpen(false);
+              }}
+              className={cn(
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-all",
+                subView === "trends"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              <TrendingUp className="h-3.5 w-3.5" strokeWidth={2} />
+              <span>Tendencias</span>
+            </button>
           </div>
 
-          {subView === "trends" ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setSubView(previousView)}
-            >
-              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} />
-              <span>
-                Volver a{" "}
-                {previousView === "matrix" ? "Sábana Evolutiva" : "Controles"}
-              </span>
-            </Button>
-          ) : null}
+          {/* Buscador dinámico contextual (Tendencias o Sábana Evolutiva) */}
+          <div
+            ref={searchBoxRef}
+            className="relative min-w-[220px] flex-1 sm:max-w-sm"
+          >
+            <Search
+              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
+              strokeWidth={1.75}
+            />
+            <Input
+              type="text"
+              value={searchQuery}
+              onFocus={() => {
+                if (subView === "trends") setIsSearchOpen(true);
+              }}
+              onChange={(event) => handleSearchChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (
+                  subView === "trends" &&
+                  event.key === "Enter" &&
+                  matchingParameters.length > 0
+                ) {
+                  event.preventDefault();
+                  handlePickParameter(matchingParameters[0].id);
+                } else if (event.key === "Escape") {
+                  setIsSearchOpen(false);
+                }
+              }}
+              placeholder="Buscar examen (Hemoglobina, Glucosa, PCR)..."
+              aria-label="Buscar o filtrar examen de laboratorio"
+              aria-expanded={subView === "trends" ? isSearchOpen : undefined}
+              role={subView === "trends" ? "combobox" : undefined}
+              aria-controls={
+                subView === "trends" ? "lab-parameter-listbox" : undefined
+              }
+              className="bg-surface py-2 pr-8 pl-9 text-xs sm:text-sm"
+            />
+            {searchQuery ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery("");
+                  if (subView === "trends") setIsSearchOpen(true);
+                }}
+                aria-label="Limpiar búsqueda de examen"
+                className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer p-1"
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={2} />
+              </button>
+            ) : null}
+
+            {subView === "trends" && isSearchOpen ? (
+              <div
+                id="lab-parameter-listbox"
+                role="listbox"
+                className="border-border bg-surface animate-fade-up absolute right-0 left-0 z-30 mt-1.5 max-h-64 overflow-y-auto rounded-2xl border p-1.5 shadow-xl"
+              >
+                {matchingParameters.length === 0 ? (
+                  <div className="text-muted-foreground px-3 py-3 text-center text-xs">
+                    No se encontraron resultados para &ldquo;{searchQuery}
+                    &rdquo;.
+                  </div>
+                ) : (
+                  matchingParameters.map((param) => {
+                    const selected = param.id === effectiveParamId;
+                    const paramSeries = getParameterTrendSeries(
+                      records,
+                      param.id,
+                      "all",
+                    );
+                    const latest = paramSeries.at(-1);
+
+                    return (
+                      <button
+                        key={param.id}
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        onClick={() => handlePickParameter(param.id)}
+                        className={cn(
+                          "flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 text-left transition-colors",
+                          selected
+                            ? "bg-primary-soft text-primary font-semibold"
+                            : "hover:bg-muted text-foreground",
+                        )}
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold">
+                            {param.name}
+                          </div>
+                          <div className="text-muted-foreground text-[11px] tabular-nums">
+                            Ref: {formatReferenceRange(param)} ·{" "}
+                            {paramSeries.length}{" "}
+                            {paramSeries.length === 1 ? "toma" : "tomas"}
+                          </div>
+                        </div>
+                        {latest ? (
+                          <Badge
+                            variant={getFlagBadgeVariant(latest.flag)}
+                            className="shrink-0 tabular-nums"
+                          >
+                            {formatLabValue(latest.value, param.decimals)}{" "}
+                            {param.unit}
+                          </Badge>
+                        ) : null}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            ) : null}
+          </div>
         </div>
 
         <Button onClick={() => onOpenNewResult("hemograma")}>
@@ -153,148 +317,28 @@ export function LabPanelView({
         </Button>
       </div>
 
-      {/* Contenido activo en la página normal */}
-      {subView === "trends" ? (
+      {/* Vista activa */}
+      {subView === "matrix" ? (
+        <div key="matrix" className="animate-fade-up">
+          <LabMatrixTable
+            patientId={patientId}
+            records={records}
+            searchQuery={searchQuery}
+            onInspectParameterTrend={handleInspectTrend}
+            onQuickCreateRecord={onQuickCreateRecord}
+            onEditRecord={onEditRecord}
+            onDeleteRecord={onDeleteRecord}
+          />
+        </div>
+      ) : (
         <div key="trends" className="animate-fade-up">
           <LabTrendChart
+            patientId={patientId}
             records={records}
             availableParameters={availableParameters}
             selectedParameterId={effectiveParamId}
+            onQuickCreateRecord={onQuickCreateRecord}
             onOpenNewResult={onOpenNewResult}
-          />
-        </div>
-      ) : subView === "history" ? (
-        <div key="history" className="animate-fade-up space-y-3">
-          {records.map((record, idx) => {
-            const recordAbnormalCount = record.results.filter(
-              (item) => item.value !== null && isAbnormalFlag(item.flag),
-            ).length;
-            const recordCriticalCount = record.results.filter(
-              (item) => item.value !== null && isCriticalFlag(item.flag),
-            ).length;
-
-            return (
-              <Card
-                key={record.id}
-                style={{ animationDelay: `${idx * 35}ms` }}
-                className="animate-fade-up p-4"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2 pb-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-foreground text-sm font-bold">
-                        {record.panelTitle}
-                      </h3>
-                      <Badge variant="neutral" className="tabular-nums">
-                        <CalendarClock className="h-3 w-3" strokeWidth={1.75} />
-                        <span>{formatLabDateTimeFull(record.collectedAt)}</span>
-                      </Badge>
-                      {recordCriticalCount > 0 ? (
-                        <Badge variant="alert" className="tabular-nums">
-                          <AlertTriangle
-                            className="h-3 w-3"
-                            strokeWidth={2.25}
-                          />
-                          <span>
-                            {recordAbnormalCount} fuera de rango (
-                            {recordCriticalCount} crítico
-                            {recordCriticalCount === 1 ? "" : "s"})
-                          </span>
-                        </Badge>
-                      ) : recordAbnormalCount > 0 ? (
-                        <Badge variant="pending" className="tabular-nums">
-                          <AlertTriangle
-                            className="h-3 w-3"
-                            strokeWidth={2.25}
-                          />
-                          <span>{recordAbnormalCount} fuera de rango</span>
-                        </Badge>
-                      ) : null}
-                    </div>
-                    {record.notes ? (
-                      <p className="text-muted-foreground mt-1 text-xs">
-                        {record.notes}
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onEditRecord(record)}
-                    >
-                      <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} />
-                      <span>Editar</span>
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="alert"
-                      onClick={() => onDeleteRecord(record.id)}
-                      aria-label={`Eliminar control ${record.panelTitle}`}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                  {record.results.map((item) => {
-                    const def = getLabParameter(item.parameterId);
-                    if (!def || item.value === null) return null;
-                    return (
-                      <button
-                        key={item.parameterId}
-                        type="button"
-                        onClick={() => handleInspectTrend(item.parameterId)}
-                        title={`Ver tendencia de ${def.name}`}
-                        className={cn(
-                          "cursor-pointer rounded-xl border p-2.5 text-left transition-all hover:-translate-y-0.5 hover:shadow-xs",
-                          item.flag === "normal"
-                            ? "border-border bg-muted/40 hover:border-primary-border"
-                            : isCriticalFlag(item.flag)
-                              ? "border-status-alert-border bg-status-alert-soft/60"
-                              : "border-status-pending-border bg-status-pending-soft/60",
-                        )}
-                      >
-                        <div className="text-muted-foreground truncate text-[11px] font-semibold">
-                          {def.name}
-                        </div>
-                        <div className="mt-0.5 flex items-baseline justify-between gap-1">
-                          <span className="text-foreground text-sm font-bold tabular-nums">
-                            {formatLabValue(item.value, def.decimals)}{" "}
-                            <span className="text-muted-foreground text-[11px] font-normal">
-                              {def.unit}
-                            </span>
-                          </span>
-                          {item.flag !== "normal" ? (
-                            <span
-                              className={cn(
-                                "text-[10px] font-bold",
-                                isCriticalFlag(item.flag)
-                                  ? "text-status-alert"
-                                  : "text-status-pending",
-                              )}
-                            >
-                              {getLabFlagLabel(item.flag)}
-                            </span>
-                          ) : null}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      ) : (
-        <div key="matrix" className="animate-fade-up">
-          <LabMatrixTable
-            records={records}
-            onInspectParameterTrend={handleInspectTrend}
-            onEditRecord={onEditRecord}
-            onDeleteRecord={onDeleteRecord}
           />
         </div>
       )}

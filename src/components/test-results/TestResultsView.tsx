@@ -103,8 +103,10 @@ export function TestResultsView() {
         <>
           <LabPanelView
             key={`lab-${activePatient.id}`}
+            patientId={activePatient.id}
             records={activePatientLabRecords}
             onOpenNewResult={handleOpenNewResult}
+            onQuickCreateRecord={addLabRecord}
             onEditRecord={handleEditRecord}
             onDeleteRecord={deleteLabRecord}
           />

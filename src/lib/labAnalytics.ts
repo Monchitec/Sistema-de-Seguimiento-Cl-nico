@@ -109,7 +109,7 @@ export function formatLabDateTimeShort(isoDateTime: string): string {
 export function formatLabDateShort(isoDateTime: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(isoDateTime);
   if (!match) return isoDateTime;
-  return `${match[3]}/${match[2]}`;
+  return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
 export function formatLabTimeShort(isoDateTime: string): string {

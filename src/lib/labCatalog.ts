@@ -5,7 +5,7 @@ import type {
 } from "@/types/lab";
 
 export const LAB_CATEGORY_LABELS: Record<LabCategory, string> = {
-  hematology: "Hematología",
+  hematology: "Hemograma",
   biochemistry: "Bioquímica y Electrolitos",
   hepatic: "Perfil Hepático",
   coagulation: "Coagulación",
