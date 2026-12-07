@@ -163,6 +163,8 @@ export function PendingListView() {
   );
   const [isNewPatientModalOpen, setIsNewPatientModalOpen] = useState(false);
   const [editingPatientId, setEditingPatientId] = useState<string | null>(null);
+  const [notePatientId, setNotePatientId] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState("");
   const [deletingPatientId, setDeletingPatientId] = useState<string | null>(
     null,
   );
@@ -170,10 +172,26 @@ export function PendingListView() {
   const [printGeneratedAt, setPrintGeneratedAt] = useState("");
   const [modalDefaultDate, setModalDefaultDate] = useState("2026-12-03");
 
+  const tabYearPatients = useMemo(
+    () =>
+      activeTab === "all"
+        ? yearPatients
+        : yearPatients.filter((patient) => patient.side === activeTab),
+    [yearPatients, activeTab],
+  );
+
+  const hospitalizedCount = useMemo(
+    () =>
+      tabYearPatients.filter((patient) => patient.status !== "discharged")
+        .length,
+    [tabYearPatients],
+  );
+
   const dischargedCount = useMemo(
     () =>
-      yearPatients.filter((patient) => patient.status === "discharged").length,
-    [yearPatients],
+      tabYearPatients.filter((patient) => patient.status === "discharged")
+        .length,
+    [tabYearPatients],
   );
 
   const stayFilteredPatients = useMemo(
@@ -633,9 +651,6 @@ export function PendingListView() {
                     </span>
                   )}
 
-                  <span className="clinical-folder-tab-count">
-                    {sideCounts[tab.key]}
-                  </span>
                 </span>
 
                 {/* Ala derecha inclinada */}
@@ -677,6 +692,7 @@ export function PendingListView() {
               onDensityChange={setRowDensity}
               stayFilter={stayFilter}
               onStayFilterChange={setStayFilter}
+              hospitalizedCount={hospitalizedCount}
               dischargedCount={dischargedCount}
               availableBedsCount={availableBedsForTab.length}
               onOpenAvailableBeds={() => setIsAvailableBedsModalOpen(true)}
@@ -831,6 +847,11 @@ export function PendingListView() {
                               handleOpenAttachments(id)
                             }
                             onEditPatient={(id) => setEditingPatientId(id)}
+                      onOpenAdmissionNote={(id) => {
+                        const target = patients.find((p) => p.id === id);
+                        setNotePatientId(id);
+                        setNoteDraft(target?.admissionNote ?? "");
+                      }}
                             onDeletePatient={(id) => setDeletingPatientId(id)}
                             onDischargePatient={(id) =>
                               setDischargingPatientId(id)
@@ -881,6 +902,11 @@ export function PendingListView() {
                         onAddPending={handleOpenAddPendingForPatient}
                         onViewAttachments={(id) => handleOpenAttachments(id)}
                         onEditPatient={(id) => setEditingPatientId(id)}
+                      onOpenAdmissionNote={(id) => {
+                        const target = patients.find((p) => p.id === id);
+                        setNotePatientId(id);
+                        setNoteDraft(target?.admissionNote ?? "");
+                      }}
                         onDeletePatient={(id) => setDeletingPatientId(id)}
                         onDischargePatient={(id) => setDischargingPatientId(id)}
                         onReadmitPatient={(id) => {
@@ -1093,6 +1119,77 @@ export function PendingListView() {
             </div>
           </div>
         ) : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(notePatientId)}
+        onClose={() => setNotePatientId(null)}
+        size="md"
+        title="Nota de Ingreso"
+        subtitle={(() => {
+          const target = patients.find((p) => p.id === notePatientId);
+          return target
+            ? `${target.paternalLastName} ${target.maternalLastName}, ${target.firstName} · HCL ${target.dni}`
+            : undefined;
+        })()}
+      >
+        <div className="space-y-3">
+          <textarea
+            rows={4}
+            value={noteDraft}
+            onChange={(event) => setNoteDraft(event.target.value)}
+            placeholder="Escribe la nota de ingreso..."
+            className="border-border bg-card text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:ring-primary/20 w-full rounded-xl border px-3 py-2 text-sm transition-colors focus:ring-2 focus:outline-none"
+          />
+          <div className="flex items-center justify-between gap-2">
+            {noteDraft.trim().length > 0 ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-status-alert hover:bg-status-alert-soft"
+                onClick={() => {
+                  const target = patients.find((p) => p.id === notePatientId);
+                  if (target) {
+                    updatePatient(target.id, {
+                      ...target,
+                      admissionNote: undefined,
+                    });
+                  }
+                  setNotePatientId(null);
+                }}
+              >
+                Eliminar nota
+              </Button>
+            ) : (
+              <span />
+            )}
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setNotePatientId(null)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  const target = patients.find((p) => p.id === notePatientId);
+                  if (target) {
+                    updatePatient(target.id, {
+                      ...target,
+                      admissionNote: noteDraft.trim() || undefined,
+                    });
+                  }
+                  setNotePatientId(null);
+                }}
+              >
+                Guardar
+              </Button>
+            </div>
+          </div>
+        </div>
       </Modal>
 
       <AddPendingModal

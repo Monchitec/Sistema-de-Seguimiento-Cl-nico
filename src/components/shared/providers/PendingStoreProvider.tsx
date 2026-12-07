@@ -63,6 +63,7 @@ export interface NewPatientPayload {
   maritalStatus?: MaritalStatus;
   address?: string;
   sex?: PatientSex;
+  admissionNote?: string;
 }
 
 function normalizePatientPayload(
@@ -83,6 +84,7 @@ function normalizePatientPayload(
     maritalStatus: patientData.maritalStatus,
     address: patientData.address?.trim() || undefined,
     sex: patientData.sex,
+    admissionNote: patientData.admissionNote?.trim() || undefined,
   };
 }
 

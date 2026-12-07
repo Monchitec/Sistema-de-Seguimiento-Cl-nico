@@ -29,6 +29,7 @@ export interface PendingFiltersBarProps {
   onDensityChange: (value: RowDensity) => void;
   stayFilter: PatientStatus;
   onStayFilterChange: (value: PatientStatus) => void;
+  hospitalizedCount: number;
   dischargedCount: number;
   availableBedsCount: number;
   onOpenAvailableBeds: () => void;
@@ -104,6 +105,7 @@ export function PendingFiltersBar({
   onDensityChange,
   stayFilter,
   onStayFilterChange,
+  hospitalizedCount,
   dischargedCount,
   availableBedsCount,
   onOpenAvailableBeds,
@@ -285,7 +287,7 @@ export function PendingFiltersBar({
                 : "text-muted-foreground hover:text-foreground font-medium",
             )}
           >
-            Hospitalizados
+            Hospitalizados ({hospitalizedCount})
           </button>
           <button
             type="button"

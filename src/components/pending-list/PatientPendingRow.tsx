@@ -11,6 +11,7 @@ import {
   Plus,
   RotateCcw,
   ScrollText,
+  StickyNote,
   Trash2,
 } from "lucide-react";
 import { Badge } from "@/components/shared/ui/Badge";
@@ -44,6 +45,7 @@ export interface PatientPendingRowProps {
   onDeletePatient: (patientId: string) => void;
   onDischargePatient?: (patientId: string) => void;
   onReadmitPatient?: (patientId: string) => void;
+  onOpenAdmissionNote?: (patientId: string) => void;
 }
 
 function renderStatusContent(tasks: PendingTask[], density: RowDensity) {
@@ -217,6 +219,7 @@ export function PatientPendingRow({
   onDeletePatient,
   onDischargePatient,
   onReadmitPatient,
+  onOpenAdmissionNote,
 }: PatientPendingRowProps) {
   const fullName = getPatientFullName(patient);
   const isDischarged = patient.status === "discharged";
@@ -239,18 +242,45 @@ export function PatientPendingRow({
             key={columnId}
             className={cn(highlightClass, "max-w-[180px] xl:max-w-[240px]")}
           >
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onViewProfile(patient.id);
-              }}
-              title={`Ver datos de ${fullName}`}
-              aria-label={`Ver datos de ${fullName}`}
-              className="text-foreground hover:text-primary focus-visible:ring-primary block max-w-full cursor-pointer truncate rounded text-left text-sm font-semibold transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
-            >
-              {fullName}
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onViewProfile(patient.id);
+                }}
+                title={`Ver datos de ${fullName}`}
+                aria-label={`Ver datos de ${fullName}`}
+                className="text-foreground hover:text-primary focus-visible:ring-primary min-w-0 flex-1 cursor-pointer truncate rounded text-left text-sm font-semibold transition-colors hover:underline focus-visible:ring-2 focus-visible:outline-none"
+              >
+                {fullName}
+              </button>
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onOpenAdmissionNote?.(patient.id);
+                }}
+                title={
+                  patient.admissionNote
+                    ? `Nota de Ingreso: ${patient.admissionNote}`
+                    : "Agregar nota de ingreso"
+                }
+                aria-label={
+                  patient.admissionNote
+                    ? `Ver o editar nota de ingreso de ${fullName}`
+                    : `Agregar nota de ingreso a ${fullName}`
+                }
+                className={cn(
+                  "hover:bg-amber-500/10 hover:text-amber-500 focus-visible:ring-amber-500 shrink-0 cursor-pointer rounded p-1 transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                  patient.admissionNote
+                    ? "text-amber-500"
+                    : "text-muted-foreground/45",
+                )}
+              >
+                <StickyNote className="h-3.5 w-3.5" strokeWidth={2} />
+              </button>
+            </div>
           </td>
         );
       case "dni":
@@ -468,6 +498,7 @@ export interface PatientPendingMobileCardProps {
   onDeletePatient: (patientId: string) => void;
   onDischargePatient?: (patientId: string) => void;
   onReadmitPatient?: (patientId: string) => void;
+  onOpenAdmissionNote?: (patientId: string) => void;
 }
 
 export function PatientPendingMobileCard({

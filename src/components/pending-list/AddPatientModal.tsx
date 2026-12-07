@@ -143,6 +143,9 @@ export function AddPatientModal({
   );
   const [phone, setPhone] = useState(editingPatient?.phone ?? "");
   const [address, setAddress] = useState(editingPatient?.address ?? "");
+  const [admissionNote, setAdmissionNote] = useState(
+    editingPatient?.admissionNote ?? "",
+  );
   const [includeFirstPending, setIncludeFirstPending] = useState(false);
   const [pendingTitle, setPendingTitle] = useState("");
   const [pendingDate, setPendingDate] = useState(defaultDate);
@@ -164,6 +167,7 @@ export function AddPatientModal({
     setMaritalStatus("");
     setPhone("");
     setAddress("");
+    setAdmissionNote("");
     setIncludeFirstPending(false);
     setPendingTitle("");
   }
@@ -199,6 +203,7 @@ export function AddPatientModal({
       maritalStatus: maritalStatus || undefined,
       address: address.trim() || undefined,
       sex,
+      admissionNote: admissionNote.trim() || undefined,
     };
 
     if (editingPatient && onUpdatePatient) {
@@ -726,6 +731,34 @@ export function AddPatientModal({
             ) : null}
           </div>
         ) : null}
+
+        <div className="pt-2">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label
+              htmlFor="patient-admission-note"
+              className="text-muted-foreground block text-xs font-semibold tracking-wide uppercase"
+            >
+              Nota de Ingreso (Opcional)
+            </label>
+            {admissionNote.trim().length > 0 ? (
+              <button
+                type="button"
+                onClick={() => setAdmissionNote("")}
+                className="text-status-alert hover:underline cursor-pointer text-[11px] font-medium"
+              >
+                Eliminar nota
+              </button>
+            ) : null}
+          </div>
+          <textarea
+            id="patient-admission-note"
+            rows={3}
+            value={admissionNote}
+            onChange={(event) => setAdmissionNote(event.target.value)}
+            placeholder="Observaciones iniciales al ingreso..."
+            className="border-border bg-card text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:ring-primary/20 w-full rounded-xl border px-3 py-2 text-sm transition-colors focus:ring-2 focus:outline-none"
+          />
+        </div>
       </form>
     </Modal>
   );
