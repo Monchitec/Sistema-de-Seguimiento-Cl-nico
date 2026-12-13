@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   ClipboardCheck,
+  ClipboardPlus,
   FileImage,
   FileText,
   FlaskConical,
@@ -14,6 +15,8 @@ import { PRIMARY_NAV_ITEMS, type NavIconKey } from "@/lib/navigation";
 
 function renderModuleIcon(icon: NavIconKey) {
   switch (icon) {
+    case "hc-ingreso":
+      return <ClipboardPlus className="h-6 w-6" strokeWidth={1.75} />;
     case "pending":
       return <ClipboardCheck className="h-6 w-6" strokeWidth={1.75} />;
     case "lab":

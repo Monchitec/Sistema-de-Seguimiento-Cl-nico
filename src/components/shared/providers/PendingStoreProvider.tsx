@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -31,6 +32,7 @@ import {
 } from "@/lib/workflow";
 import type { EpicrisisRecord } from "@/types/epicrisis";
 import type { FamilyContactRecord, FamilyNotifyStatus } from "@/types/family";
+import type { HcIngresoRecord } from "@/types/hcIngreso";
 import type { LabRecord, NewLabRecordPayload } from "@/types/lab";
 import type {
   HospitalBed,
@@ -99,6 +101,7 @@ export interface PendingStoreContextValue {
   reports: ClinicalReport[];
   labRecords: LabRecord[];
   epicrisisRecords: Record<string, EpicrisisRecord>;
+  hcIngresoRecords: Record<string, HcIngresoRecord>;
   beds: HospitalBed[];
   addPendingToPatient: (
     patientId: string,
@@ -169,6 +172,8 @@ export interface PendingStoreContextValue {
   deleteLabRecord: (recordId: string) => void;
   saveEpicrisis: (record: EpicrisisRecord) => void;
   clearEpicrisis: (patientId: string) => void;
+  saveHcIngreso: (record: HcIngresoRecord) => void;
+  clearHcIngreso: (patientId: string) => void;
   addBed: (bedLabel: string, side: PatientSide) => void;
   removeBed: (bedId: string) => void;
   resetDemoData: () => void;
@@ -248,6 +253,22 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       (patient) => patient.admissionDate?.slice(0, 4) === admissionYearFilter,
     );
   }, [state.patients, admissionYearFilter]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (
+      Object.keys(state.hcIngresoRecords ?? {}).length === 0 &&
+      !window.localStorage.getItem("ssc:hc-template-seeded-v2") &&
+      INITIAL_SEED_DATA.hcIngresoRecords &&
+      Object.keys(INITIAL_SEED_DATA.hcIngresoRecords).length > 0
+    ) {
+      window.localStorage.setItem("ssc:hc-template-seeded-v2", "1");
+      updateAppStore((prev) => ({
+        ...prev,
+        hcIngresoRecords: INITIAL_SEED_DATA.hcIngresoRecords,
+      }));
+    }
+  }, [state.hcIngresoRecords]);
 
   const addPendingToPatient = useCallback(
     (
@@ -500,6 +521,8 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       delete nextFamilyRecords[patientId];
       const nextEpicrisisRecords = { ...prev.epicrisisRecords };
       delete nextEpicrisisRecords[patientId];
+      const nextHcIngresoRecords = { ...(prev.hcIngresoRecords ?? {}) };
+      delete nextHcIngresoRecords[patientId];
       return {
         ...prev,
         patients: prev.patients.filter((p) => p.id !== patientId),
@@ -508,6 +531,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
         reports: prev.reports.filter((r) => r.patientId !== patientId),
         labRecords: prev.labRecords.filter((l) => l.patientId !== patientId),
         epicrisisRecords: nextEpicrisisRecords,
+        hcIngresoRecords: nextHcIngresoRecords,
       };
     });
   }, []);
@@ -829,6 +853,31 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const saveHcIngreso = useCallback((record: HcIngresoRecord) => {
+    const stampedRecord: HcIngresoRecord = {
+      ...record,
+      updatedAt: formatTimestampLabel(new Date()),
+    };
+    updateAppStore((prev) => ({
+      ...prev,
+      hcIngresoRecords: {
+        ...(prev.hcIngresoRecords ?? {}),
+        [record.patientId]: stampedRecord,
+      },
+    }));
+  }, []);
+
+  const clearHcIngreso = useCallback((patientId: string) => {
+    updateAppStore((prev) => {
+      const nextHcIngresoRecords = { ...(prev.hcIngresoRecords ?? {}) };
+      delete nextHcIngresoRecords[patientId];
+      return {
+        ...prev,
+        hcIngresoRecords: nextHcIngresoRecords,
+      };
+    });
+  }, []);
+
   const addBed = useCallback((bedLabel: string, side: PatientSide) => {
     const clean = bedLabel.trim();
     if (!clean) return;
@@ -880,6 +929,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       reports: state.reports,
       labRecords: state.labRecords,
       epicrisisRecords: state.epicrisisRecords,
+      hcIngresoRecords: state.hcIngresoRecords ?? {},
       beds: state.beds ?? [],
       addPendingToPatient,
       addAttachmentsToTask,
@@ -909,6 +959,8 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       deleteLabRecord,
       saveEpicrisis,
       clearEpicrisis,
+      saveHcIngreso,
+      clearHcIngreso,
       addBed,
       removeBed,
       resetDemoData,
@@ -923,6 +975,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       state.reports,
       state.labRecords,
       state.epicrisisRecords,
+      state.hcIngresoRecords,
       state.beds,
       addPendingToPatient,
       addAttachmentsToTask,
@@ -952,6 +1005,8 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       deleteLabRecord,
       saveEpicrisis,
       clearEpicrisis,
+      saveHcIngreso,
+      clearHcIngreso,
       addBed,
       removeBed,
       resetDemoData,

@@ -2,6 +2,10 @@ import { evaluateLabFlag } from "@/lib/labAnalytics";
 import { getLabParameter } from "@/lib/labCatalog";
 import type { EpicrisisRecord } from "@/types/epicrisis";
 import type { FamilyContactRecord } from "@/types/family";
+import {
+  createDefaultHcIngresoRecord,
+  type HcIngresoRecord,
+} from "@/types/hcIngreso";
 import type { LabMeasurement, LabRecord } from "@/types/lab";
 import type { HospitalBed, Patient } from "@/types/patient";
 import type { PendingTask } from "@/types/pending";
@@ -14,6 +18,7 @@ export interface AppStoreState {
   reports: ClinicalReport[];
   labRecords: LabRecord[];
   epicrisisRecords: Record<string, EpicrisisRecord>;
+  hcIngresoRecords?: Record<string, HcIngresoRecord>;
   beds?: HospitalBed[];
 }
 
@@ -673,5 +678,84 @@ export const INITIAL_SEED_DATA: AppStoreState = {
     },
   ],
   epicrisisRecords: {},
+  hcIngresoRecords: {},
   beds: INITIAL_HOSPITAL_BEDS,
+};
+
+const p1 = INITIAL_SEED_DATA.patients[0]!;
+const p2 = INITIAL_SEED_DATA.patients[1]!;
+
+INITIAL_SEED_DATA.hcIngresoRecords = {
+  [p1.id]: {
+    ...createDefaultHcIngresoRecord(p1),
+    updatedAt: "2026-12-01 10:30",
+    creationDate: "2026-12-01",
+    creationTime: "10:30",
+    wardAdmissionDate: "2026-12-01",
+    section: "2BE · Lado A",
+    bedLabel: "Cama 611",
+    mainSymptoms: "Disnea progresiva, tos productiva y alza térmica.",
+    chronologicalStory:
+      "Paciente mujer de 52 años con antecedente de diabetes mellitus tipo 2, quien 5 días antes del ingreso presenta tos con expectoración amarillenta, sensación de alza térmica no cuantificada y disnea a medianos esfuerzos.",
+    diagnoses: [
+      {
+        id: "hc-dx-1",
+        diagnosis: "Neumonía adquirida en la comunidad",
+        cie10: "J18.9",
+      },
+      {
+        id: "hc-dx-2",
+        diagnosis: "Diabetes mellitus tipo 2 descompensada",
+        cie10: "E11.65",
+      },
+    ],
+    workPlan: [
+      {
+        id: "hc-wp-1",
+        description: "Hidratación endovenosa y antibioticoterapia empírica",
+        date: "2026-12-01",
+      },
+      {
+        id: "hc-wp-2",
+        description: "Control de glucosa seriada y perfil infeccioso",
+        date: "2026-12-01",
+      },
+    ],
+  },
+  [p2.id]: {
+    ...createDefaultHcIngresoRecord(p2),
+    updatedAt: "2026-12-02 15:15",
+    creationDate: "2026-12-02",
+    creationTime: "15:15",
+    wardAdmissionDate: "2026-12-02",
+    section: "2BE · Lado A",
+    bedLabel: "Cama 613",
+    mainSymptoms: "Dolor abdominal en hipocondrio derecho y náuseas.",
+    chronologicalStory:
+      "Paciente varón de 64 años con antecedente de hipertensión arterial, que inicia cuadro hace 48 horas con dolor tipo cólico en hipocondrio derecho irradiado a dorso, acompañado de náuseas e intolerancia oral.",
+    diagnoses: [
+      {
+        id: "hc-dx-3",
+        diagnosis: "Colecistitis aguda litiásica",
+        cie10: "K80.0",
+      },
+      {
+        id: "hc-dx-4",
+        diagnosis: "Hipertensión arterial esencial",
+        cie10: "I10",
+      },
+    ],
+    workPlan: [
+      {
+        id: "hc-wp-3",
+        description: "NPO, hidratación parenteral y analgesia",
+        date: "2026-12-02",
+      },
+      {
+        id: "hc-wp-4",
+        description: "Ecografía abdominal y evaluación por Cirugía General",
+        date: "2026-12-02",
+      },
+    ],
+  },
 };

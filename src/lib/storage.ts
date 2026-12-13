@@ -383,6 +383,25 @@ export function loadAppStoreState(): AppStoreState {
                     typeof parsed.epicrisisRecords === "object"
                       ? parsed.epicrisisRecords
                       : {},
+                  hcIngresoRecords: (() => {
+                    const existing =
+                      parsed.hcIngresoRecords &&
+                      typeof parsed.hcIngresoRecords === "object"
+                        ? parsed.hcIngresoRecords
+                        : {};
+                    if (
+                      Object.keys(existing).length === 0 &&
+                      typeof window !== "undefined" &&
+                      !window.localStorage.getItem("ssc:hc-template-seeded")
+                    ) {
+                      window.localStorage.setItem(
+                        "ssc:hc-template-seeded",
+                        "1",
+                      );
+                      return INITIAL_SEED_DATA.hcIngresoRecords ?? {};
+                    }
+                    return existing;
+                  })(),
                   beds:
                     Array.isArray(parsed.beds) &&
                     parsed.beds.every(

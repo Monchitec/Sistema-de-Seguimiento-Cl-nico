@@ -1,4 +1,5 @@
 export type NavIconKey =
+  | "hc-ingreso"
   | "pending"
   | "lab"
   | "imaging"
@@ -16,6 +17,13 @@ export interface NavItem {
 }
 
 export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
+  {
+    href: "/hc-ingreso",
+    label: "HC de Ingreso",
+    shortLabel: "HC Ingreso",
+    description: "Historia clínica de ingreso, nota y Word",
+    icon: "hc-ingreso",
+  },
   {
     href: "/",
     label: "Lista de Pacientes",

@@ -4,9 +4,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeftRight,
+  ClipboardPlus,
   FileImage,
   FileText,
   FlaskConical,
+  Plus,
   ScrollText,
   Search,
   User,
@@ -29,18 +31,22 @@ export function TestResultsPatientSearch() {
     labRecords,
     reports,
     epicrisisRecords,
+    hcIngresoRecords,
   } = usePendingStore();
 
   const selectedPatientId = searchParams.get("patientId");
+  const isHcIngresoRoute = pathname.startsWith("/hc-ingreso");
   const isReportsRoute = pathname.startsWith("/interacciones-reportes");
   const isEpicrisisRoute = pathname.startsWith("/epicrisis");
-  const basePath = pathname.startsWith("/imagenes-estudios")
-    ? "/imagenes-estudios"
-    : isReportsRoute
-      ? "/interacciones-reportes"
-      : isEpicrisisRoute
-        ? "/epicrisis"
-        : "/laboratorio";
+  const basePath = isHcIngresoRoute
+    ? "/hc-ingreso"
+    : pathname.startsWith("/imagenes-estudios")
+      ? "/imagenes-estudios"
+      : isReportsRoute
+        ? "/interacciones-reportes"
+        : isEpicrisisRoute
+          ? "/epicrisis"
+          : "/laboratorio";
 
   const [searchQuery, setSearchQuery] = useState("");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -179,6 +185,21 @@ export function TestResultsPatientSearch() {
           role="listbox"
           className="border-border bg-surface animate-fade-up absolute right-0 left-0 z-40 mt-1.5 max-h-72 overflow-y-auto rounded-2xl border p-1.5 shadow-xl"
         >
+          {isHcIngresoRoute ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setIsDropdownOpen(false);
+                router.replace(buildUrl(null));
+              }}
+              className="border-primary-border bg-primary-soft/60 text-primary hover:bg-primary-soft mb-1 flex w-full cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold transition-colors"
+            >
+              <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2.25} />
+              <span>Crear nueva HC (paciente nuevo)</span>
+            </button>
+          ) : null}
+
           {filteredPatients.length === 0 ? (
             <div className="text-muted-foreground px-3 py-4 text-center text-xs">
               No se encontraron pacientes que coincidan con &ldquo;
@@ -209,7 +230,19 @@ export function TestResultsPatientSearch() {
                       <span className="text-muted-foreground font-mono tabular-nums">
                         HCL {patient.dni}
                       </span>
-                      {isReportsRoute ? (
+                      {isHcIngresoRoute ? (
+                        <span className="text-muted-foreground inline-flex items-center gap-1">
+                          <ClipboardPlus
+                            className="h-3 w-3 shrink-0"
+                            strokeWidth={1.85}
+                          />
+                          <span>
+                            {hcIngresoRecords[patient.id]
+                              ? "HC guardada"
+                              : "Sin HC de ingreso"}
+                          </span>
+                        </span>
+                      ) : isReportsRoute ? (
                         <span className="text-muted-foreground inline-flex items-center gap-1 tabular-nums">
                           <FileText
                             className="h-3 w-3 shrink-0"

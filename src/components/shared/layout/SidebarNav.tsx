@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ClipboardCheck,
   ClipboardList,
+  ClipboardPlus,
   FileImage,
   FileText,
   FlaskConical,
@@ -64,6 +65,13 @@ function toggleCollapsedStore(): void {
 
 function renderNavIcon(icon: NavIconKey, sizeClass = "h-4 w-4") {
   switch (icon) {
+    case "hc-ingreso":
+      return (
+        <ClipboardPlus
+          className={cn(sizeClass, "shrink-0")}
+          strokeWidth={1.75}
+        />
+      );
     case "pending":
       return (
         <ClipboardCheck
