@@ -25,7 +25,7 @@ export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
     icon: "hc-ingreso",
   },
   {
-    href: "/",
+    href: "/lista-pacientes",
     label: "Lista de Pacientes",
     shortLabel: "Pacientes",
     description: "Seguimiento de pendientes y camas",

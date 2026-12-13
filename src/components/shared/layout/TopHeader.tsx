@@ -88,7 +88,7 @@ function TopHeaderContent() {
     <header
       className={cn(
         "border-border bg-surface/95 sticky top-0 z-20 border-b px-3 py-2.5 backdrop-blur-sm transition-colors sm:px-6 sm:py-3",
-        isHomeRoute && "md:hidden",
+        (isHomeRoute || pathname.startsWith("/lista-pacientes")) && "md:hidden",
       )}
     >
       <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between md:gap-4">
