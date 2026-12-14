@@ -138,7 +138,7 @@ export function PatientFlipCard({
 
               <div className="text-muted-foreground flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
                 <span className="font-mono font-semibold">
-                  HCL {patient.dni}
+                  DNI {patient.dni}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1 font-medium">
@@ -366,7 +366,7 @@ export function PatientFlipCard({
                 {fullName}
               </div>
               <div className="text-muted-foreground text-[11px] tabular-nums">
-                {patient.bedNumber} · HCL {patient.dni}
+                {patient.bedNumber} · DNI {patient.dni}
               </div>
             </div>
 

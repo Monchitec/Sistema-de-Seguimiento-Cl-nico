@@ -17,6 +17,7 @@ import {
 import { Badge } from "@/components/shared/ui/Badge";
 import { HospitalBedBadge } from "@/components/shared/ui/HospitalBedBadge";
 import { PatientSideBadge } from "@/components/shared/ui/PatientSideBadge";
+import { SingleFootIcon } from "@/components/shared/ui/SingleFootIcon";
 import { cn } from "@/lib/cn";
 import { formatDateDMY, formatShortDateDM } from "@/lib/dates";
 import { formatLabDateTimeFull } from "@/lib/labAnalytics";
@@ -27,6 +28,7 @@ import type { PendingColumnId, PendingTask, RowDensity } from "@/types/pending";
 
 export interface PatientPendingRowProps {
   patient: Patient;
+  hasDiabeticFoot?: boolean;
   tasks: PendingTask[];
   labCount: number;
   labAbnormalCount: number;
@@ -201,6 +203,7 @@ function renderLabAndImagingGroup(
 
 export function PatientPendingRow({
   patient,
+  hasDiabeticFoot = false,
   tasks,
   labCount,
   labAbnormalCount,
@@ -255,31 +258,15 @@ export function PatientPendingRow({
               >
                 {fullName}
               </button>
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onOpenAdmissionNote?.(patient.id);
-                }}
-                title={
-                  patient.admissionNote
-                    ? `Nota de Ingreso: ${patient.admissionNote}`
-                    : "Agregar nota de ingreso"
-                }
-                aria-label={
-                  patient.admissionNote
-                    ? `Ver o editar nota de ingreso de ${fullName}`
-                    : `Agregar nota de ingreso a ${fullName}`
-                }
-                className={cn(
-                  "hover:bg-amber-500/10 hover:text-amber-500 focus-visible:ring-amber-500 shrink-0 cursor-pointer rounded p-1 transition-colors focus-visible:ring-2 focus-visible:outline-none",
-                  patient.admissionNote
-                    ? "text-amber-500"
-                    : "text-muted-foreground/45",
-                )}
-              >
-                <StickyNote className="h-3.5 w-3.5" strokeWidth={2} />
-              </button>
+              {hasDiabeticFoot ? (
+                <span
+                  title="Pie diabético (según diagnóstico en HCL de Ingreso)"
+                  aria-label="Paciente con pie diabético"
+                  className="inline-flex shrink-0 items-center justify-center text-amber-600 dark:text-amber-400"
+                >
+                  <SingleFootIcon className="h-6 w-6" />
+                </span>
+              ) : null}
             </div>
           </td>
         );
@@ -307,7 +294,7 @@ export function PatientPendingRow({
         return (
           <td
             key={columnId}
-            className={cn(highlightClass, "whitespace-nowrap")}
+            className={cn(highlightClass, "text-center whitespace-nowrap")}
           >
             {patient.dischargeDate ? (
               <span className="text-status-done text-xs font-semibold tabular-nums">
@@ -440,32 +427,6 @@ export function PatientPendingRow({
                   />
                 </button>
               ) : null}
-
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onEditPatient(patient.id);
-                }}
-                title="Editar datos del paciente"
-                aria-label={`Editar datos de ${fullName}`}
-                className="border-border bg-muted text-muted-foreground hover:border-primary hover:bg-primary-soft hover:text-primary focus-visible:ring-primary inline-flex cursor-pointer items-center justify-center rounded-xl border p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
-              >
-                <Pencil className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-              </button>
-
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onDeletePatient(patient.id);
-                }}
-                title="Eliminar paciente"
-                aria-label={`Eliminar paciente ${fullName}`}
-                className="border-border bg-muted text-muted-foreground hover:border-status-alert-border hover:bg-status-alert-soft hover:text-status-alert focus-visible:ring-primary inline-flex cursor-pointer items-center justify-center rounded-xl border p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
-              >
-                <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-              </button>
             </div>
           </td>
         );
@@ -481,6 +442,7 @@ export function PatientPendingRow({
 
 export interface PatientPendingMobileCardProps {
   patient: Patient;
+  hasDiabeticFoot?: boolean;
   tasks: PendingTask[];
   labCount: number;
   labAbnormalCount: number;
@@ -503,6 +465,7 @@ export interface PatientPendingMobileCardProps {
 
 export function PatientPendingMobileCard({
   patient,
+  hasDiabeticFoot = false,
   tasks,
   labCount,
   labAbnormalCount,
@@ -536,6 +499,15 @@ export function PatientPendingMobileCard({
           >
             {fullName}
           </button>
+          {hasDiabeticFoot ? (
+            <span
+              title="Pie diabético (según diagnóstico en HCL de Ingreso)"
+              aria-label="Paciente con pie diabético"
+              className="inline-flex shrink-0 items-center justify-center text-amber-600 dark:text-amber-400"
+            >
+              <SingleFootIcon className="h-6 w-6" />
+            </span>
+          ) : null}
           <span className="border-border bg-muted text-muted-foreground shrink-0 rounded-md border px-1.5 py-0.5 font-mono text-xs tabular-nums">
             {patient.dni}
           </span>
@@ -556,30 +528,6 @@ export function PatientPendingMobileCard({
           >
             <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
             <span>Pendiente</span>
-          </button>
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onEditPatient(patient.id);
-            }}
-            title="Editar datos del paciente"
-            aria-label={`Editar datos de ${fullName}`}
-            className="border-border bg-muted text-muted-foreground hover:text-primary inline-flex cursor-pointer items-center justify-center rounded-xl border p-1.5"
-          >
-            <Pencil className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-          </button>
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onDeletePatient(patient.id);
-            }}
-            title="Eliminar paciente"
-            aria-label={`Eliminar paciente ${fullName}`}
-            className="border-border bg-muted text-muted-foreground hover:text-status-alert inline-flex cursor-pointer items-center justify-center rounded-xl border p-1.5"
-          >
-            <Trash2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
           </button>
         </div>
       </div>

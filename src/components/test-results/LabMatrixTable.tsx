@@ -294,13 +294,15 @@ export function LabMatrixTable({
                       <span className="text-foreground group-hover:text-primary font-semibold transition-colors">
                         {row.parameter.name}
                       </span>
-                      <Badge variant="neutral" className="text-[10px]">
-                        {
-                          getLabCategoryLabel(row.parameter.category).split(
-                            " ",
-                          )[0]
-                        }
-                      </Badge>
+                      {row.parameter.category !== "hematology" ? (
+                        <Badge variant="neutral" className="text-[10px]">
+                          {
+                            getLabCategoryLabel(row.parameter.category).split(
+                              " ",
+                            )[0]
+                          }
+                        </Badge>
+                      ) : null}
                     </div>
                     <span className="text-muted-foreground text-[11px] tabular-nums">
                       Ref: {formatReferenceRange(row.parameter)}

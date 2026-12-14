@@ -405,6 +405,32 @@ export function HcIngresoForm({
             <div className="flex min-h-10 items-center justify-center p-1">
               <input
                 type="text"
+                inputMode="numeric"
+                maxLength={8}
+                aria-label="DNI del paciente"
+                value={record.dniNumber}
+                onChange={(event) => {
+                  const numericDni = event.target.value
+                    .replace(/\D/g, "")
+                    .slice(0, 8);
+                  onChange((prev) => ({
+                    ...prev,
+                    dniNumber: numericDni,
+                  }));
+                }}
+                placeholder="8 dígitos"
+                className="text-foreground placeholder:text-muted-foreground/50 focus-visible:ring-primary w-full rounded px-1 py-1 text-center font-mono text-xs font-bold tabular-nums focus-visible:ring-2 focus-visible:outline-none"
+              />
+            </div>
+            <div className="border-border bg-muted text-foreground border-t px-1.5 py-1.5 text-center text-[10px] font-bold uppercase">
+              DNI
+            </div>
+          </div>
+
+          <div className="border-border flex flex-col">
+            <div className="flex min-h-10 items-center justify-center p-1">
+              <input
+                type="text"
                 aria-label="Apellido Paterno"
                 value={record.paternalLastName}
                 onChange={(event) =>
@@ -489,27 +515,6 @@ export function HcIngresoForm({
             <div className="flex min-h-10 items-center justify-center p-1">
               <input
                 type="text"
-                aria-label="DNI del paciente"
-                value={record.dniNumber}
-                onChange={(event) =>
-                  onChange((prev) => ({
-                    ...prev,
-                    dniNumber: event.target.value,
-                  }))
-                }
-                placeholder="DNI"
-                className="text-foreground placeholder:text-muted-foreground/50 focus-visible:ring-primary w-full rounded px-1 py-1 text-center font-mono text-xs font-bold tabular-nums focus-visible:ring-2 focus-visible:outline-none"
-              />
-            </div>
-            <div className="border-border bg-muted text-foreground border-t px-1.5 py-1.5 text-center text-[10px] font-bold uppercase">
-              DNI
-            </div>
-          </div>
-
-          <div className="border-border flex flex-col">
-            <div className="flex min-h-10 items-center justify-center p-1">
-              <input
-                type="text"
                 aria-label="Sección"
                 value={record.section}
                 onChange={(event) =>
@@ -518,7 +523,7 @@ export function HcIngresoForm({
                     section: event.target.value,
                   }))
                 }
-                placeholder="2BE"
+                placeholder="Sección"
                 className="text-foreground placeholder:text-muted-foreground/50 focus-visible:ring-primary w-full rounded px-1 py-1 text-center text-xs font-bold uppercase focus-visible:ring-2 focus-visible:outline-none"
               />
             </div>
@@ -1186,7 +1191,6 @@ export function HcIngresoForm({
                   anamnesisExpansion: event.target.value,
                 }))
               }
-              placeholder="Información adicional o ampliatoria de la entrevista clínica..."
               className={TEXTAREA_CLASS}
             />
           </div>
@@ -1613,7 +1617,6 @@ export function HcIngresoForm({
           onChange((prev) => ({
             ...prev,
             bedLabel: bed.label,
-            section: `2BE · Lado ${bed.side}`,
           }));
           setIsBedsModalOpen(false);
         }}

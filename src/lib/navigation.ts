@@ -3,9 +3,9 @@ export type NavIconKey =
   | "pending"
   | "lab"
   | "imaging"
-  | "family"
-  | "reports"
   | "epicrisis"
+  | "formatos"
+  | "rps"
   | "settings";
 
 export interface NavItem {
@@ -19,8 +19,8 @@ export interface NavItem {
 export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
   {
     href: "/hc-ingreso",
-    label: "HC de Ingreso",
-    shortLabel: "HC Ingreso",
+    label: "HCL de Ingreso",
+    shortLabel: "HCL Ingreso",
     description: "Historia clínica de ingreso, nota y Word",
     icon: "hc-ingreso",
   },
@@ -30,13 +30,6 @@ export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
     shortLabel: "Pacientes",
     description: "Seguimiento de pendientes y camas",
     icon: "pending",
-  },
-  {
-    href: "/informacion-familiar",
-    label: "Información Familiar",
-    shortLabel: "Familiar",
-    description: "Registro de contacto a familiares",
-    icon: "family",
   },
   {
     href: "/laboratorio",
@@ -53,18 +46,25 @@ export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
     icon: "imaging",
   },
   {
-    href: "/interacciones-reportes",
-    label: "Interacciones y Reportes",
-    shortLabel: "Reportes",
-    description: "Notas médicas y evolución del turno",
-    icon: "reports",
-  },
-  {
     href: "/epicrisis",
     label: "Epicrisis",
     shortLabel: "Epicrisis",
     description: "Historia clínica, epicrisis y exportación PDF",
     icon: "epicrisis",
+  },
+  {
+    href: "/formatos",
+    label: "Formatos",
+    shortLabel: "Formatos",
+    description: "Plantillas y formatos clínicos",
+    icon: "formatos",
+  },
+  {
+    href: "/rps",
+    label: "RPS",
+    shortLabel: "RPS",
+    description: "Registro de procedimientos y seguimiento",
+    icon: "rps",
   },
 ];
 

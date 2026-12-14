@@ -85,7 +85,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
   patients: [
     {
       id: "p-1",
-      dni: "42819",
+      dni: "42819012",
       firstName: "María Elena",
       paternalLastName: "Quispe",
       maternalLastName: "Rojas",
@@ -102,7 +102,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
     },
     {
       id: "p-2",
-      dni: "10948",
+      dni: "10948321",
       firstName: "Carlos Alberto",
       paternalLastName: "Mendoza",
       maternalLastName: "Silva",
@@ -119,7 +119,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
     },
     {
       id: "p-3",
-      dni: "71452",
+      dni: "71452890",
       firstName: "Lucía Fernanda",
       paternalLastName: "Paredes",
       maternalLastName: "Ríos",
@@ -135,7 +135,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
     },
     {
       id: "p-4",
-      dni: "08561",
+      dni: "08561432",
       firstName: "Jorge Luis",
       paternalLastName: "Huamán",
       maternalLastName: "Ccahuana",
@@ -152,7 +152,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
     },
     {
       id: "p-5",
-      dni: "45690",
+      dni: "45690765",
       firstName: "Rosaura Milagros",
       paternalLastName: "Vega",
       maternalLastName: "Salazar",
@@ -169,7 +169,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
     },
     {
       id: "p-6",
-      dni: "23891",
+      dni: "23891543",
       firstName: "Pedro Antonio",
       paternalLastName: "Chávez",
       maternalLastName: "Luján",
@@ -184,7 +184,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
     },
     {
       id: "p-7",
-      dni: "60129",
+      dni: "60129876",
       firstName: "Ana Sofía",
       paternalLastName: "Torres",
       maternalLastName: "Benítez",
@@ -201,7 +201,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
     },
     {
       id: "p-8",
-      dni: "31407",
+      dni: "31407210",
       firstName: "Fernando José",
       paternalLastName: "Castro",
       maternalLastName: "Delgado",
@@ -218,7 +218,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
     },
     {
       id: "p-9",
-      dni: "52984",
+      dni: "52984654",
       firstName: "Carmen Rosa",
       paternalLastName: "Gutiérrez",
       maternalLastName: "Morales",
@@ -234,7 +234,7 @@ export const INITIAL_SEED_DATA: AppStoreState = {
     },
     {
       id: "p-10",
-      dni: "19763",
+      dni: "19763409",
       firstName: "Ricardo Manuel",
       paternalLastName: "Flores",
       maternalLastName: "Navarro",
@@ -694,6 +694,13 @@ INITIAL_SEED_DATA.hcIngresoRecords = {
     wardAdmissionDate: "2026-12-01",
     section: "2BE · Lado A",
     bedLabel: "Cama 611",
+    pathologicalHistory: {
+      ...createDefaultHcIngresoRecord(p1).pathologicalHistory,
+      drugAllergies: {
+        status: "SI",
+        description: "PENICILINA Y AINES",
+      },
+    },
     mainSymptoms: "Disnea progresiva, tos productiva y alza térmica.",
     chronologicalStory:
       "Paciente mujer de 52 años con antecedente de diabetes mellitus tipo 2, quien 5 días antes del ingreso presenta tos con expectoración amarillenta, sensación de alza térmica no cuantificada y disnea a medianos esfuerzos.",
@@ -743,6 +750,11 @@ INITIAL_SEED_DATA.hcIngresoRecords = {
         id: "hc-dx-4",
         diagnosis: "Hipertensión arterial esencial",
         cie10: "I10",
+      },
+      {
+        id: "hc-dx-5",
+        diagnosis: "Pie diabético infectado Wagner II",
+        cie10: "E11.621",
       },
     ],
     workPlan: [

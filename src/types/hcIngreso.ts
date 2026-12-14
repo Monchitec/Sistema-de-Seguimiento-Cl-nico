@@ -238,7 +238,9 @@ export interface HcIngresoRecord {
 
   // VI. Tratamiento (base para Nota de Ingreso y Epicrisis)
   treatments: HcTreatmentItem[];
+  showPerformedBy?: boolean;
   performedBy: string;
+  showInChargeOf?: boolean;
   inChargeOf: string;
 
   // Hoja 2: Nota de Ingreso
@@ -528,7 +530,7 @@ export function createDefaultHcIngresoRecord(
 ): HcIngresoRecord {
   const ageYears = calculateAgeYears(patient.birthDate);
   const ageText = ageYears !== null ? `${ageYears} años` : "";
-  const sectionDefault = patient.side ? `2BE · Lado ${patient.side}` : "2BE";
+  const sectionDefault = "";
   const bedUpper = patient.bedNumber.trim().toUpperCase();
 
   return {
@@ -671,7 +673,7 @@ export function createBlankHcIngresoRecord(): HcIngresoRecord {
     firstName: "",
     hclNumber: "",
     dniNumber: "",
-    section: "2BE",
+    section: "",
     bedLabel: "",
 
     age: "",
@@ -803,4 +805,15 @@ export function buildVirtualPatientFromHc(
           ? "F"
           : existingPatient?.sex,
   };
+}
+
+export function hasDiabeticFootDiagnosis(record?: HcIngresoRecord): boolean {
+  if (!record?.diagnoses?.length) return false;
+  return record.diagnoses.some((item) => {
+    const normalized = item.diagnosis
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+    return normalized.includes("pie diabetico");
+  });
 }

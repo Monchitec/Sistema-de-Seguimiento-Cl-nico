@@ -14,10 +14,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/shared/ui/Button";
 import { Input } from "@/components/shared/ui/Input";
+import { SingleFootIcon } from "@/components/shared/ui/SingleFootIcon";
 import { cn } from "@/lib/cn";
 import type { PendingStatusCounts } from "@/lib/workflow";
-import type { PatientStatus } from "@/types/patient";
 import type { PendingFilter, PendingStatus, RowDensity } from "@/types/pending";
+
+export type StayFilterTab = "hospitalized" | "discharged" | "diabetic_foot";
 
 export interface PendingFiltersBarProps {
   query: string;
@@ -27,10 +29,11 @@ export interface PendingFiltersBarProps {
   counts: PendingStatusCounts;
   density: RowDensity;
   onDensityChange: (value: RowDensity) => void;
-  stayFilter: PatientStatus;
-  onStayFilterChange: (value: PatientStatus) => void;
+  stayFilter: StayFilterTab;
+  onStayFilterChange: (value: StayFilterTab) => void;
   hospitalizedCount: number;
   dischargedCount: number;
+  diabeticFootCount: number;
   availableBedsCount: number;
   onOpenAvailableBeds: () => void;
   onOpenPrintModal: () => void;
@@ -107,6 +110,7 @@ export function PendingFiltersBar({
   onStayFilterChange,
   hospitalizedCount,
   dischargedCount,
+  diabeticFootCount,
   availableBedsCount,
   onOpenAvailableBeds,
   onOpenPrintModal,
@@ -301,6 +305,20 @@ export function PendingFiltersBar({
             )}
           >
             De Alta ({dischargedCount})
+          </button>
+          <button
+            type="button"
+            aria-pressed={stayFilter === "diabetic_foot"}
+            onClick={() => onStayFilterChange("diabetic_foot")}
+            className={cn(
+              "inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs tabular-nums transition-colors",
+              stayFilter === "diabetic_foot"
+                ? "border-border bg-card text-amber-600 dark:text-amber-400 border font-semibold shadow-xs"
+                : "text-muted-foreground hover:text-foreground font-medium",
+            )}
+          >
+            <SingleFootIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+            <span>Pie Diabético ({diabeticFootCount})</span>
           </button>
         </div>
 

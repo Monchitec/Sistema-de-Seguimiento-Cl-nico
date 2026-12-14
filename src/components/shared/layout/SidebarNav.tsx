@@ -73,12 +73,7 @@ function renderNavIcon(icon: NavIconKey, sizeClass = "h-4 w-4") {
         />
       );
     case "pending":
-      return (
-        <ClipboardCheck
-          className={cn(sizeClass, "shrink-0")}
-          strokeWidth={1.75}
-        />
-      );
+      return <Users className={cn(sizeClass, "shrink-0")} strokeWidth={1.75} />;
     case "lab":
       return (
         <FlaskConical
@@ -90,15 +85,20 @@ function renderNavIcon(icon: NavIconKey, sizeClass = "h-4 w-4") {
       return (
         <FileImage className={cn(sizeClass, "shrink-0")} strokeWidth={1.75} />
       );
-    case "family":
-      return <Users className={cn(sizeClass, "shrink-0")} strokeWidth={1.75} />;
-    case "reports":
-      return (
-        <FileText className={cn(sizeClass, "shrink-0")} strokeWidth={1.75} />
-      );
     case "epicrisis":
       return (
         <ScrollText className={cn(sizeClass, "shrink-0")} strokeWidth={1.75} />
+      );
+    case "formatos":
+      return (
+        <FileText className={cn(sizeClass, "shrink-0")} strokeWidth={1.75} />
+      );
+    case "rps":
+      return (
+        <ClipboardList
+          className={cn(sizeClass, "shrink-0")}
+          strokeWidth={1.75}
+        />
       );
     case "settings":
       return (
@@ -171,32 +171,40 @@ export function SidebarNav() {
 
         {PRIMARY_NAV_ITEMS.map((item) => {
           const current = isNavHrefActive(pathname, item.href);
+          const showSeparatorBefore = item.icon === "formatos";
 
           if (isCollapsed) {
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                title={item.label}
-                aria-label={item.label}
-                aria-current={current ? "page" : undefined}
-                className={cn(
-                  "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors",
-                  "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
-                  current
+              <div key={item.href} className="flex flex-col items-center">
+                {showSeparatorBefore ? (
+                  <div className="border-border my-1.5 w-8 border-t" />
+                ) : null}
+                <Link
+                  href={item.href}
+                  title={item.label}
+                  aria-label={item.label}
+                  aria-current={current ? "page" : undefined}
+                  className={cn(
+                    "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors",
+                    "focus-visible:ring-primary focus-visible:ring-2 focus-visible:outline-none",
+                    current
                     ? "border-primary-border bg-primary-soft text-primary"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground border-transparent",
                 )}
               >
                 {renderNavIcon(item.icon, "h-5 w-5")}
               </Link>
+              </div>
             );
           }
 
           return (
-            <Link
-              key={item.href}
-              href={item.href}
+            <div key={item.href}>
+              {showSeparatorBefore ? (
+                <div className="border-border my-2 border-t" />
+              ) : null}
+              <Link
+                href={item.href}
               aria-current={current ? "page" : undefined}
               className={cn(
                 "flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm transition-colors",
@@ -209,6 +217,7 @@ export function SidebarNav() {
               {renderNavIcon(item.icon)}
               <span className="truncate">{item.label}</span>
             </Link>
+            </div>
           );
         })}
       </nav>

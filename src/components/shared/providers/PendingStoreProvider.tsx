@@ -32,7 +32,10 @@ import {
 } from "@/lib/workflow";
 import type { EpicrisisRecord } from "@/types/epicrisis";
 import type { FamilyContactRecord, FamilyNotifyStatus } from "@/types/family";
-import type { HcIngresoRecord } from "@/types/hcIngreso";
+import {
+  createDefaultHcIngresoRecord,
+  type HcIngresoRecord,
+} from "@/types/hcIngreso";
 import type { LabRecord, NewLabRecordPayload } from "@/types/lab";
 import type {
   HospitalBed,
@@ -66,6 +69,7 @@ export interface NewPatientPayload {
   address?: string;
   sex?: PatientSex;
   admissionNote?: string;
+  hasDiabeticFoot?: boolean;
 }
 
 function normalizePatientPayload(
@@ -149,6 +153,10 @@ export interface PendingStoreContextValue {
     side: PatientSide,
   ) => void;
   deletePending: (taskId: string) => void;
+  updatePending: (
+    taskId: string,
+    updates: { title: string; scheduledDate: string },
+  ) => void;
   handleTogglePendingStep: (taskId: string) => void;
   handleToggleInProgressStep: (taskId: string) => void;
   handleToggleCompletedStep: (taskId: string) => void;
@@ -432,17 +440,36 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       ...normalizePatientPayload(patientData),
     };
 
-    updateAppStore((prev) => ({
-      ...prev,
-      patients: [newPatient, ...prev.patients],
-      familyRecords: {
-        ...prev.familyRecords,
-        [patientId]: {
-          patientId,
-          status: "unregistered",
+    updateAppStore((prev) => {
+      const nextHcRecords = patientData.hasDiabeticFoot
+        ? {
+            ...prev.hcIngresoRecords,
+            [patientId]: {
+              ...createDefaultHcIngresoRecord(newPatient),
+              diagnoses: [
+                {
+                  id: createId("hc-dx"),
+                  diagnosis: "PIE DIABÉTICO",
+                  cie10: "E11.621",
+                },
+              ],
+            },
+          }
+        : prev.hcIngresoRecords;
+
+      return {
+        ...prev,
+        patients: [newPatient, ...prev.patients],
+        hcIngresoRecords: nextHcRecords,
+        familyRecords: {
+          ...prev.familyRecords,
+          [patientId]: {
+            patientId,
+            status: "unregistered",
+          },
         },
-      },
-    }));
+      };
+    });
     return patientId;
   }, []);
 
@@ -468,18 +495,37 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
           }
         : null;
 
-      updateAppStore((prev) => ({
-        ...prev,
-        patients: [newPatient, ...prev.patients],
-        tasks: newTask ? [newTask, ...prev.tasks] : prev.tasks,
-        familyRecords: {
-          ...prev.familyRecords,
-          [patientId]: {
-            patientId,
-            status: "unregistered",
+      updateAppStore((prev) => {
+        const nextHcRecords = patientData.hasDiabeticFoot
+          ? {
+              ...prev.hcIngresoRecords,
+              [patientId]: {
+                ...createDefaultHcIngresoRecord(newPatient),
+                diagnoses: [
+                  {
+                    id: createId("hc-dx"),
+                    diagnosis: "PIE DIABÉTICO",
+                    cie10: "E11.621",
+                  },
+                ],
+              },
+            }
+          : prev.hcIngresoRecords;
+
+        return {
+          ...prev,
+          patients: [newPatient, ...prev.patients],
+          tasks: newTask ? [newTask, ...prev.tasks] : prev.tasks,
+          hcIngresoRecords: nextHcRecords,
+          familyRecords: {
+            ...prev.familyRecords,
+            [patientId]: {
+              patientId,
+              status: "unregistered",
+            },
           },
-        },
-      }));
+        };
+      });
       return patientId;
     },
     [],
@@ -652,6 +698,24 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       tasks: prev.tasks.filter((task) => task.id !== taskId),
     }));
   }, []);
+
+  const updatePending = useCallback(
+    (taskId: string, updates: { title: string; scheduledDate: string }) => {
+      updateAppStore((prev) => ({
+        ...prev,
+        tasks: prev.tasks.map((task) =>
+          task.id === taskId
+            ? {
+                ...task,
+                title: updates.title.trim() || task.title,
+                scheduledDate: updates.scheduledDate || task.scheduledDate,
+              }
+            : task,
+        ),
+      }));
+    },
+    [],
+  );
 
   const handleTogglePendingStep = useCallback((taskId: string) => {
     updateAppStore((prev) => ({
@@ -946,6 +1010,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       dischargePatient,
       readmitPatient,
       deletePending,
+      updatePending,
       handleTogglePendingStep,
       handleToggleInProgressStep,
       handleToggleCompletedStep,
@@ -992,6 +1057,7 @@ export function PendingStoreProvider({ children }: { children: ReactNode }) {
       dischargePatient,
       readmitPatient,
       deletePending,
+      updatePending,
       handleTogglePendingStep,
       handleToggleInProgressStep,
       handleToggleCompletedStep,

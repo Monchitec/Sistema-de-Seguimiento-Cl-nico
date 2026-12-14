@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/shared/ui/Button";
 import { Input } from "@/components/shared/ui/Input";
 import { Modal } from "@/components/shared/ui/Modal";
+import { SingleFootIcon } from "@/components/shared/ui/SingleFootIcon";
 import { cn } from "@/lib/cn";
 import { getTodayIsoDate } from "@/lib/dates";
 import {
@@ -72,6 +73,7 @@ export function AddPatientModal({
     editingPatient?.side ?? defaultSide ?? "",
   );
   const [isBedPickerOpen, setIsBedPickerOpen] = useState(false);
+  const [hasDiabeticFoot, setHasDiabeticFoot] = useState(false);
   const bedPickerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -204,6 +206,7 @@ export function AddPatientModal({
       address: address.trim() || undefined,
       sex,
       admissionNote: admissionNote.trim() || undefined,
+      hasDiabeticFoot: !isEditing ? hasDiabeticFoot : undefined,
     };
 
     if (editingPatient && onUpdatePatient) {
@@ -664,6 +667,47 @@ export function AddPatientModal({
             />
           </div>
         </div>
+
+        {/* Opción de Pie Diabético para diagnóstico en HCL de Ingreso */}
+        {!isEditing ? (
+          <div className="border-border bg-muted rounded-xl border p-3">
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={hasDiabeticFoot}
+              onClick={() => setHasDiabeticFoot((prev) => !prev)}
+              className="text-foreground focus-visible:ring-primary flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg text-left text-xs font-semibold focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <span className="flex items-center gap-2">
+                <span
+                  className={cn(
+                    "flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors",
+                    hasDiabeticFoot
+                      ? "border-amber-500 bg-amber-500 text-white"
+                      : "border-border bg-card",
+                  )}
+                >
+                  {hasDiabeticFoot ? (
+                    <Check className="h-3 w-3" strokeWidth={3} />
+                  ) : null}
+                </span>
+                <SingleFootIcon
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    hasDiabeticFoot
+                      ? "text-amber-600 dark:text-amber-400"
+                      : "text-muted-foreground",
+                  )}
+                  strokeWidth={2}
+                />
+                <span>Pie Diabético</span>
+              </span>
+              <span className="text-muted-foreground text-[11px] font-normal">
+                Se agrega como diagnóstico en HCL de Ingreso
+              </span>
+            </button>
+          </div>
+        ) : null}
 
         {/* Opción para registrar un primer pendiente en el mismo paso (solo al crear) */}
         {!isEditing ? (

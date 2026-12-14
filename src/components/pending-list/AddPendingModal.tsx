@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Phone } from "lucide-react";
+import { AlertTriangle, Phone } from "lucide-react";
 import { AttachmentPicker } from "@/components/pending-list/AttachmentPicker";
+import { usePendingStore } from "@/components/shared/providers/PendingStoreProvider";
 import { Badge } from "@/components/shared/ui/Badge";
 import { Button } from "@/components/shared/ui/Button";
 import { Input } from "@/components/shared/ui/Input";
@@ -12,6 +13,7 @@ import { persistProcessedAttachments } from "@/lib/attachmentProcessing";
 import type { ProcessedAttachment } from "@/lib/attachmentProcessing";
 import { getTodayIsoDate } from "@/lib/dates";
 import { getPatientFullName } from "@/lib/patient";
+import { isSamePendingTitle } from "@/lib/workflow";
 import type { Patient } from "@/types/patient";
 import type { PendingAttachment } from "@/types/pending";
 
@@ -33,6 +35,7 @@ export function AddPendingModal({
   onClose,
   onAddPending,
 }: AddPendingModalProps) {
+  const { tasks, hcIngresoRecords } = usePendingStore();
   const [title, setTitle] = useState("");
   const [date, setDate] = useState(defaultDate);
   const [stagedAttachments, setStagedAttachments] = useState<
@@ -43,12 +46,29 @@ export function AddPendingModal({
   if (!patient) return null;
 
   const effectiveDate = date || defaultDate;
+  const cleanTitle = title.trim();
+
+  const existsInPendingList =
+    Boolean(cleanTitle) &&
+    tasks.some(
+      (t) => t.patientId === patient.id && isSamePendingTitle(t.title, cleanTitle),
+    );
+  const existsInHcWorkPlan =
+    Boolean(cleanTitle) &&
+    (hcIngresoRecords[patient.id]?.workPlan ?? []).some((w) =>
+      isSamePendingTitle(w.description, cleanTitle),
+    );
+
+  const duplicateWarning = existsInPendingList
+    ? `Ya existe un pendiente con el nombre "${cleanTitle}" en Lista de Pacientes.`
+    : existsInHcWorkPlan
+      ? `Ya existe "${cleanTitle}" en el Plan de Trabajo de HCL de Ingreso.`
+      : "";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!patient || isSaving) return;
-    const cleanTitle = title.trim();
-    if (!cleanTitle) return;
+    if (!cleanTitle || duplicateWarning) return;
 
     setIsSaving(true);
     try {
@@ -108,6 +128,15 @@ export function AddPendingModal({
             placeholder="Ej. Tomografía torácica s/c"
             required
           />
+          {duplicateWarning ? (
+            <div
+              role="alert"
+              className="mt-2 flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-700 dark:text-amber-300"
+            >
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+              <span>{duplicateWarning}</span>
+            </div>
+          ) : null}
         </div>
 
         <div>
@@ -146,7 +175,11 @@ export function AddPendingModal({
           >
             Cancelar
           </Button>
-          <Button type="submit" size="sm" disabled={isSaving}>
+          <Button
+            type="submit"
+            size="sm"
+            disabled={isSaving || Boolean(duplicateWarning)}
+          >
             {isSaving ? "Guardando..." : "Guardar pendiente"}
           </Button>
         </div>

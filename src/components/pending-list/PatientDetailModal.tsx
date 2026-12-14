@@ -2,22 +2,29 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ClipboardCheck, FlaskConical, Plus, Search, X } from "lucide-react";
+import {
+  AlertTriangle,
+  BedDouble,
+  CalendarDays,
+  ClipboardCheck,
+  ClipboardList,
+  FlaskConical,
+  Phone,
+  Plus,
+  Search,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import { WorkflowStepChecks } from "@/components/pending-list/WorkflowStepChecks";
-import { Badge } from "@/components/shared/ui/Badge";
 import { Button } from "@/components/shared/ui/Button";
 import { EmptyState } from "@/components/shared/ui/EmptyState";
 import { Input } from "@/components/shared/ui/Input";
 import { Modal } from "@/components/shared/ui/Modal";
-import { PatientRaceBadge } from "@/components/shared/ui/PatientRaceBadge";
 import { PatientSideBadge } from "@/components/shared/ui/PatientSideBadge";
 import { cn } from "@/lib/cn";
+import { usePendingStore } from "@/components/shared/providers/PendingStoreProvider";
 import { formatDateDMY } from "@/lib/dates";
-import {
-  calculateAgeYears,
-  getMaritalStatusLabel,
-  getPatientFullName,
-} from "@/lib/patient";
+import { getPatientFullName } from "@/lib/patient";
 import {
   countPendingStatuses,
   filterTasksByStatus,
@@ -78,6 +85,8 @@ export function PatientDetailModal({
 
   const counts = useMemo(() => countPendingStatuses(tasks), [tasks]);
 
+  const { hcIngresoRecords } = usePendingStore();
+
   const visibleTasks = useMemo(() => {
     const byStatus = filterTasksByStatus(tasks, statusFilter);
     const normalized = normalizeSearchText(searchQuery);
@@ -91,130 +100,132 @@ export function PatientDetailModal({
 
   if (!patient) return null;
 
-  const familyBadge =
-    familyRecord?.status === "informed" ? (
-      <Badge variant="success">Familiar informado</Badge>
-    ) : familyRecord?.status === "not_informed" ? (
-      <Badge variant="alert">Familiar no informado</Badge>
-    ) : (
-      <Badge variant="neutral">Familiar sin registro</Badge>
-    );
+  const fullName = getPatientFullName(patient);
+  const drugAllergies =
+    hcIngresoRecords[patient.id]?.pathologicalHistory?.drugAllergies;
+  const hasRamsAlert = drugAllergies?.status === "SI";
+  const ramsLabel =
+    drugAllergies?.status === "SI"
+      ? drugAllergies.description.trim() || "SÍ"
+      : drugAllergies?.status === "NO"
+        ? "NO"
+        : "No registrado";
+
+  const hasDemographics = Boolean(
+    patient.admissionDate || patient.phone || drugAllergies,
+  );
 
   const taskCountLabel =
     tasks.length === 1
       ? "1 pendiente registrado"
       : `${tasks.length} pendientes registrados`;
 
-  const fullName = getPatientFullName(patient);
-  const age = calculateAgeYears(patient.birthDate);
-  const maritalLabel = getMaritalStatusLabel(patient.maritalStatus);
-  const hasDemographics = Boolean(
-    patient.admissionDate ||
-    patient.birthDate ||
-    patient.occupation ||
-    maritalLabel ||
-    patient.phone ||
-    patient.address,
-  );
+  const pendingCountText =
+    tasks.length === 1 ? "1 pendiente" : `${tasks.length} pendientes`;
 
   return (
     <Modal
       open={Boolean(patient)}
       onClose={onClose}
-      size="3xl"
+      size="4xl"
       title={
-        <div className="flex flex-wrap items-center gap-2">
-          <span>{fullName}</span>
-          <Badge variant="primary">{patient.bedNumber}</Badge>
-          <PatientSideBadge side={patient.side} />
-          {patient.sex ? (
-            <Badge variant="neutral" title={`Sexo: ${patient.sex}`}>
-              {patient.sex}
-            </Badge>
-          ) : null}
-          <PatientRaceBadge race={patient.race} />
-          {familyBadge}
-        </div>
-      }
-      subtitle={
-        <div className="flex flex-wrap items-center gap-2 pt-0.5 tabular-nums">
-          <span className="font-mono">HCL {patient.dni}</span>
-          <span>·</span>
-          <span>{taskCountLabel}</span>
+        <div className="flex flex-wrap items-center justify-between gap-3 pr-2">
+          <div className="min-w-0 space-y-0.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-foreground text-base font-bold tracking-tight sm:text-lg">
+                {fullName}
+              </span>
+              <span className="border-primary-border bg-primary-soft text-primary inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums">
+                <BedDouble className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                <span>{patient.bedNumber}</span>
+              </span>
+              <PatientSideBadge side={patient.side} />
+            </div>
+            <div className="text-muted-foreground font-mono text-xs font-medium tabular-nums">
+              DNI: {patient.dni}
+            </div>
+          </div>
+
+          <span className="border-primary-border bg-primary-soft/50 text-primary inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold tabular-nums">
+            <ClipboardList className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+            <span>{pendingCountText}</span>
+          </span>
         </div>
       }
     >
-      <div className="space-y-3">
-        {hasDemographics ? (
-          <div className="border-border bg-muted/50 grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl border px-3.5 py-2.5 text-xs sm:grid-cols-3">
-            {patient.admissionDate ? (
-              <div>
-                <span className="text-muted-foreground block text-[10px] font-semibold tracking-wide uppercase">
-                  Fecha de Ingreso
-                </span>
-                <span className="text-foreground font-medium tabular-nums">
-                  {formatDateDMY(patient.admissionDate)}
-                </span>
-              </div>
-            ) : null}
-            {patient.birthDate ? (
-              <div>
-                <span className="text-muted-foreground block text-[10px] font-semibold tracking-wide uppercase">
-                  Nacimiento
-                </span>
-                <span className="text-foreground font-medium tabular-nums">
-                  {formatDateDMY(patient.birthDate)}
-                  {age !== null ? ` (${age} años)` : ""}
-                </span>
-              </div>
-            ) : null}
-            {patient.occupation ? (
-              <div>
-                <span className="text-muted-foreground block text-[10px] font-semibold tracking-wide uppercase">
-                  Ocupación
-                </span>
-                <span className="text-foreground font-medium">
-                  {patient.occupation}
-                </span>
-              </div>
-            ) : null}
-            {maritalLabel ? (
-              <div>
-                <span className="text-muted-foreground block text-[10px] font-semibold tracking-wide uppercase">
-                  Estado Civil
-                </span>
-                <span className="text-foreground font-medium">
-                  {maritalLabel}
-                </span>
-              </div>
-            ) : null}
-            {patient.phone ? (
-              <div>
-                <span className="text-muted-foreground block text-[10px] font-semibold tracking-wide uppercase">
-                  Teléfono
-                </span>
-                <span className="text-foreground font-medium tabular-nums">
-                  {patient.phone}
-                </span>
-              </div>
-            ) : null}
-            {patient.address ? (
-              <div className="col-span-2 sm:col-span-1">
-                <span className="text-muted-foreground block text-[10px] font-semibold tracking-wide uppercase">
-                  Dirección
-                </span>
-                <span
-                  className="text-foreground block truncate font-medium"
-                  title={patient.address}
-                >
-                  {patient.address}
-                </span>
-              </div>
-            ) : null}
+      <div className="space-y-4">
+        {/* Barra de información clave del paciente (Fecha de ingreso, Teléfono, Alergias RAMS) */}
+        <div className="border-border bg-muted/35 divide-border grid grid-cols-1 divide-y overflow-hidden rounded-2xl border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="flex items-center gap-3 px-4 py-3">
+            <span className="bg-card border-border text-muted-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border">
+              <CalendarDays className="h-4 w-4" strokeWidth={1.85} />
+            </span>
+            <div className="min-w-0">
+              <span className="text-muted-foreground block text-[11px] font-medium">
+                Fecha de ingreso
+              </span>
+              <span className="text-foreground block truncate text-sm font-bold tabular-nums">
+                {patient.admissionDate
+                  ? formatDateDMY(patient.admissionDate)
+                  : "No registrada"}
+              </span>
+            </div>
           </div>
-        ) : null}
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
-          {tasks.length >= 2 ? (
+
+          <div className="flex items-center gap-3 px-4 py-3">
+            <span className="bg-card border-border text-muted-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border">
+              <Phone className="h-4 w-4" strokeWidth={1.85} />
+            </span>
+            <div className="min-w-0">
+              <span className="text-muted-foreground block text-[11px] font-medium">
+                Teléfono
+              </span>
+              <span className="text-foreground block truncate text-sm font-bold tabular-nums">
+                {patient.phone || "No registrado"}
+              </span>
+            </div>
+          </div>
+
+          <div
+            className={cn(
+              "flex items-center gap-3 px-4 py-3 transition-colors",
+              hasRamsAlert ? "bg-status-alert-soft/75" : "",
+            )}
+          >
+            <span
+              className={cn(
+                "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border",
+                hasRamsAlert
+                  ? "border-status-alert-border bg-card text-status-alert"
+                  : "border-border bg-card text-muted-foreground",
+              )}
+            >
+              {hasRamsAlert ? (
+                <AlertTriangle className="h-4 w-4" strokeWidth={2} />
+              ) : (
+                <ShieldCheck className="h-4 w-4" strokeWidth={1.85} />
+              )}
+            </span>
+            <div className="min-w-0">
+              <span className="text-muted-foreground block text-[11px] font-medium">
+                Alergias (RAMS)
+              </span>
+              <span
+                title={ramsLabel}
+                className={cn(
+                  "block truncate text-sm font-bold",
+                  hasRamsAlert ? "text-status-alert" : "text-foreground",
+                )}
+              >
+                {ramsLabel}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Barra de filtros y acciones */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          {tasks.length > 0 ? (
             <div
               className="flex flex-wrap items-center gap-1.5"
               role="group"
@@ -229,10 +240,10 @@ export function PatientDetailModal({
                     aria-pressed={selected}
                     onClick={() => setStatusFilter(option.key)}
                     className={cn(
-                      "cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors",
+                      "cursor-pointer rounded-xl border px-3 py-1.5 text-xs font-semibold tabular-nums transition-all",
                       selected
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border bg-muted text-muted-foreground hover:text-foreground",
+                        ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                        : "border-border bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground",
                     )}
                   >
                     {option.label} ({counts[option.key]})
@@ -246,7 +257,7 @@ export function PatientDetailModal({
 
           <div className="flex flex-wrap items-center gap-2">
             {tasks.length >= 6 ? (
-              <div className="relative w-full sm:w-52">
+              <div className="relative w-full sm:w-48">
                 <Search
                   className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2"
                   strokeWidth={1.75}
@@ -257,7 +268,7 @@ export function PatientDetailModal({
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="Filtrar estudio..."
                   aria-label="Buscar entre los pendientes del paciente"
-                  className="py-1 pr-7 pl-8 text-xs"
+                  className="py-1.5 pr-7 pl-8 text-xs"
                 />
                 {searchQuery ? (
                   <button
@@ -275,7 +286,7 @@ export function PatientDetailModal({
             <Link
               href={`/laboratorio?patientId=${patient.id}`}
               onClick={onClose}
-              className="border-primary-border bg-primary-soft text-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-primary inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
+              className="border-primary-border bg-primary-soft/60 text-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-primary inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:outline-none"
             >
               <FlaskConical className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
               <span>Laboratorio</span>
@@ -284,7 +295,7 @@ export function PatientDetailModal({
             <Button
               size="sm"
               onClick={() => onAddPending(patient.id)}
-              className="shrink-0"
+              className="shrink-0 rounded-xl"
             >
               <Plus className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
               <span>Agregar pendiente</span>
@@ -292,6 +303,7 @@ export function PatientDetailModal({
           </div>
         </div>
 
+        {/* Lista de pendientes en tarjetas limpias */}
         {tasks.length === 0 ? (
           <EmptyState
             icon={<ClipboardCheck className="h-6 w-6" strokeWidth={1.75} />}
@@ -304,12 +316,13 @@ export function PatientDetailModal({
             title="Sin resultados en este filtro"
             description="Cambia el filtro de estado para ver los demás pendientes del paciente."
           />
-        ) : (
-          <div className="divide-border border-border bg-card divide-y overflow-hidden rounded-xl border">
+        ) : statusFilter !== "all" ? (
+          <div className="border-border bg-card divide-border divide-y overflow-hidden rounded-2xl border shadow-xs">
             {visibleTasks.map((task) => (
               <WorkflowStepChecks
                 key={task.id}
                 task={task}
+                hideStepper
                 onTogglePending={onTogglePending}
                 onToggleInProgress={onToggleInProgress}
                 onToggleCompleted={onToggleCompleted}
@@ -317,6 +330,25 @@ export function PatientDetailModal({
                 onAddAttachments={onAddAttachmentsToTask}
                 onUpdateStatusNote={onUpdateStatusNote}
               />
+            ))}
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            {visibleTasks.map((task) => (
+              <div
+                key={task.id}
+                className="border-border bg-card overflow-hidden rounded-2xl border shadow-xs transition-shadow hover:shadow-sm"
+              >
+                <WorkflowStepChecks
+                  task={task}
+                  onTogglePending={onTogglePending}
+                  onToggleInProgress={onToggleInProgress}
+                  onToggleCompleted={onToggleCompleted}
+                  onDeleteTask={onDeleteTask}
+                  onAddAttachments={onAddAttachmentsToTask}
+                  onUpdateStatusNote={onUpdateStatusNote}
+                />
+              </div>
             ))}
           </div>
         )}

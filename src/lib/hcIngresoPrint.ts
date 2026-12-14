@@ -146,12 +146,23 @@ function renderHcSheetHtml(
           )
           .join("");
 
+  const signatureLines: string[] = [];
+  if (record.showPerformedBy) {
+    signatureLines.push(
+      `<p><strong><u>REALIZADO POR:</u></strong> ${escapeHtml(record.performedBy.trim() || "____________________")}</p>`,
+    );
+  }
+  if (record.showInChargeOf) {
+    signatureLines.push(
+      `<p><strong><u>A CARGO DE:</u></strong> ${escapeHtml(record.inChargeOf.trim() || "____________________")}</p>`,
+    );
+  }
+
   const signaturesHtml =
-    record.performedBy.trim() || record.inChargeOf.trim()
+    signatureLines.length > 0
       ? `
       <div class="signatures">
-        <p><strong><u>REALIZADO POR:</u></strong> ${escapeHtml(record.performedBy.trim() || "____________________")}</p>
-        <p><strong><u>A CARGO DE:</u></strong> ${escapeHtml(record.inChargeOf.trim() || "____________________")}</p>
+        ${signatureLines.join("\n        ")}
       </div>`
       : "";
 
@@ -406,7 +417,7 @@ export function generateHcIngresoPrintableHtml(
 <html lang="es">
 <head>
   <meta charset="utf-8" />
-  <title>HC de Ingreso - ${escapeHtml(fullName)}</title>
+  <title>HCL de Ingreso - ${escapeHtml(fullName)}</title>
   <style>
     @page { size: A4 portrait; margin: 16mm 18mm; }
     * { box-sizing: border-box; }

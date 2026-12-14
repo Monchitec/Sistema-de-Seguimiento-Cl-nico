@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -239,7 +239,7 @@ export function TestResultsPatientSearch() {
                           <span>
                             {hcIngresoRecords[patient.id]
                               ? "HC guardada"
-                              : "Sin HC de ingreso"}
+                              : "Sin HCL de Ingreso"}
                           </span>
                         </span>
                       ) : isReportsRoute ? (

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import { FileCheck2, FileDown, Printer } from "lucide-react";
@@ -26,7 +26,7 @@ export interface HcIngresoPrintPreviewModalProps {
 }
 
 const SCOPE_OPTIONS: readonly { id: HcExportScope; label: string }[] = [
-  { id: "hc", label: "HC de Ingreso" },
+  { id: "hc", label: "HCL de Ingreso" },
   { id: "nota", label: "Nota de Ingreso" },
   { id: "both", label: "Ambas hojas" },
 ];
@@ -76,10 +76,10 @@ export function HcIngresoPrintPreviewModal({
 
   const titleLabel =
     scope === "hc"
-      ? "Vista Previa · HC de Ingreso"
+      ? "Vista Previa · HCL de Ingreso"
       : scope === "nota"
         ? "Vista Previa · Nota de Ingreso"
-        : "Vista Previa · HC de Ingreso y Nota de Ingreso";
+        : "Vista Previa · HCL de Ingreso y Nota de Ingreso";
 
   return (
     <Modal

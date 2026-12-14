@@ -20,6 +20,7 @@ import {
 import { AttachmentPicker } from "@/components/pending-list/AttachmentPicker";
 import { Badge } from "@/components/shared/ui/Badge";
 import { Button } from "@/components/shared/ui/Button";
+import { ConfirmDeleteModal } from "@/components/shared/ui/ConfirmDeleteModal";
 import { EmptyState } from "@/components/shared/ui/EmptyState";
 import { Modal } from "@/components/shared/ui/Modal";
 import { persistProcessedAttachments } from "@/lib/attachmentProcessing";
@@ -370,6 +371,10 @@ function AttachmentStage({
     setIsReportModalOpen(true);
   }
 
+  const [confirmDeleteType, setConfirmDeleteType] = useState<
+    "attachment" | "report" | null
+  >(null);
+
   function handleSaveReportNote() {
     onUpdateAttachmentNote(
       task ? task.id : null,
@@ -516,9 +521,7 @@ function AttachmentStage({
 
             <button
               type="button"
-              onClick={() =>
-                onRemoveAttachment(task ? task.id : null, attachment.id)
-              }
+              onClick={() => setConfirmDeleteType("attachment")}
               title="Eliminar archivo adjunto"
               aria-label={`Eliminar ${attachment.name}`}
               className="border-status-alert-border bg-status-alert-soft text-status-alert hover:bg-status-alert hover:text-status-alert-foreground inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition-colors"
@@ -609,7 +612,7 @@ function AttachmentStage({
             {hasReportNote ? (
               <button
                 type="button"
-                onClick={handleDeleteReportNote}
+                onClick={() => setConfirmDeleteType("report")}
                 className="text-status-alert hover:bg-status-alert-soft inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors"
               >
                 <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
@@ -637,6 +640,28 @@ function AttachmentStage({
           </div>
         </div>
       </Modal>
+
+      <ConfirmDeleteModal
+        open={confirmDeleteType !== null}
+        title={
+          confirmDeleteType === "attachment"
+            ? "¿Está seguro de eliminar el archivo?"
+            : "¿Está seguro de eliminar el informe?"
+        }
+        description={
+          confirmDeleteType === "attachment"
+            ? `Se eliminará "${attachment.name}" de forma permanente.`
+            : "Se eliminará el informe médico registrado para este archivo."
+        }
+        onConfirm={() => {
+          if (confirmDeleteType === "attachment") {
+            onRemoveAttachment(task ? task.id : null, attachment.id);
+          } else if (confirmDeleteType === "report") {
+            handleDeleteReportNote();
+          }
+        }}
+        onCancel={() => setConfirmDeleteType(null)}
+      />
     </div>
   );
 }

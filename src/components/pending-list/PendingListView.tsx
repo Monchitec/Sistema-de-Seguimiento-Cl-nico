@@ -22,7 +22,10 @@ import {
   PatientPendingMobileCard,
   PatientPendingRow,
 } from "@/components/pending-list/PatientPendingRow";
-import { PendingFiltersBar } from "@/components/pending-list/PendingFiltersBar";
+import {
+  PendingFiltersBar,
+  type StayFilterTab,
+} from "@/components/pending-list/PendingFiltersBar";
 import { PrintReportModal } from "@/components/pending-list/PrintReportModal";
 import { AdmissionYearFilter } from "@/components/shared/layout/AdmissionYearFilter";
 import { usePendingStore } from "@/components/shared/providers/PendingStoreProvider";
@@ -47,7 +50,8 @@ import {
   filterTasksByStatus,
   matchesPatientQuery,
 } from "@/lib/workflow";
-import type { HospitalBed, PatientSide, PatientStatus } from "@/types/patient";
+import { hasDiabeticFootDiagnosis } from "@/types/hcIngreso";
+import type { HospitalBed, PatientSide } from "@/types/patient";
 import type { PendingColumnId, PendingFilter } from "@/types/pending";
 
 type PatientTab = "all" | PatientSide;
@@ -99,6 +103,7 @@ export function PendingListView() {
     familyRecords,
     reports,
     labRecords,
+    hcIngresoRecords,
     addPendingToPatient,
     addAttachmentsToTask,
     removeAttachmentFromTask,
@@ -126,7 +131,7 @@ export function PendingListView() {
   );
 
   const [activeTab, setActiveTab] = useState<PatientTab>("all");
-  const [stayFilter, setStayFilter] = useState<PatientStatus>("hospitalized");
+  const [stayFilter, setStayFilter] = useState<StayFilterTab>("hospitalized");
   const [isAvailableBedsModalOpen, setIsAvailableBedsModalOpen] =
     useState(false);
   const [preselectedNewBed, setPreselectedNewBed] = useState<{
@@ -194,14 +199,26 @@ export function PendingListView() {
     [tabYearPatients],
   );
 
+  const diabeticFootCount = useMemo(
+    () =>
+      tabYearPatients.filter((patient) =>
+        hasDiabeticFootDiagnosis(hcIngresoRecords[patient.id]),
+      ).length,
+    [tabYearPatients, hcIngresoRecords],
+  );
+
   const stayFilteredPatients = useMemo(
     () =>
-      yearPatients.filter((patient) =>
-        stayFilter === "discharged"
-          ? patient.status === "discharged"
-          : patient.status !== "discharged",
-      ),
-    [yearPatients, stayFilter],
+      yearPatients.filter((patient) => {
+        if (stayFilter === "diabetic_foot") {
+          return hasDiabeticFootDiagnosis(hcIngresoRecords[patient.id]);
+        }
+        if (stayFilter === "discharged") {
+          return patient.status === "discharged";
+        }
+        return patient.status !== "discharged";
+      }),
+    [yearPatients, stayFilter, hcIngresoRecords],
   );
 
   const occupiedBedLabels = useMemo(() => {
@@ -694,6 +711,7 @@ export function PendingListView() {
               onStayFilterChange={setStayFilter}
               hospitalizedCount={hospitalizedCount}
               dischargedCount={dischargedCount}
+              diabeticFootCount={diabeticFootCount}
               availableBedsCount={availableBedsForTab.length}
               onOpenAvailableBeds={() => setIsAvailableBedsModalOpen(true)}
               onOpenPrintModal={handleOpenPrintModal}
@@ -830,6 +848,9 @@ export function PendingListView() {
                           <PatientPendingRow
                             key={patient.id}
                             patient={patient}
+                            hasDiabeticFoot={hasDiabeticFootDiagnosis(
+                              hcIngresoRecords[patient.id],
+                            )}
                             tasks={visibleTasks}
                             labCount={labCount}
                             labAbnormalCount={labAbnormalCount}
@@ -888,6 +909,9 @@ export function PendingListView() {
                       <PatientPendingMobileCard
                         key={patient.id}
                         patient={patient}
+                        hasDiabeticFoot={hasDiabeticFootDiagnosis(
+                          hcIngresoRecords[patient.id],
+                        )}
                         tasks={visibleTasks}
                         labCount={labCount}
                         labAbnormalCount={labAbnormalCount}

@@ -14,6 +14,12 @@ export function normalizeSearchText(value: string): string {
     .trim();
 }
 
+export function isSamePendingTitle(a: string, b: string): boolean {
+  const normA = normalizeSearchText(a);
+  const normB = normalizeSearchText(b);
+  return Boolean(normA) && normA === normB;
+}
+
 export function matchesPatientQuery(
   patient: Patient,
   rawQuery: string,

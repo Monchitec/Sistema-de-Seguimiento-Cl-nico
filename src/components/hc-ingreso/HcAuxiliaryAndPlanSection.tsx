@@ -16,9 +16,11 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/shared/ui/Badge";
 import { Button } from "@/components/shared/ui/Button";
+import { ConfirmDeleteModal } from "@/components/shared/ui/ConfirmDeleteModal";
 import { cn } from "@/lib/cn";
 import { getAttachmentBlob } from "@/lib/attachmentStorage";
 import { formatDateDMY, getTodayIsoDate } from "@/lib/dates";
+import { isSamePendingTitle } from "@/lib/workflow";
 import {
   formatLabRecordForEpicrisis,
   type LatestPatientLabOption,
@@ -100,6 +102,11 @@ export function HcAuxiliaryAndPlanSection({
   const [selectedLabId, setSelectedLabId] = useState("");
   const [selectedImageId, setSelectedImageId] = useState("");
   const [feedbackMessage, setFeedbackMessage] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<{
+    type: "lab" | "image" | "diagnosis" | "workPlan" | "treatment";
+    id: string;
+    label: string;
+  } | null>(null);
 
   const patientLabRecords = useMemo(() => {
     if (!patient) return [];
@@ -409,6 +416,15 @@ export function HcAuxiliaryAndPlanSection({
     }
     const item = record.workPlan.find((row) => row.id === itemId);
     if (!item || !item.description.trim()) return;
+    const duplicateInPendings = patientTasks.some((task) =>
+      isSamePendingTitle(task.title, item.description),
+    );
+    if (duplicateInPendings) {
+      notify(
+        `Ya existe "${item.description.trim()}" en Lista de Pacientes (pendientes).`,
+      );
+      return;
+    }
     onAddPendingToPatient(
       patient.id,
       item.description.trim(),
@@ -606,7 +622,13 @@ export function HcAuxiliaryAndPlanSection({
                     />
                     <button
                       type="button"
-                      onClick={() => handleRemoveLab(item.id)}
+                      onClick={() =>
+                        setPendingDelete({
+                          type: "lab",
+                          id: item.id,
+                          label: item.category || "examen de laboratorio",
+                        })
+                      }
                       aria-label={`Eliminar laboratorio ${index + 1}`}
                       className="text-muted-foreground hover:bg-status-alert-soft hover:text-status-alert focus-visible:ring-primary mt-1 shrink-0 cursor-pointer rounded-lg p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
                     >
@@ -732,7 +754,13 @@ export function HcAuxiliaryAndPlanSection({
                     </label>
                     <button
                       type="button"
-                      onClick={() => handleRemoveImage(img.id)}
+                      onClick={() =>
+                        setPendingDelete({
+                          type: "image",
+                          id: img.id,
+                          label: img.modality || "estudio de imagen",
+                        })
+                      }
                       aria-label={`Eliminar imagen ${index + 1}`}
                       className="text-muted-foreground hover:bg-status-alert-soft hover:text-status-alert focus-visible:ring-primary mt-1 shrink-0 cursor-pointer rounded-lg p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
                     >
@@ -849,7 +877,13 @@ export function HcAuxiliaryAndPlanSection({
                   />
                   <button
                     type="button"
-                    onClick={() => handleRemoveDiagnosis(row.id)}
+                    onClick={() =>
+                      setPendingDelete({
+                        type: "diagnosis",
+                        id: row.id,
+                        label: row.diagnosis.trim() || `Diagnóstico ${index + 1}`,
+                      })
+                    }
                     aria-label={`Eliminar diagnóstico ${index + 1}`}
                     className="text-muted-foreground hover:bg-status-alert-soft hover:text-status-alert focus-visible:ring-primary shrink-0 cursor-pointer rounded-lg p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
                   >
@@ -949,6 +983,16 @@ export function HcAuxiliaryAndPlanSection({
                     >
                       En Pendientes
                     </Badge>
+                  ) : patientTasks.some((t) =>
+                      isSamePendingTitle(t.title, item.description),
+                    ) ? (
+                    <Badge
+                      variant="pending"
+                      className="shrink-0 px-2 py-1 text-[11px]"
+                      title="Este ítem ya existe en Lista de Pacientes"
+                    >
+                      Ya existe en Lista
+                    </Badge>
                   ) : (
                     <Button
                       variant="ghost"
@@ -969,7 +1013,15 @@ export function HcAuxiliaryAndPlanSection({
 
                   <button
                     type="button"
-                    onClick={() => handleRemoveWorkPlanItem(item.id)}
+                    onClick={() =>
+                      setPendingDelete({
+                        type: "workPlan",
+                        id: item.id,
+                        label:
+                          item.description.trim() ||
+                          `Ítem de plan ${index + 1}`,
+                      })
+                    }
                     aria-label={`Eliminar ítem de plan ${index + 1}`}
                     className="text-muted-foreground hover:bg-status-alert-soft hover:text-status-alert focus-visible:ring-primary shrink-0 cursor-pointer rounded-lg p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
                   >
@@ -1023,7 +1075,14 @@ export function HcAuxiliaryAndPlanSection({
               />
               <button
                 type="button"
-                onClick={() => handleRemoveTreatment(item.id)}
+                onClick={() =>
+                  setPendingDelete({
+                    type: "treatment",
+                    id: item.id,
+                    label:
+                      item.indication.trim() || `Indicación ${index + 1}`,
+                  })
+                }
                 aria-label={`Eliminar indicación ${index + 1}`}
                 className="text-muted-foreground hover:bg-status-alert-soft hover:text-status-alert focus-visible:ring-primary shrink-0 cursor-pointer rounded-lg p-1.5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
               >
@@ -1036,54 +1095,100 @@ export function HcAuxiliaryAndPlanSection({
         {/* Bloque de firmas alineado a la derecha (*opcional) */}
         <div className="border-border flex flex-col items-end gap-2.5 border-t pt-4">
           <span className="text-muted-foreground text-[11px] font-semibold italic">
-            *opcional
+            *opcional (marque para habilitar e imprimir)
           </span>
           <div className="w-full space-y-2 sm:max-w-sm">
-            <div className="flex items-end gap-2">
-              <label
-                htmlFor="hc-performed-by"
-                className="text-foreground w-28 shrink-0 text-xs font-bold uppercase"
-              >
-                REALIZADO POR:
+            <div className="flex flex-col gap-1.5">
+              <label className="text-foreground flex cursor-pointer items-center gap-2 text-xs font-bold uppercase select-none">
+                <input
+                  type="checkbox"
+                  checked={Boolean(record.showPerformedBy)}
+                  onChange={(event) =>
+                    onChange((prev) => ({
+                      ...prev,
+                      showPerformedBy: event.target.checked,
+                    }))
+                  }
+                  className="accent-primary h-4 w-4 cursor-pointer rounded"
+                />
+                <span>REALIZADO POR</span>
               </label>
-              <input
-                id="hc-performed-by"
-                type="text"
-                value={record.performedBy}
-                onChange={(event) =>
-                  onChange((prev) => ({
-                    ...prev,
-                    performedBy: event.target.value,
-                  }))
-                }
-                placeholder="Ej. MR1. ..."
-                className={LINE_INPUT_CLASS}
-              />
+              {record.showPerformedBy ? (
+                <input
+                  id="hc-performed-by"
+                  type="text"
+                  aria-label="Realizado por"
+                  value={record.performedBy}
+                  onChange={(event) =>
+                    onChange((prev) => ({
+                      ...prev,
+                      performedBy: event.target.value,
+                    }))
+                  }
+                  placeholder="Ej. MR1. ..."
+                  className={LINE_INPUT_CLASS}
+                />
+              ) : null}
             </div>
-            <div className="flex items-end gap-2">
-              <label
-                htmlFor="hc-in-charge-of"
-                className="text-foreground w-28 shrink-0 text-xs font-bold uppercase"
-              >
-                A CARGO DE:
+
+            <div className="flex flex-col gap-1.5">
+              <label className="text-foreground flex cursor-pointer items-center gap-2 text-xs font-bold uppercase select-none">
+                <input
+                  type="checkbox"
+                  checked={Boolean(record.showInChargeOf)}
+                  onChange={(event) =>
+                    onChange((prev) => ({
+                      ...prev,
+                      showInChargeOf: event.target.checked,
+                    }))
+                  }
+                  className="accent-primary h-4 w-4 cursor-pointer rounded"
+                />
+                <span>A CARGO DE</span>
               </label>
-              <input
-                id="hc-in-charge-of"
-                type="text"
-                value={record.inChargeOf}
-                onChange={(event) =>
-                  onChange((prev) => ({
-                    ...prev,
-                    inChargeOf: event.target.value,
-                  }))
-                }
-                placeholder="Ej. DR. ..."
-                className={LINE_INPUT_CLASS}
-              />
+              {record.showInChargeOf ? (
+                <input
+                  id="hc-in-charge-of"
+                  type="text"
+                  aria-label="A cargo de"
+                  value={record.inChargeOf}
+                  onChange={(event) =>
+                    onChange((prev) => ({
+                      ...prev,
+                      inChargeOf: event.target.value,
+                    }))
+                  }
+                  placeholder="Ej. DR. ..."
+                  className={LINE_INPUT_CLASS}
+                />
+              ) : null}
             </div>
           </div>
         </div>
       </div>
+
+      <ConfirmDeleteModal
+        open={pendingDelete !== null}
+        title="¿Está seguro de eliminar este elemento?"
+        description={
+          pendingDelete
+            ? `Se eliminará "${pendingDelete.label}" de esta HCL de Ingreso. Esta acción no se puede deshacer.`
+            : "Esta acción no se puede deshacer."
+        }
+        onConfirm={() => {
+          if (!pendingDelete) return;
+          if (pendingDelete.type === "lab") handleRemoveLab(pendingDelete.id);
+          else if (pendingDelete.type === "image")
+            handleRemoveImage(pendingDelete.id);
+          else if (pendingDelete.type === "diagnosis")
+            handleRemoveDiagnosis(pendingDelete.id);
+          else if (pendingDelete.type === "workPlan")
+            handleRemoveWorkPlanItem(pendingDelete.id);
+          else if (pendingDelete.type === "treatment")
+            handleRemoveTreatment(pendingDelete.id);
+        }}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

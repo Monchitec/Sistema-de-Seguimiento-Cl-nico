@@ -9,7 +9,6 @@ import {
   FileText,
   Hourglass,
   Printer,
-  Users,
 } from "lucide-react";
 import { Badge } from "@/components/shared/ui/Badge";
 import { Button } from "@/components/shared/ui/Button";
@@ -29,7 +28,7 @@ import {
 import type { PrintReportOptions } from "@/lib/printReport";
 import { sanitizeReportHtml } from "@/lib/sanitizeHtml";
 import { getPendingStatusLabel } from "@/lib/workflow";
-import type { FamilyContactRecord, FamilyFilter } from "@/types/family";
+import type { FamilyContactRecord } from "@/types/family";
 import type { Patient } from "@/types/patient";
 import type { PendingTask } from "@/types/pending";
 import type { ClinicalReport } from "@/types/report";
@@ -44,13 +43,6 @@ export interface PrintReportModalProps {
   admissionYearLabel?: string;
   onClose: () => void;
 }
-
-const FAMILY_FILTER_OPTIONS: readonly { key: FamilyFilter; label: string }[] = [
-  { key: "all", label: "Todos" },
-  { key: "informed", label: "Solo informados" },
-  { key: "not_informed", label: "Solo no informados" },
-  { key: "unregistered", label: "Sin registrar" },
-];
 
 function CheckSquare({ checked }: { checked: boolean }) {
   return (
@@ -77,9 +69,12 @@ export function PrintReportModal({
   admissionYearLabel,
   onClose,
 }: PrintReportModalProps) {
-  const [options, setOptions] = useState<PrintReportOptions>(
-    DEFAULT_PRINT_OPTIONS,
-  );
+  const [options, setOptions] = useState<PrintReportOptions>({
+    ...DEFAULT_PRINT_OPTIONS,
+    showFamilyInfo: false,
+    includeNotes: false,
+    includeGeneralNotes: false,
+  });
 
   const dataset = useMemo(
     () =>
@@ -119,7 +114,7 @@ export function PrintReportModal({
           <span>Vista Previa y Exportación PDF</span>
         </div>
       }
-      subtitle="Selecciona qué estados, información familiar y notas clínicas incluir antes de imprimir."
+      subtitle="Selecciona qué estados incluir antes de imprimir."
       footer={
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-muted-foreground text-xs tabular-nums">
@@ -260,72 +255,6 @@ export function PrintReportModal({
               </>
             ) : null}
           </div>
-
-          {/* Información Familiar: independiente de pendientes */}
-          <div className="border-border bg-muted space-y-2 rounded-xl border p-3">
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={options.showFamilyInfo}
-              onClick={() => toggleOption("showFamilyInfo")}
-              className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
-            >
-              <span className="text-foreground flex items-center gap-1.5 text-xs font-bold tracking-wide uppercase">
-                <Users className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
-                <span>Info. Familiar</span>
-              </span>
-              <CheckSquare checked={options.showFamilyInfo} />
-            </button>
-
-            <select
-              aria-label="Filtrar pacientes por estado familiar"
-              value={options.familyFilter}
-              onChange={(event) =>
-                setOptions((prev) => ({
-                  ...prev,
-                  showFamilyInfo: true,
-                  familyFilter: event.target.value as FamilyFilter,
-                }))
-              }
-              className="border-border bg-card text-foreground focus-visible:border-primary focus-visible:ring-ring w-full rounded-lg border px-2.5 py-1.5 text-xs font-semibold focus-visible:ring-2 focus-visible:outline-none"
-            >
-              {FAMILY_FILTER_OPTIONS.map((item) => (
-                <option key={item.key} value={item.key}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Interacciones y Reportes: check al lado del título */}
-          <div className="border-border bg-muted space-y-2 rounded-xl border p-3">
-            <button
-              type="button"
-              role="checkbox"
-              aria-checked={options.includeNotes}
-              onClick={() => toggleOption("includeNotes")}
-              className="flex w-full cursor-pointer items-center justify-between gap-2 text-left"
-            >
-              <span className="text-foreground flex items-center gap-1.5 text-xs font-bold tracking-wide uppercase">
-                <FileText className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} />
-                <span>Notas Clínicas</span>
-              </span>
-              <CheckSquare checked={options.includeNotes} />
-            </button>
-
-            {options.includeNotes ? (
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={options.includeGeneralNotes}
-                onClick={() => toggleOption("includeGeneralNotes")}
-                className="text-muted-foreground hover:text-foreground flex cursor-pointer items-center gap-2 text-left text-xs font-medium"
-              >
-                <CheckSquare checked={options.includeGeneralNotes} />
-                <span>Incluir notas generales</span>
-              </button>
-            ) : null}
-          </div>
         </div>
 
         {/* Panel derecho amplio: Vista previa del documento */}
@@ -369,7 +298,7 @@ export function PrintReportModal({
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
                     <tr className="border-border bg-muted text-muted-foreground border-b uppercase">
-                      <th className="px-2.5 py-2 font-semibold">HCL</th>
+                      <th className="px-2.5 py-2 font-semibold">DNI</th>
                       <th className="px-2.5 py-2 font-semibold">Paciente</th>
                       <th className="px-2.5 py-2 font-semibold">Cama</th>
                       {studiesActive ? (

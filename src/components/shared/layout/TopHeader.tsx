@@ -14,7 +14,7 @@ function getModuleTitle(pathname: string, isMobileHome: boolean): string {
     return "SSC";
   }
   if (pathname.startsWith("/hc-ingreso")) {
-    return "HC de Ingreso";
+    return "HCL de Ingreso";
   }
   if (
     pathname.startsWith("/laboratorio") ||
@@ -118,7 +118,7 @@ function TopHeaderContent() {
                 <button
                   type="button"
                   onClick={() => router.replace("/hc-ingreso")}
-                  title="Volver a la lista de HC de Ingreso"
+                  title="Volver a la lista de HCL de Ingreso"
                   className="text-muted-foreground hover:text-foreground hover:bg-muted inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-lg px-2 text-xs font-semibold transition-colors"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} />
@@ -153,7 +153,7 @@ function TopHeaderContent() {
                   value={hcListQuery}
                   onChange={(e) => setHcListQuery(e.target.value)}
                   placeholder="Buscar por HCL, Nombre, Apellido o Cama..."
-                  aria-label="Buscar paciente en HC de Ingreso"
+                  aria-label="Buscar paciente en HCL de Ingreso"
                   className="py-1.5 pr-8 pl-9 text-xs sm:py-2 sm:text-sm"
                 />
                 {hcListQuery ? (
@@ -205,7 +205,7 @@ function TopHeaderContent() {
                 value={hcListQuery}
                 onChange={(e) => setHcListQuery(e.target.value)}
                 placeholder="Buscar por HCL, Nombre, Apellido o Cama..."
-                aria-label="Buscar paciente en HC de Ingreso"
+                aria-label="Buscar paciente en HCL de Ingreso"
                 className="py-1.5 pr-8 pl-9 text-xs"
               />
               {hcListQuery ? (
@@ -261,7 +261,7 @@ function HcHeaderActions({ isNewHc }: { isNewHc: boolean }) {
           type="button"
           onClick={() => trigger("save")}
           title="Registrar paciente y guardar HC"
-          className="border-primary-border bg-primary-soft text-primary hover:bg-primary hover:text-primary-foreground inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors"
+          className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold shadow-xs transition-colors"
         >
           <Save className="h-3.5 w-3.5" strokeWidth={2} />
           <span>Guardar</span>
