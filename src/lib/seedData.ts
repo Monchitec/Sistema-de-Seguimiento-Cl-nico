@@ -34,10 +34,10 @@ const LADO_A_BED_CODES = [
   "633",
   "633A",
   "635",
-  "671",
-  "673",
-  "675",
-  "677",
+  "671-I",
+  "673-I",
+  "675-I",
+  "677-I",
 ] as const;
 
 const LADO_Z_BED_CODES = [
@@ -52,10 +52,10 @@ const LADO_Z_BED_CODES = [
   "657A",
   "659",
   "661",
-  "663",
-  "665",
-  "667",
-  "669",
+  "663-I",
+  "665-I",
+  "667-I",
+  "669-I",
 ] as const;
 
 export const INITIAL_HOSPITAL_BEDS: HospitalBed[] = [

@@ -254,8 +254,8 @@ export const DEFAULT_GENERAL_EXAM_TEXT =
   "AREG, AREN, AREH, HEMODINÁMICAMENTE ESTABLE, VENTILANDO ESPONTÁNEAMENTE SIN SOPORTE O2. COLABORA CON EL EXAMEN.";
 
 export const DEFAULT_REGIONAL_EXAM: HcRegionalExam = {
-  skin: "T/H/E, LLENADO CAPILAR <2 SEG. PALIDEZ ++/+++, NO ICTERICIA, NO PÚRPURA, NO PETEQUIAS.",
-  tcsc: "TEJIDO ADIPOSO AUMENTADO, NO EDEMAS.",
+  skin: "T/H/E, LLENADO CAPILAR <2 SEG. NO PALIDEZ, NO ICTERICIA, NO PÚRPURA, NO PETEQUIAS.",
+  tcsc: "TEJIDO ADIPOSO CONSERVADO, NO EDEMAS.",
   mucosa: "MUCOSAS HIDRATADAS.",
   lymphatic: "NO SE PALPAN NÓDULOS.",
   osteomuscular:
@@ -425,6 +425,7 @@ export function buildAdmissionNoteFromHc(
   if (pymParts.length > 0) {
     examLines.push(`PYM: ${pymParts.join(" ")}`);
   }
+  examLines.push("DIU: ...... CC C/24H   DEP: .... CC C/24H,   HGT: ....");
 
   const auxLines: string[] = [];
   if (record.auxiliaryLabs.length > 0) {
@@ -499,9 +500,12 @@ export function buildAdmissionNoteFromHc(
 
   const bedUpper = record.bedLabel.trim().toUpperCase();
   const sectionUpper = record.section.trim().toUpperCase() || "2BE";
+  const isIntermediateBed =
+    /(671|673|675|677|663|665|667|669|-I\b)/i.test(bedUpper);
+  const careLevel = isIntermediateBed ? "INTERMEDIO" : "GENERALES";
 
   return {
-    headerLine: `MED INT 5 - ${sectionUpper}${bedUpper ? ` - ${bedUpper}` : ""}`,
+    headerLine: `MED INT 5 - ${sectionUpper} - ${careLevel}${bedUpper ? ` ${bedUpper}` : ""}`,
     physiciansLine: physicians || record.admissionNote.physiciansLine,
     medicalHistory: record.pathologicalHistory.adultDiseases.trim(),
     surgicalHistory: record.pathologicalHistory.surgeries.trim(),

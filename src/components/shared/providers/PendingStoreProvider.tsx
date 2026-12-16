@@ -68,6 +68,7 @@ export interface NewPatientPayload {
   maritalStatus?: MaritalStatus;
   address?: string;
   sex?: PatientSex;
+  drugAllergies?: string;
   admissionNote?: string;
   hasDiabeticFoot?: boolean;
 }

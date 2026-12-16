@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -129,9 +129,6 @@ export function TestResultsPatientSearch() {
             >
               {activePatient.bedNumber}
             </Badge>
-            <span className="text-muted-foreground hidden font-mono text-xs tabular-nums sm:inline">
-              HCL {activePatient.dni}
-            </span>
           </div>
           <button
             type="button"
@@ -228,7 +225,7 @@ export function TestResultsPatientSearch() {
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs">
                       <span className="text-muted-foreground font-mono tabular-nums">
-                        HCL {patient.dni}
+                        DNI {patient.dni}
                       </span>
                       {isHcIngresoRoute ? (
                         <span className="text-muted-foreground inline-flex items-center gap-1">

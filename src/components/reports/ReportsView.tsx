@@ -98,7 +98,7 @@ export function ReportsView() {
       <Card className="animate-fade-up p-8 sm:p-12">
         <EmptyState
           icon={<Search className="h-7 w-7" strokeWidth={1.75} />}
-          title="Ingresa el nombre o HCL del paciente"
+          title="Ingresa el nombre o DNI del paciente"
           description="Busca y selecciona un paciente en la barra superior para ver sus reportes anteriores ordenados por fecha y redactar nuevos registros."
         />
       </Card>

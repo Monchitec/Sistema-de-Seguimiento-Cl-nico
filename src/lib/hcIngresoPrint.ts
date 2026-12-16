@@ -27,7 +27,15 @@ function renderMultiline(value: string): string {
 }
 
 function renderBullet(bullet: string, label: string, value: string): string {
-  return `<p class="bullet-p"><span class="b-mark">${bullet}</span> <strong>${escapeHtml(label)}:</strong> ${escapeHtml(value.trim() || "—")}</p>`;
+  return `<div class="bullet-p"><span class="b-mark">${bullet}</span><span class="b-lbl">${escapeHtml(label)}</span><span class="b-col">:</span><span class="b-val">${escapeHtml(value.trim() || "—")}</span></div>`;
+}
+
+function renderInlineBullet(
+  bullet: string,
+  label: string,
+  value: string,
+): string {
+  return `<p class="bullet-inline"><span class="b-mark">${bullet}</span> <strong>${escapeHtml(label)}:</strong> ${escapeHtml(value.trim() || "—")}</p>`;
 }
 
 function renderHcSheetHtml(
@@ -238,26 +246,26 @@ function renderHcSheetHtml(
       ${renderBullet("▪", "PESO", formatBioFunctionField(record.biologicalFunctions.weight))}
 
       <h4 class="sub-h">ANTECEDENTES GENERALES:</h4>
-      ${renderBullet("●", "VIVIENDA", record.generalHistory.housing)}
-      ${renderBullet("●", "ALIMENTACIÓN", record.generalHistory.diet)}
-      ${renderBullet("●", "CONSUMO DE ALCOHOL", formatYesNoField(record.generalHistory.alcohol))}
-      ${renderBullet("●", "TABACO", formatYesNoField(record.generalHistory.tobacco))}
-      ${renderBullet("●", "CONSUMO DE DROGAS ILEGALES", formatYesNoField(record.generalHistory.illegalDrugs))}
-      ${renderBullet("●", "VIAJES RECIENTES", formatYesNoField(record.generalHistory.recentTravel))}
-      ${renderBullet("●", "INMUNIZACIONES RECIENTES", formatYesNoField(record.generalHistory.recentImmunizations))}
+      ${renderInlineBullet("●", "VIVIENDA", record.generalHistory.housing)}
+      ${renderInlineBullet("●", "ALIMENTACIÓN", record.generalHistory.diet)}
+      ${renderInlineBullet("●", "CONSUMO DE ALCOHOL", formatYesNoField(record.generalHistory.alcohol))}
+      ${renderInlineBullet("●", "TABACO", formatYesNoField(record.generalHistory.tobacco))}
+      ${renderInlineBullet("●", "CONSUMO DE DROGAS ILEGALES", formatYesNoField(record.generalHistory.illegalDrugs))}
+      ${renderInlineBullet("●", "VIAJES RECIENTES", formatYesNoField(record.generalHistory.recentTravel))}
+      ${renderInlineBullet("●", "INMUNIZACIONES RECIENTES", formatYesNoField(record.generalHistory.recentImmunizations))}
 
       <h4 class="sub-h">ANTECEDENTES PATOLÓGICOS:</h4>
-      ${renderBullet("●", "ESTADO BASAL", record.pathologicalHistory.basalState)}
-      ${renderBullet("●", "ENFERMEDADES CONGÉNITAS", formatYesNoField(record.pathologicalHistory.congenitalDiseases))}
-      ${renderBullet("●", "ENFERMEDADES DE LA INFANCIA", formatYesNoField(record.pathologicalHistory.childhoodDiseases))}
-      ${renderBullet("●", "ENFERMEDADES EN LA ADULTEZ", record.pathologicalHistory.adultDiseases)}
-      ${renderBullet("●", "CIRUGÍA", record.pathologicalHistory.surgeries)}
-      ${record.pathologicalHistory.habitualMedication.trim() ? renderBullet("●", "MEDICACIÓN HABITUAL", record.pathologicalHistory.habitualMedication) : ""}
-      ${renderBullet("●", "ANTECEDENTES FAMILIARES", formatYesNoField(record.pathologicalHistory.familyHistory))}
-      ${renderBullet("●", "ALERGIA A FÁRMACOS", formatYesNoField(record.pathologicalHistory.drugAllergies))}
-      ${renderBullet("●", "TRANSFUSIONES SANGUÍNEAS", formatYesNoField(record.pathologicalHistory.bloodTransfusions))}
-      ${renderBullet("●", "CONTACTO TBC", formatYesNoField(record.pathologicalHistory.tbcContact))}
-      ${renderBullet("●", "CONDUCTA DE RIESGO", formatYesNoField(record.pathologicalHistory.riskBehavior))}
+      ${renderInlineBullet("●", "ESTADO BASAL", record.pathologicalHistory.basalState)}
+      ${renderInlineBullet("●", "ENFERMEDADES CONGÉNITAS", formatYesNoField(record.pathologicalHistory.congenitalDiseases))}
+      ${renderInlineBullet("●", "ENFERMEDADES DE LA INFANCIA", formatYesNoField(record.pathologicalHistory.childhoodDiseases))}
+      ${renderInlineBullet("●", "ENFERMEDADES EN LA ADULTEZ", record.pathologicalHistory.adultDiseases)}
+      ${renderInlineBullet("●", "CIRUGÍA", record.pathologicalHistory.surgeries)}
+      ${record.pathologicalHistory.habitualMedication.trim() ? renderInlineBullet("●", "MEDICACIÓN HABITUAL", record.pathologicalHistory.habitualMedication) : ""}
+      ${renderInlineBullet("●", "ANTECEDENTES FAMILIARES", formatYesNoField(record.pathologicalHistory.familyHistory))}
+      ${renderInlineBullet("●", "ALERGIA A FÁRMACOS", formatYesNoField(record.pathologicalHistory.drugAllergies))}
+      ${renderInlineBullet("●", "TRANSFUSIONES SANGUÍNEAS", formatYesNoField(record.pathologicalHistory.bloodTransfusions))}
+      ${renderInlineBullet("●", "CONTACTO TBC", formatYesNoField(record.pathologicalHistory.tbcContact))}
+      ${renderInlineBullet("●", "CONDUCTA DE RIESGO", formatYesNoField(record.pathologicalHistory.riskBehavior))}
 
       <h3 class="sec-h">II. EXAMEN FÍSICO:</h3>
       <p class="block-lbl">II.1. SIGNOS VITALES:</p>
@@ -275,45 +283,45 @@ function renderHcSheetHtml(
 
       <p class="block-lbl">II.3. EXAMEN REGIONAL:</p>
       <p class="reg-h">a) PIEL, TCSC Y FANERAS:</p>
-      ${renderBullet("▪", "PIEL", reg.skin)}
-      ${renderBullet("▪", "TCSC", reg.tcsc)}
-      ${renderBullet("▪", "MUCOSAS", reg.mucosa)}
-      ${renderBullet("▪", "SISTEMA LINFÁTICO", reg.lymphatic)}
-      ${renderBullet("▪", "OSTEOMUSCULAR", reg.osteomuscular)}
+      ${renderInlineBullet("▪", "PIEL", reg.skin)}
+      ${renderInlineBullet("▪", "TCSC", reg.tcsc)}
+      ${renderInlineBullet("▪", "MUCOSAS", reg.mucosa)}
+      ${renderInlineBullet("▪", "SISTEMA LINFÁTICO", reg.lymphatic)}
+      ${renderInlineBullet("▪", "OSTEOMUSCULAR", reg.osteomuscular)}
 
       <p class="reg-h">b) CABEZA:</p>
-      ${renderBullet("▪", "CRÁNEO", reg.cranium)}
-      ${renderBullet("▪", "OJOS", reg.eyes)}
-      ${renderBullet("▪", "NARIZ", reg.nose)}
-      ${renderBullet("▪", "OÍDO", reg.ears)}
-      ${renderBullet("▪", "BOCA", reg.mouth)}
-      ${renderBullet("▪", "OROFARINGE", reg.oropharynx)}
+      ${renderInlineBullet("▪", "CRÁNEO", reg.cranium)}
+      ${renderInlineBullet("▪", "OJOS", reg.eyes)}
+      ${renderInlineBullet("▪", "NARIZ", reg.nose)}
+      ${renderInlineBullet("▪", "OÍDO", reg.ears)}
+      ${renderInlineBullet("▪", "BOCA", reg.mouth)}
+      ${renderInlineBullet("▪", "OROFARINGE", reg.oropharynx)}
 
       <p class="reg-h">c) TÓRAX Y PULMONES:</p>
-      ${renderBullet("▪", "INSPECCIÓN", reg.thoraxInspection)}
-      ${renderBullet("▪", "PERCUSIÓN", reg.thoraxPercussion)}
-      ${renderBullet("▪", "AUSCULTACIÓN", reg.thoraxAuscultation)}
+      ${renderInlineBullet("▪", "INSPECCIÓN", reg.thoraxInspection)}
+      ${renderInlineBullet("▪", "PERCUSIÓN", reg.thoraxPercussion)}
+      ${renderInlineBullet("▪", "AUSCULTACIÓN", reg.thoraxAuscultation)}
 
       <p class="reg-h">d) APARATO CARDIOVASCULAR:</p>
-      ${renderBullet("▪", "INSPECCIÓN", reg.cardioInspection)}
-      ${renderBullet("▪", "AUSCULTACIÓN", reg.cardioAuscultation)}
+      ${renderInlineBullet("▪", "INSPECCIÓN", reg.cardioInspection)}
+      ${renderInlineBullet("▪", "AUSCULTACIÓN", reg.cardioAuscultation)}
 
       <p class="reg-h">e) ABDOMEN:</p>
-      ${renderBullet("▪", "INSPECCIÓN", reg.abdomenInspection)}
-      ${renderBullet("▪", "AUSCULTACIÓN", reg.abdomenAuscultation)}
-      ${renderBullet("▪", "PALPACIÓN", reg.abdomenPalpation)}
-      ${renderBullet("▪", "PERCUSIÓN", reg.abdomenPercussion)}
+      ${renderInlineBullet("▪", "INSPECCIÓN", reg.abdomenInspection)}
+      ${renderInlineBullet("▪", "AUSCULTACIÓN", reg.abdomenAuscultation)}
+      ${renderInlineBullet("▪", "PALPACIÓN", reg.abdomenPalpation)}
+      ${renderInlineBullet("▪", "PERCUSIÓN", reg.abdomenPercussion)}
 
       <p class="reg-h">f) EXAMEN NEUROLÓGICO:</p>
-      ${renderBullet("▪", "CONCIENCIA", reg.neuroConsciousness)}
-      ${renderBullet("▪", "SENSIBILIDAD", reg.neuroSensitivity)}
-      ${renderBullet("▪", "FUERZA MUSCULAR", reg.neuroMotorStrength)}
-      ${renderBullet("▪", "SIGNOS MENÍNGEOS", reg.neuroMeningeal)}
+      ${renderInlineBullet("▪", "CONCIENCIA", reg.neuroConsciousness)}
+      ${renderInlineBullet("▪", "SENSIBILIDAD", reg.neuroSensitivity)}
+      ${renderInlineBullet("▪", "FUERZA MUSCULAR", reg.neuroMotorStrength)}
+      ${renderInlineBullet("▪", "SIGNOS MENÍNGEOS", reg.neuroMeningeal)}
 
       <p class="reg-h">g) APARATO GENITOURINARIO:</p>
-      ${renderBullet("▪", "PUÑO PERCUSIÓN LUMBAR", reg.guPpl)}
-      ${renderBullet("▪", "PUNTOS DOLOROSOS RENOURETERALES", reg.guPrru)}
-      ${renderBullet("▪", "PUNTOS COSTOVERTEBRALES", reg.guPcv)}
+      ${renderInlineBullet("▪", "PUÑO PERCUSIÓN LUMBAR", reg.guPpl)}
+      ${renderInlineBullet("▪", "PUNTOS DOLOROSOS RENOURETERALES", reg.guPrru)}
+      ${renderInlineBullet("▪", "PUNTOS COSTOVERTEBRALES", reg.guPcv)}
 
       <h3 class="sec-h">III. EXÁMENES AUXILIARES:</h3>
       <p class="block-lbl">LABORATORIOS:</p>
@@ -354,12 +362,13 @@ function renderAdmissionNoteHtml(record: HcIngresoRecord): string {
     ["RAMS", note.rams],
     ["FIE", note.fie],
     ["FI2BE", note.fi2be],
-    ["TE", note.te],
+    ["TIEMPO DE ENFERMEDAD", note.te],
     ["CURSO", note.course],
   ];
 
   return `
     <section class="sheet">
+      <p class="note-header">NOTA DE INGRESO:</p>
       <p class="note-header">${escapeHtml(note.headerLine.trim() || "MED INT 5 - 2BE")}</p>
       ${note.physiciansLine.trim() ? `<p class="note-docs">${escapeHtml(note.physiciansLine.trim())}</p>` : ""}
 
@@ -426,8 +435,8 @@ export function generateHcIngresoPrintableHtml(
       padding: ${previewMode ? "20px" : "0"};
       background: ${previewMode ? "#e5e7eb" : "#ffffff"};
       color: #000000;
-      font-family: Arial, Helvetica, sans-serif;
-      font-size: 10pt;
+      font-family: "Arial Narrow", Arial, Helvetica, sans-serif;
+      font-size: 11pt;
       line-height: 1.38;
     }
     .sheet {
@@ -438,36 +447,47 @@ export function generateHcIngresoPrintableHtml(
       padding: ${previewMode ? "18mm 20mm" : "0"};
       ${previewMode ? "box-shadow: 0 4px 20px rgba(0,0,0,0.12);" : ""}
       page-break-after: always;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
     .sheet:last-child { page-break-after: auto; }
     .doc-header { text-align: center; margin-bottom: 12px; }
-    .doc-header .hosp { font-size: 11pt; font-weight: 700; text-decoration: underline; }
-    .doc-header .serv { font-size: 10.5pt; font-weight: 700; margin-top: 2px; }
-    .doc-header .title { font-size: 12pt; font-weight: 700; margin-top: 4px; letter-spacing: 0.04em; }
-    .creation-line { margin: 8px 0 8px 0; font-size: 9.5pt; }
-    .id-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 8.5pt; }
+    .doc-header .hosp { font-size: 12pt; font-weight: 700; text-decoration: underline; }
+    .doc-header .serv { font-size: 11.5pt; font-weight: 700; margin-top: 2px; }
+    .doc-header .title { font-size: 13pt; font-weight: 700; margin-top: 4px; letter-spacing: 0.04em; }
+    .creation-line { margin: 8px 0 8px 0; font-size: 10.5pt; }
+    .id-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 10pt; }
     .id-table td { border: 1px solid #222; text-align: center; padding: 5px 4px; }
     .id-table .val-row td { font-weight: 700; min-height: 24px; }
-    .id-table .lbl-row td { background: #efefef; font-weight: 700; font-size: 7.5pt; }
-    .sec-h { font-size: 10.5pt; font-weight: 700; text-decoration: underline; margin: 12px 0 5px 0; }
+    .id-table .lbl-row td { background: #efefef; font-weight: 700; font-size: 9pt; }
+    .sec-h { font-size: 12pt; font-weight: 700; text-decoration: underline; margin: 12px 0 5px 24px; }
     .sec-h.no-ul { text-decoration: none; }
-    .sub-h { font-size: 10pt; font-weight: 700; text-decoration: underline; margin: 10px 0 4px 0; }
-    .reg-h { font-size: 9.5pt; font-weight: 700; margin: 8px 0 3px 0; }
-    .block-lbl { font-size: 9.5pt; font-weight: 700; margin: 8px 0 3px 0; }
-    .sub-cat { font-size: 9.5pt; font-weight: 700; margin: 6px 0 2px 0; }
-    .bullet-p { margin: 2px 0 2px 14px; text-indent: -10px; }
+    .sub-h { font-size: 11pt; font-weight: 700; text-decoration: underline; margin: 10px 0 4px 0; }
+    .reg-h { font-size: 11pt; font-weight: 700; margin: 8px 0 3px 16px; }
+    .block-lbl { font-size: 11pt; font-weight: 700; margin: 8px 0 3px 0; }
+    .sub-cat { font-size: 11pt; font-weight: 700; margin: 6px 0 2px 0; }
+    .bullet-p {
+      display: grid;
+      grid-template-columns: 16px 215px 12px 1fr;
+      align-items: start;
+      margin: 2px 0 2px 34px;
+    }
     .b-mark { font-weight: 700; }
-    .body-p { margin: 2px 0; }
-    .vitals-line { text-align: center; border: 1px solid #ccc; padding: 6px 8px; margin: 4px 0 8px 0; font-size: 9.5pt; }
-    .dx-table { width: 100%; border-collapse: collapse; margin: 6px 0 10px 0; font-size: 9.5pt; }
+    .b-lbl { font-weight: 700; padding-right: 6px; }
+    .b-col { font-weight: 400; text-align: left; }
+    .b-val { text-align: justify; overflow-wrap: anywhere; word-break: break-word; }
+    .bullet-inline { margin: 2px 0 2px 34px; text-indent: -14px; text-align: justify; overflow-wrap: anywhere; word-break: break-word; }
+    .body-p { margin: 2px 0; text-align: justify; overflow-wrap: anywhere; word-break: break-word; }
+    .vitals-line { text-align: center; border: 1px solid #ccc; padding: 6px 8px; margin: 4px 0 8px 0; font-size: 10.5pt; }
+    .dx-table { width: 100%; border-collapse: collapse; margin: 6px 0 10px 0; font-size: 10pt; }
     .dx-table th, .dx-table td { border: 1px solid #222; padding: 5px 8px; text-align: left; }
-    .dx-table th { background: #efefef; font-weight: 700; font-size: 8.5pt; }
+    .dx-table th { background: #efefef; font-weight: 700; font-size: 10pt; }
     .center { text-align: center !important; }
     .bold { font-weight: 700; }
-    .signatures { margin-top: 24px; text-align: right; font-size: 9.5pt; }
+    .signatures { margin-top: 24px; text-align: right; font-size: 10.5pt; }
     .signatures p { margin: 4px 0; }
-    .note-header { font-size: 11pt; font-weight: 700; margin: 0 0 2px 0; }
-    .note-docs { font-size: 10pt; font-weight: 700; margin: 0 0 10px 0; }
+    .note-header { font-size: 12pt; font-weight: 700; margin: 0 0 2px 0; }
+    .note-docs { font-size: 11pt; font-weight: 700; margin: 0 0 10px 0; }
   </style>
 </head>
 <body>

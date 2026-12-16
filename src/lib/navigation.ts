@@ -19,8 +19,8 @@ export interface NavItem {
 export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
   {
     href: "/hc-ingreso",
-    label: "HCL de Ingreso",
-    shortLabel: "HCL Ingreso",
+    label: "HCL y Nota de Ingreso",
+    shortLabel: "HCL y Nota",
     description: "Historia clínica de ingreso, nota y Word",
     icon: "hc-ingreso",
   },

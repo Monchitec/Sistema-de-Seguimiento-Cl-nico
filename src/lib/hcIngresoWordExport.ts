@@ -10,6 +10,7 @@ import {
   Table,
   TableCell,
   TableRow,
+  TabStopType,
   TextRun,
   UnderlineType,
   WidthType,
@@ -25,10 +26,10 @@ import type { Patient } from "@/types/patient";
 
 export type HcExportScope = "hc" | "nota" | "both";
 
-const FONT_NAME = "Arial";
-const BODY_SIZE = 20; // 10pt
-const HEADING_SIZE = 22; // 11pt
-const SMALL_SIZE = 18; // 9pt
+const FONT_NAME = "Arial Narrow";
+const BODY_SIZE = 22; // 11pt
+const HEADING_SIZE = 24; // 12pt
+const SMALL_SIZE = 20; // 10pt
 
 function run(
   text: string,
@@ -53,6 +54,7 @@ function run(
 function sectionTitle(text: string, underline = true): Paragraph {
   return new Paragraph({
     spacing: { before: 180, after: 80 },
+    indent: { left: 360 },
     children: [run(text, { bold: true, underline, size: HEADING_SIZE })],
   });
 }
@@ -68,13 +70,34 @@ function bulletField(
   bullet: string,
   label: string,
   value: string,
-  indentLeft = 360,
+  indentLeft = 720,
 ): Paragraph {
   return new Paragraph({
+    alignment: AlignmentType.JUSTIFIED,
     spacing: { after: 50 },
-    indent: { left: indentLeft, hanging: 180 },
+    indent: { left: indentLeft, hanging: 240 },
+    tabStops: [{ type: TabStopType.LEFT, position: 4320 }],
     children: [
-      run(`${bullet} `, { bold: true }),
+      run(`${bullet}   `, { bold: true }),
+      run(label, { bold: true }),
+      run("\t: "),
+      run(value.trim() || "—"),
+    ],
+  });
+}
+
+function inlineBulletField(
+  bullet: string,
+  label: string,
+  value: string,
+  indentLeft = 720,
+): Paragraph {
+  return new Paragraph({
+    alignment: AlignmentType.JUSTIFIED,
+    spacing: { after: 50 },
+    indent: { left: indentLeft, hanging: 240 },
+    children: [
+      run(`${bullet}   `, { bold: true }),
       run(`${label}: `, { bold: true }),
       run(value.trim() || "—"),
     ],
@@ -95,6 +118,7 @@ function multiLineParagraphs(text: string, indentLeft = 0): Paragraph[] {
   return clean.split(/\r?\n/).map(
     (line) =>
       new Paragraph({
+        alignment: AlignmentType.JUSTIFIED,
         spacing: { after: 50 },
         indent: indentLeft ? { left: indentLeft } : undefined,
         children: [run(line)],
@@ -196,7 +220,7 @@ function buildPatientIdTable(patient: Patient, record: HcIngresoRecord): Table {
           children: [
             new Paragraph({
               alignment: AlignmentType.CENTER,
-              children: [run(col.label, { bold: true, size: 16 })],
+              children: [run(col.label, { bold: true, size: SMALL_SIZE })],
             }),
           ],
         }),
@@ -372,7 +396,7 @@ function buildHcSheetChildren(
     new Paragraph({
       alignment: AlignmentType.CENTER,
       spacing: { after: 140 },
-      children: [run("HISTORIA CLÍNICA", { bold: true, size: 24 })],
+      children: [run("HISTORIA CLÍNICA", { bold: true, size: 26 })],
     }),
     new Paragraph({
       spacing: { after: 100 },
@@ -472,25 +496,25 @@ function buildHcSheetChildren(
   // ANTECEDENTES GENERALES
   children.push(
     subSectionTitle("ANTECEDENTES GENERALES:"),
-    bulletField("●", "VIVIENDA", record.generalHistory.housing),
-    bulletField("●", "ALIMENTACIÓN", record.generalHistory.diet),
-    bulletField(
+    inlineBulletField("●", "VIVIENDA", record.generalHistory.housing),
+    inlineBulletField("●", "ALIMENTACIÓN", record.generalHistory.diet),
+    inlineBulletField(
       "●",
       "CONSUMO DE ALCOHOL",
       formatYesNoField(record.generalHistory.alcohol),
     ),
-    bulletField("●", "TABACO", formatYesNoField(record.generalHistory.tobacco)),
-    bulletField(
+    inlineBulletField("●", "TABACO", formatYesNoField(record.generalHistory.tobacco)),
+    inlineBulletField(
       "●",
       "CONSUMO DE DROGAS ILEGALES",
       formatYesNoField(record.generalHistory.illegalDrugs),
     ),
-    bulletField(
+    inlineBulletField(
       "●",
       "VIAJES RECIENTES",
       formatYesNoField(record.generalHistory.recentTravel),
     ),
-    bulletField(
+    inlineBulletField(
       "●",
       "INMUNIZACIONES RECIENTES",
       formatYesNoField(record.generalHistory.recentImmunizations),
@@ -500,28 +524,28 @@ function buildHcSheetChildren(
   // ANTECEDENTES PATOLÓGICOS
   children.push(
     subSectionTitle("ANTECEDENTES PATOLÓGICOS:"),
-    bulletField("●", "ESTADO BASAL", record.pathologicalHistory.basalState),
-    bulletField(
+    inlineBulletField("●", "ESTADO BASAL", record.pathologicalHistory.basalState),
+    inlineBulletField(
       "●",
       "ENFERMEDADES CONGÉNITAS",
       formatYesNoField(record.pathologicalHistory.congenitalDiseases),
     ),
-    bulletField(
+    inlineBulletField(
       "●",
       "ENFERMEDADES DE LA INFANCIA",
       formatYesNoField(record.pathologicalHistory.childhoodDiseases),
     ),
-    bulletField(
+    inlineBulletField(
       "●",
       "ENFERMEDADES EN LA ADULTEZ",
       record.pathologicalHistory.adultDiseases,
     ),
-    bulletField("●", "CIRUGÍA", record.pathologicalHistory.surgeries),
+    inlineBulletField("●", "CIRUGÍA", record.pathologicalHistory.surgeries),
   );
 
   if (record.pathologicalHistory.habitualMedication.trim()) {
     children.push(
-      bulletField(
+      inlineBulletField(
         "●",
         "MEDICACIÓN HABITUAL",
         record.pathologicalHistory.habitualMedication,
@@ -530,27 +554,27 @@ function buildHcSheetChildren(
   }
 
   children.push(
-    bulletField(
+    inlineBulletField(
       "●",
       "ANTECEDENTES FAMILIARES",
       formatYesNoField(record.pathologicalHistory.familyHistory),
     ),
-    bulletField(
+    inlineBulletField(
       "●",
       "ALERGIA A FÁRMACOS",
       formatYesNoField(record.pathologicalHistory.drugAllergies),
     ),
-    bulletField(
+    inlineBulletField(
       "●",
       "TRANSFUSIONES SANGUÍNEAS",
       formatYesNoField(record.pathologicalHistory.bloodTransfusions),
     ),
-    bulletField(
+    inlineBulletField(
       "●",
       "CONTACTO TBC",
       formatYesNoField(record.pathologicalHistory.tbcContact),
     ),
-    bulletField(
+    inlineBulletField(
       "●",
       "CONDUCTA DE RIESGO",
       formatYesNoField(record.pathologicalHistory.riskBehavior),
@@ -577,57 +601,57 @@ function buildHcSheetChildren(
       spacing: { before: 80, after: 40 },
       children: [run("a) PIEL, TCSC Y FANERAS:", { bold: true })],
     }),
-    bulletField("▪", "PIEL", reg.skin, 480),
-    bulletField("▪", "TCSC", reg.tcsc, 480),
-    bulletField("▪", "MUCOSAS", reg.mucosa, 480),
-    bulletField("▪", "SISTEMA LINFÁTICO", reg.lymphatic, 480),
-    bulletField("▪", "OSTEOMUSCULAR", reg.osteomuscular, 480),
+    inlineBulletField("▪", "PIEL", reg.skin, 480),
+    inlineBulletField("▪", "TCSC", reg.tcsc, 480),
+    inlineBulletField("▪", "MUCOSAS", reg.mucosa, 480),
+    inlineBulletField("▪", "SISTEMA LINFÁTICO", reg.lymphatic, 480),
+    inlineBulletField("▪", "OSTEOMUSCULAR", reg.osteomuscular, 480),
     new Paragraph({
       spacing: { before: 80, after: 40 },
       children: [run("b) CABEZA:", { bold: true })],
     }),
-    bulletField("▪", "CRÁNEO", reg.cranium, 480),
-    bulletField("▪", "OJOS", reg.eyes, 480),
-    bulletField("▪", "NARIZ", reg.nose, 480),
-    bulletField("▪", "OÍDO", reg.ears, 480),
-    bulletField("▪", "BOCA", reg.mouth, 480),
-    bulletField("▪", "OROFARINGE", reg.oropharynx, 480),
+    inlineBulletField("▪", "CRÁNEO", reg.cranium, 480),
+    inlineBulletField("▪", "OJOS", reg.eyes, 480),
+    inlineBulletField("▪", "NARIZ", reg.nose, 480),
+    inlineBulletField("▪", "OÍDO", reg.ears, 480),
+    inlineBulletField("▪", "BOCA", reg.mouth, 480),
+    inlineBulletField("▪", "OROFARINGE", reg.oropharynx, 480),
     new Paragraph({
       spacing: { before: 80, after: 40 },
       children: [run("c) TÓRAX Y PULMONES:", { bold: true })],
     }),
-    bulletField("▪", "INSPECCIÓN", reg.thoraxInspection, 480),
-    bulletField("▪", "PERCUSIÓN", reg.thoraxPercussion, 480),
-    bulletField("▪", "AUSCULTACIÓN", reg.thoraxAuscultation, 480),
+    inlineBulletField("▪", "INSPECCIÓN", reg.thoraxInspection, 480),
+    inlineBulletField("▪", "PERCUSIÓN", reg.thoraxPercussion, 480),
+    inlineBulletField("▪", "AUSCULTACIÓN", reg.thoraxAuscultation, 480),
     new Paragraph({
       spacing: { before: 80, after: 40 },
       children: [run("d) APARATO CARDIOVASCULAR:", { bold: true })],
     }),
-    bulletField("▪", "INSPECCIÓN", reg.cardioInspection, 480),
-    bulletField("▪", "AUSCULTACIÓN", reg.cardioAuscultation, 480),
+    inlineBulletField("▪", "INSPECCIÓN", reg.cardioInspection, 480),
+    inlineBulletField("▪", "AUSCULTACIÓN", reg.cardioAuscultation, 480),
     new Paragraph({
       spacing: { before: 80, after: 40 },
       children: [run("e) ABDOMEN:", { bold: true })],
     }),
-    bulletField("▪", "INSPECCIÓN", reg.abdomenInspection, 480),
-    bulletField("▪", "AUSCULTACIÓN", reg.abdomenAuscultation, 480),
-    bulletField("▪", "PALPACIÓN", reg.abdomenPalpation, 480),
-    bulletField("▪", "PERCUSIÓN", reg.abdomenPercussion, 480),
+    inlineBulletField("▪", "INSPECCIÓN", reg.abdomenInspection, 480),
+    inlineBulletField("▪", "AUSCULTACIÓN", reg.abdomenAuscultation, 480),
+    inlineBulletField("▪", "PALPACIÓN", reg.abdomenPalpation, 480),
+    inlineBulletField("▪", "PERCUSIÓN", reg.abdomenPercussion, 480),
     new Paragraph({
       spacing: { before: 80, after: 40 },
       children: [run("f) EXAMEN NEUROLÓGICO:", { bold: true })],
     }),
-    bulletField("▪", "CONCIENCIA", reg.neuroConsciousness, 480),
-    bulletField("▪", "SENSIBILIDAD", reg.neuroSensitivity, 480),
-    bulletField("▪", "FUERZA MUSCULAR", reg.neuroMotorStrength, 480),
-    bulletField("▪", "SIGNOS MENÍNGEOS", reg.neuroMeningeal, 480),
+    inlineBulletField("▪", "CONCIENCIA", reg.neuroConsciousness, 480),
+    inlineBulletField("▪", "SENSIBILIDAD", reg.neuroSensitivity, 480),
+    inlineBulletField("▪", "FUERZA MUSCULAR", reg.neuroMotorStrength, 480),
+    inlineBulletField("▪", "SIGNOS MENÍNGEOS", reg.neuroMeningeal, 480),
     new Paragraph({
       spacing: { before: 80, after: 40 },
       children: [run("g) APARATO GENITOURINARIO:", { bold: true })],
     }),
-    bulletField("▪", "PUÑO PERCUSIÓN LUMBAR", reg.guPpl, 480),
-    bulletField("▪", "PUNTOS DOLOROSOS RENOURETERALES", reg.guPrru, 480),
-    bulletField("▪", "PUNTOS COSTOVERTEBRALES", reg.guPcv, 480),
+    inlineBulletField("▪", "PUÑO PERCUSIÓN LUMBAR", reg.guPpl, 480),
+    inlineBulletField("▪", "PUNTOS DOLOROSOS RENOURETERALES", reg.guPrru, 480),
+    inlineBulletField("▪", "PUNTOS COSTOVERTEBRALES", reg.guPcv, 480),
   );
 
   // III. EXÁMENES AUXILIARES
@@ -816,6 +840,16 @@ function buildAdmissionNoteChildren(record: HcIngresoRecord): Paragraph[] {
 
   paragraphs.push(
     new Paragraph({
+      spacing: { after: 60 },
+      children: [
+        run("NOTA DE INGRESO:", {
+          bold: true,
+          underline: true,
+          size: HEADING_SIZE,
+        }),
+      ],
+    }),
+    new Paragraph({
       spacing: { after: 40 },
       children: [
         run(note.headerLine.trim() || "MED INT 5 - 2BE", {
@@ -842,7 +876,7 @@ function buildAdmissionNoteChildren(record: HcIngresoRecord): Paragraph[] {
     ["RAMS", note.rams],
     ["FIE", note.fie],
     ["FI2BE", note.fi2be],
-    ["TE", note.te],
+    ["TIEMPO DE ENFERMEDAD", note.te],
     ["CURSO", note.course],
   ];
 

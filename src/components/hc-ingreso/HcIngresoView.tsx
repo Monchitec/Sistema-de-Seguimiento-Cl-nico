@@ -5,12 +5,15 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowLeftRight,
   BedDouble,
   CheckCircle2,
   ClipboardCheck,
   Clock,
   FileDown,
+  FileText,
   FlaskConical,
+  Lock,
   Pencil,
   Plus,
   Printer,
@@ -18,7 +21,9 @@ import {
   Save,
   Search,
   Trash2,
+  User,
   Users,
+  X,
 } from "lucide-react";
 import { HcAdmissionNoteForm } from "@/components/hc-ingreso/HcAdmissionNoteForm";
 import { HcIngresoForm } from "@/components/hc-ingreso/HcIngresoForm";
@@ -41,6 +46,7 @@ import { exportHcIngresoToWord } from "@/lib/hcIngresoWordExport";
 import { getPatientFullName } from "@/lib/patient";
 import { matchesPatientQuery } from "@/lib/workflow";
 import {
+  buildAdmissionNoteFromHc,
   buildVirtualPatientFromHc,
   createBlankHcIngresoRecord,
   createDefaultHcIngresoRecord,
@@ -161,6 +167,7 @@ function buildNewPatientPayloadFromHc(
 interface HcIngresoWorkspaceProps {
   patient: Patient | null;
   recoverDraft?: boolean;
+  initialTab?: ActiveHcTab;
   savedRecord: HcIngresoRecord | undefined;
   allPatients: Patient[];
   allHcRecords: Record<string, HcIngresoRecord>;
@@ -171,6 +178,8 @@ interface HcIngresoWorkspaceProps {
   onSaveNew: (record: HcIngresoRecord, payload: NewPatientPayload) => void;
   onClear: (patientId: string) => void;
   onBackToList: () => void;
+  onSelectPatient: (patientId: string) => void;
+  onStartNewHc: () => void;
   onAddPendingToPatient: (
     patientId: string,
     title: string,
@@ -296,6 +305,7 @@ function formatDraftTime(iso: string): string {
 function HcIngresoWorkspace({
   patient,
   recoverDraft = false,
+  initialTab = "hc",
   savedRecord,
   allPatients,
   allHcRecords,
@@ -306,6 +316,8 @@ function HcIngresoWorkspace({
   onSaveNew,
   onClear,
   onBackToList,
+  onSelectPatient,
+  onStartNewHc,
   onAddPendingToPatient,
 }: HcIngresoWorkspaceProps) {
   const isNewMode = patient === null;
@@ -317,7 +329,7 @@ function HcIngresoWorkspace({
       return createBlankHcIngresoRecord();
     }
     if (!savedRecord) return createDefaultHcIngresoRecord(patient);
-    return {
+    const base = {
       ...savedRecord,
       firstName: savedRecord.firstName ?? patient.firstName ?? "",
       paternalLastName:
@@ -325,9 +337,28 @@ function HcIngresoWorkspace({
       maternalLastName:
         savedRecord.maternalLastName ?? patient.maternalLastName ?? "",
     };
+    if (initialTab === "nota") {
+      const n = base.admissionNote;
+      const isNoteEmpty =
+        !n.medicalHistory.trim() &&
+        !n.surgicalHistory.trim() &&
+        !n.story.trim() &&
+        !n.diagnosesSummary.trim() &&
+        !n.planSummary.trim() &&
+        !n.rpSummary.trim();
+      if (isNoteEmpty) {
+        return {
+          ...base,
+          admissionNote: buildAdmissionNoteFromHc(base),
+        };
+      }
+    }
+    return base;
   });
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [activeTab, setActiveTab] = useState<ActiveHcTab>("hc");
+  const [activeTab, setActiveTab] = useState<ActiveHcTab>(
+    patient ? initialTab : "hc",
+  );
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isExportingWord, setIsExportingWord] = useState(false);
   const [validationError, setValidationError] = useState("");
@@ -410,9 +441,19 @@ function HcIngresoWorkspace({
     return value;
   }
 
+  const isPatientDischarged = Boolean(
+    patient?.status === "discharged" ||
+      (draft.dniNumber.trim() &&
+        allPatients.some(
+          (p) =>
+            p.dni === draft.dniNumber.trim() && p.status === "discharged",
+        )),
+  );
+
   function handleDraftChange(
     updater: (prev: HcIngresoRecord) => HcIngresoRecord,
   ) {
+    if (isPatientDischarged) return;
     setDraft((prev) => {
       let next = uppercaseHcStrings(updater(prev));
 
@@ -544,50 +585,513 @@ function HcIngresoWorkspace({
     };
   });
 
+  const isNotaUnlocked = !isNewMode;
+
+  // Búsqueda dinámica de pacientes dentro del folder
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isChangingPatient, setIsChangingPatient] = useState(false);
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    function handleOutsideClick(event: MouseEvent) {
+      if (
+        searchBoxRef.current &&
+        !searchBoxRef.current.contains(event.target as Node)
+      ) {
+        setIsSearchOpen(false);
+        setIsChangingPatient(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = allPatients.map((p) => {
+      const rec = allHcRecords[p.id];
+      const fullName = getPatientFullName(p);
+      return {
+        patient: p,
+        fullName,
+        dni: rec?.hclNumber?.trim() || p.dni || "S/N",
+        bed: rec?.bedLabel?.trim() || p.bedNumber || "Sin cama",
+        hasHc: Boolean(rec),
+      };
+    });
+    if (!q) return list.slice(0, 12);
+    return list
+      .filter(
+        (item) =>
+          item.fullName.toLowerCase().includes(q) ||
+          item.dni.toLowerCase().includes(q) ||
+          item.bed.toLowerCase().includes(q),
+      )
+      .slice(0, 12);
+  }, [allPatients, allHcRecords, searchQuery]);
+
+  function handleSelectFolderTab(tab: "hc" | "nota") {
+    if (tab === "nota" && !isNotaUnlocked) {
+      setValidationError(
+        "Guarda primero la HCL de Ingreso para habilitar la Nota de Ingreso.",
+      );
+      return;
+    }
+    setValidationError("");
+    if (tab === "nota") {
+      setDraft((prev) => {
+        const n = prev.admissionNote;
+        const isNoteEmpty =
+          !n.medicalHistory.trim() &&
+          !n.surgicalHistory.trim() &&
+          !n.story.trim() &&
+          !n.diagnosesSummary.trim() &&
+          !n.planSummary.trim() &&
+          !n.rpSummary.trim();
+        if (!isNoteEmpty) return prev;
+        return {
+          ...prev,
+          admissionNote: buildAdmissionNoteFromHc(prev),
+        };
+      });
+    }
+    setActiveTab(tab);
+  }
+
   return (
-    <div className="space-y-4 pb-8">
-      {dniAutoFillNotice ? (
+    <div className="pb-8">
+      <div className="clinical-folder-wrapper">
+        {/* Pestañas estilo carpeta clínica: HCL de Ingreso | Nota de Ingreso */}
         <div
-          role="status"
-          className="border-primary-border bg-primary-soft/70 text-primary mx-auto flex max-w-4xl items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold"
+          className="clinical-folder-tabs"
+          role="tablist"
+          aria-label="HCL de Ingreso y Nota de Ingreso"
         >
-          <span className="flex items-center gap-2">
-            <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={2} />
-            <span>{dniAutoFillNotice}</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setDniAutoFillNotice("")}
-            className="text-primary/80 hover:text-primary cursor-pointer text-[11px] underline"
+          <svg
+            width="0"
+            height="0"
+            aria-hidden="true"
+            className="pointer-events-none absolute"
           >
-            Ocultar
-          </button>
-        </div>
-      ) : null}
+            <defs>
+              <linearGradient
+                id="hc-main-tab-active-grad"
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop offset="0%" stopColor="var(--tab-active-top)" />
+                <stop offset="52%" stopColor="var(--tab-active-mid)" />
+                <stop offset="100%" stopColor="var(--tab-active-bot)" />
+              </linearGradient>
+              <linearGradient
+                id="hc-main-tab-inactive-grad"
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop offset="0%" stopColor="var(--tab-inactive-top)" />
+                <stop offset="100%" stopColor="var(--tab-inactive-bot)" />
+              </linearGradient>
+            </defs>
+          </svg>
 
-      {validationError ? (
-        <div
-          role="alert"
-          className="border-status-alert-border bg-status-alert-soft text-status-alert mx-auto flex max-w-4xl items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold shadow-xs"
-        >
-          <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2} />
-          <span>{validationError}</span>
-        </div>
-      ) : null}
+          {(
+            [
+              { key: "hc" as const, label: "HCL de Ingreso" },
+              { key: "nota" as const, label: "Nota de Ingreso" },
+            ] as const
+          ).map((tab, index) => {
+            const isActive = activeTab === tab.key;
+            const isFirst = index === 0;
+            const isLocked = tab.key === "nota" && !isNotaUnlocked;
+            const zIndex = isActive ? 4 : 2;
+            const fillUrl = isActive
+              ? "url(#hc-main-tab-active-grad)"
+              : "url(#hc-main-tab-inactive-grad)";
 
-      {activeTab === "hc" ? (
-        <HcIngresoForm
-          patient={patient}
-          record={draft}
-          labRecords={labRecords}
-          latestLabOptions={latestLabOptions}
-          patientTasks={patientTasks}
-          onChange={handleDraftChange}
-          onAddPendingToPatient={onAddPendingToPatient}
-        />
-      ) : (
-        <HcAdmissionNoteForm record={draft} onChange={handleDraftChange} />
-      )}
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-disabled={isLocked}
+                title={
+                  isLocked
+                    ? "Guarda primero la HCL de Ingreso para habilitar la Nota de Ingreso"
+                    : tab.label
+                }
+                onClick={() => handleSelectFolderTab(tab.key)}
+                style={{ zIndex }}
+                className={cn(
+                  "clinical-folder-tab-btn",
+                  isActive ? "is-active" : "is-inactive",
+                  !isFirst && "clinical-folder-tab-side",
+                  isLocked && "opacity-70",
+                )}
+              >
+                {isFirst ? (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 16 52"
+                    preserveAspectRatio="none"
+                    className="h-full w-3.5 shrink-0 sm:w-4"
+                  >
+                    <path
+                      d="M16 0.5 L12 0.5 Q0.5 0.5 0.5 12 L0.5 52 L16 52 Z"
+                      fill={fillUrl}
+                    />
+                    {!isActive ? (
+                      <path
+                        d="M0.5 52 L0.5 12 Q0.5 0.5 12 0.5 L16 0.5"
+                        fill="none"
+                        stroke="var(--tab-inactive-border)"
+                        strokeWidth="1"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    ) : null}
+                  </svg>
+                ) : (
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 26 52"
+                    preserveAspectRatio="none"
+                    className="h-full w-5 shrink-0 sm:w-[26px]"
+                  >
+                    <path
+                      d="M0 52 Q4 51 7 44 L16 11 Q19 0.5 26 0.5 L26 52 Z"
+                      fill={fillUrl}
+                    />
+                    {!isActive ? (
+                      <path
+                        d="M0 51.5 Q4 50.5 7 44 L16 11 Q19 0.5 26 0.5"
+                        fill="none"
+                        stroke="var(--tab-inactive-border)"
+                        strokeWidth="1"
+                        vectorEffect="non-scaling-stroke"
+                      />
+                    ) : null}
+                  </svg>
+                )}
+
+                <span className="clinical-folder-tab-center">
+                  {isFirst ? (
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 28 24"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      className={
+                        isActive
+                          ? "h-5 w-6 shrink-0 sm:h-6 sm:w-7"
+                          : "h-4 w-5 shrink-0 sm:h-5 sm:w-6"
+                      }
+                    >
+                      <path
+                        d="M2.5 5.5C2.5 3.84315 3.84315 2.5 5.5 2.5H10.1716C10.9672 2.5 11.7303 2.81607 12.2929 3.37868L13.7071 4.79289C14.2697 5.3555 15.0328 5.67157 15.8284 5.67157H22.5C24.1569 5.67157 25.5 7.01472 25.5 8.67157V18.5C25.5 20.1569 24.1569 21.5 22.5 21.5H5.5C3.84315 21.5 2.5 20.1569 2.5 18.5V5.5Z"
+                        fill={isActive ? "currentColor" : "var(--primary)"}
+                      />
+                      <path
+                        d="M14 10V17.2M10.4 13.6H17.6"
+                        stroke={isActive ? "var(--primary)" : "var(--card)"}
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                      />
+                    </svg>
+                  ) : isLocked ? (
+                    <Lock className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                  ) : null}
+
+                  <span
+                    className={
+                      isActive
+                        ? "text-sm font-bold tracking-wide sm:text-base"
+                        : undefined
+                    }
+                  >
+                    {tab.label}
+                  </span>
+                </span>
+
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 26 52"
+                  preserveAspectRatio="none"
+                  className="h-full w-5 shrink-0 sm:w-[26px]"
+                >
+                  <path
+                    d="M0 0.5 Q7 0.5 10 11 L19 44 Q22 51 26 52 L0 52 Z"
+                    fill={fillUrl}
+                  />
+                  {!isActive ? (
+                    <path
+                      d="M0 0.5 Q7 0.5 10 11 L19 44 Q22 51 26 51.5"
+                      fill="none"
+                      stroke="var(--tab-inactive-border)"
+                      strokeWidth="1"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  ) : null}
+                </svg>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="clinical-folder-frame">
+          <div className="clinical-folder-body">
+            {/* Barra superior dentro del folder: búsqueda dinámica + acciones */}
+            <div className="border-border flex flex-col gap-3 border-b p-3 sm:p-4 lg:flex-row lg:items-center lg:justify-between">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+                {patient && !isChangingPatient ? (
+                  <div className="border-primary-border bg-primary-soft/45 flex min-w-0 flex-1 items-center justify-between gap-3 rounded-xl border px-3 py-1.5 sm:max-w-lg">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <User
+                        className="text-primary h-4 w-4 shrink-0"
+                        strokeWidth={2}
+                      />
+                      <span className="text-foreground truncate text-xs font-bold sm:text-sm">
+                        {getPatientFullName(patient)}
+                      </span>
+                      <Badge
+                        variant="primary"
+                        className="shrink-0 rounded-md px-1.5 py-0 text-[11px]"
+                      >
+                        {patient.bedNumber}
+                      </Badge>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsChangingPatient(true);
+                        setIsSearchOpen(true);
+                      }}
+                      className="border-primary-border bg-card text-primary hover:bg-primary hover:text-primary-foreground inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors"
+                    >
+                      <ArrowLeftRight className="h-3.5 w-3.5" strokeWidth={2} />
+                      <span>Cambiar</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div ref={searchBoxRef} className="relative w-full sm:max-w-md">
+                    <Search
+                      className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
+                      strokeWidth={1.75}
+                    />
+                    <Input
+                      autoFocus={isChangingPatient}
+                      type="text"
+                      value={searchQuery}
+                      onFocus={() => setIsSearchOpen(true)}
+                      onChange={(e) => {
+                        setSearchQuery(e.target.value);
+                        setIsSearchOpen(true);
+                      }}
+                      placeholder="Buscar paciente por DNI, Nombre, Apellido o Cama..."
+                      aria-label="Buscar paciente en HCL y Nota de Ingreso"
+                      className="py-1.5 pr-8 pl-9 text-xs sm:py-2 sm:text-sm"
+                    />
+                    {searchQuery || isChangingPatient ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchQuery("");
+                          if (isChangingPatient) {
+                            setIsChangingPatient(false);
+                            setIsSearchOpen(false);
+                          }
+                        }}
+                        aria-label="Cerrar búsqueda"
+                        className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer p-1"
+                      >
+                        <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+                      </button>
+                    ) : null}
+
+                    {isSearchOpen ? (
+                      <div className="border-border bg-card absolute top-full right-0 left-0 z-30 mt-1.5 max-h-72 overflow-y-auto rounded-xl border p-1.5 shadow-xl">
+                        {searchResults.length === 0 ? (
+                          <p className="text-muted-foreground px-3 py-4 text-center text-xs">
+                            No se encontraron pacientes.
+                          </p>
+                        ) : (
+                          searchResults.map((item) => {
+                            const isCurrent = patient?.id === item.patient.id;
+                            return (
+                              <button
+                                key={item.patient.id}
+                                type="button"
+                                onClick={() => {
+                                  setIsSearchOpen(false);
+                                  setIsChangingPatient(false);
+                                  setSearchQuery("");
+                                  onSelectPatient(item.patient.id);
+                                }}
+                                className={cn(
+                                  "flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors",
+                                  isCurrent
+                                    ? "bg-primary-soft text-primary"
+                                    : "hover:bg-muted/60 text-foreground",
+                                )}
+                              >
+                                <div className="min-w-0">
+                                  <p className="truncate text-xs font-bold">
+                                    {item.fullName}
+                                  </p>
+                                  <p className="text-muted-foreground mt-0.5 flex items-center gap-2 font-mono text-[11px]">
+                                    <span>DNI {item.dni}</span>
+                                    {item.hasHc ? (
+                                      <span className="text-status-done font-sans font-semibold">
+                                        · HCL guardado
+                                      </span>
+                                    ) : null}
+                                  </p>
+                                </div>
+                                <Badge variant={isCurrent ? "primary" : "neutral"}>
+                                  {item.bed}
+                                </Badge>
+                              </button>
+                            );
+                          })
+                        )}
+                      </div>
+                    ) : null}
+                  </div>
+                )}
+
+                {!patient ? (
+                  <Badge variant="neutral" className="shrink-0">
+                    Nueva HC
+                  </Badge>
+                ) : null}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleOpenPreview}
+                >
+                  <Printer className="h-3.5 w-3.5" strokeWidth={1.85} />
+                  <span className="hidden sm:inline">Imprimir</span>
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isPatientDischarged}
+                  onClick={handleSave}
+                >
+                  <Save className="h-3.5 w-3.5" strokeWidth={2} />
+                  <span>Guardar</span>
+                </Button>
+
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={onStartNewHc}
+                  title="Crear una nueva Historia Clínica en blanco"
+                >
+                  <Plus className="h-3.5 w-3.5" strokeWidth={2.25} />
+                  <span>Nuevo HCL</span>
+                </Button>
+              </div>
+            </div>
+
+            {/* Contenido del sistema HCL / Nota de Ingreso debajo de la búsqueda dinámica */}
+            <div
+              className="space-y-4 p-3 sm:p-5"
+              onInputCapture={(e) => {
+                const el = e.target;
+                if (
+                  el instanceof HTMLTextAreaElement ||
+                  (el instanceof HTMLInputElement &&
+                    (el.type === "text" || el.type === "search" || el.type === ""))
+                ) {
+                  const upper = el.value.toUpperCase();
+                  if (el.value !== upper) {
+                    const start = el.selectionStart;
+                    const end = el.selectionEnd;
+                    el.value = upper;
+                    if (start !== null && end !== null) {
+                      el.setSelectionRange(start, end);
+                    }
+                  }
+                }
+              }}
+            >
+              {dniAutoFillNotice ? (
+                <div
+                  role="status"
+                  className="border-primary-border bg-primary-soft/70 text-primary mx-auto flex max-w-4xl items-center justify-between gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold"
+                >
+                  <span className="flex items-center gap-2">
+                    <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={2} />
+                    <span>{dniAutoFillNotice}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setDniAutoFillNotice("")}
+                    className="text-primary/80 hover:text-primary cursor-pointer text-[11px] underline"
+                  >
+                    Ocultar
+                  </button>
+                </div>
+              ) : null}
+
+              {validationError ? (
+                <div
+                  role="alert"
+                  className="border-status-alert-border bg-status-alert-soft text-status-alert mx-auto flex max-w-4xl items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold shadow-xs"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2} />
+                  <span>{validationError}</span>
+                </div>
+              ) : null}
+
+              {isPatientDischarged ? (
+                <div
+                  role="status"
+                  className="border-status-alert-border bg-status-alert-soft text-status-alert mx-auto flex max-w-4xl items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold"
+                >
+                  <span>
+                    Paciente dado de alta: esta HCL de Ingreso está bloqueada en
+                    modo solo lectura.
+                  </span>
+                </div>
+              ) : null}
+
+              {activeTab === "hc" ? (
+                <fieldset disabled={isPatientDischarged} className="contents">
+                  <HcIngresoForm
+                    patient={patient}
+                    record={draft}
+                    labRecords={labRecords}
+                    latestLabOptions={latestLabOptions}
+                    patientTasks={patientTasks}
+                    onChange={handleDraftChange}
+                    onAddPendingToPatient={onAddPendingToPatient}
+                  />
+                </fieldset>
+              ) : (
+                <fieldset disabled={isPatientDischarged} className="contents">
+                  <HcAdmissionNoteForm
+                    record={draft}
+                    onChange={handleDraftChange}
+                    onExportWord={handleQuickExportWord}
+                    onOpenPreview={handleOpenPreview}
+                    isExportingWord={isExportingWord}
+                  />
+                </fieldset>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
 
       <HcIngresoPrintPreviewModal
         key={isPreviewOpen ? `hc-preview-${activeTab}` : "hc-preview-closed"}
@@ -739,6 +1243,9 @@ export function HcIngresoView() {
   const selectedPatientId = searchParams.get("patientId");
   const isNewHcMode = searchParams.get("nuevo") === "1";
   const recoverDraft = searchParams.get("recuperar") === "1";
+  const requestedTab: ActiveHcTab =
+    searchParams.get("tab") === "nota" ? "nota" : "hc";
+  const [listTab, setListTab] = useState<ActiveHcTab>("hc");
 
   const {
     yearPatients: patients,
@@ -846,14 +1353,16 @@ export function HcIngresoView() {
     payload: NewPatientPayload,
   ) {
     const newPatientId = addPatient(payload);
-    saveHcIngreso({
+    const savedRecord: HcIngresoRecord = {
       ...record,
       patientId: newPatientId,
       bedLabel: payload.bedNumber,
+    };
+    saveHcIngreso({
+      ...savedRecord,
+      admissionNote: buildAdmissionNoteFromHc(savedRecord),
     });
-    if (recoverDraft) {
-      router.replace("/hc-ingreso?nuevo=1");
-    }
+    router.replace(`/hc-ingreso?patientId=${newPatientId}`);
   }
 
   const showWorkspace = Boolean(activePatient) || isNewHcMode;
@@ -875,193 +1384,79 @@ export function HcIngresoView() {
 
   return (
     <section aria-label="Módulo de HCL de Ingreso" className="space-y-4">
-      {!showWorkspace ? (
-        <div className="animate-fade-up space-y-4">
-          {unsavedDraft ? (
-            <div className="border-primary-border bg-primary-soft/60 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 shadow-xs">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="bg-primary/15 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
-                  <Clock className="h-4 w-4" strokeWidth={2} />
+      {!activePatient && unsavedDraft && !recoverDraft ? (
+        <div className="border-primary-border bg-primary-soft/60 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 shadow-xs">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="bg-primary/15 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
+              <Clock className="h-4 w-4" strokeWidth={2} />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-foreground text-xs font-bold tracking-wide uppercase">
+                  �ltimo HCL sin guardar
                 </span>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-foreground text-xs font-bold tracking-wide uppercase">
-                      Último HCL sin guardar
-                    </span>
-                    {formatDraftTime(unsavedDraft.updatedAt) ? (
-                      <span className="text-muted-foreground text-[11px] font-medium tabular-nums">
-                        · {formatDraftTime(unsavedDraft.updatedAt)}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="text-muted-foreground truncate text-xs font-medium">
-                    {formatDraftSummary(unsavedDraft.record)}
-                  </p>
-                </div>
+                {formatDraftTime(unsavedDraft.updatedAt) ? (
+                  <span className="text-muted-foreground text-[11px] font-medium tabular-nums">
+                    � {formatDraftTime(unsavedDraft.updatedAt)}
+                  </span>
+                ) : null}
               </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsDiscardModalOpen(true)}
-                  className="text-status-alert hover:bg-status-alert-soft hover:text-status-alert"
-                >
-                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
-                  <span>Descartar</span>
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={handleContinueUnsavedDraft}
-                >
-                  <Pencil className="h-3.5 w-3.5" strokeWidth={1.85} />
-                  <span>Continuar editando</span>
-                </Button>
-              </div>
-            </div>
-          ) : null}
-
-          {/* Tabla principal de HCs creadas */}
-          {hcEntries.length === 0 ? (
-            <Card className="p-8">
-              <EmptyState
-                icon={<Users className="h-7 w-7" strokeWidth={1.75} />}
-                title="No hay historias clínicas creadas"
-                description="Crea una nueva HCL de Ingreso para registrar al paciente y completar su historia clínica."
-                action={
-                  <Button variant="primary" onClick={handleStartNewHc}>
-                    <Plus className="h-4 w-4" strokeWidth={2} />
-                    <span>Nueva HC</span>
-                  </Button>
-                }
-              />
-            </Card>
-          ) : filteredHcEntries.length === 0 ? (
-            <Card className="p-8 text-center">
-              <p className="text-muted-foreground text-sm">
-                No se encontraron historias clínicas que coincidan con &ldquo;
-                {listSearch}&rdquo;.
+              <p className="text-muted-foreground truncate text-xs font-medium">
+                {formatDraftSummary(unsavedDraft.record)}
               </p>
-            </Card>
-          ) : (
-            <Card className="overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left">
-                  <thead>
-                    <tr className="border-border bg-muted/40 text-muted-foreground border-b text-[11px] font-bold tracking-wider uppercase">
-                      <th className="px-4 py-3">DNI</th>
-                      <th className="px-4 py-3">Nombre y Apellido</th>
-                      <th className="px-4 py-3">Fecha de Ingreso</th>
-                      <th className="px-4 py-3">Sección</th>
-                      <th className="px-4 py-3">Cama</th>
-                      <th className="px-4 py-3 text-right">Acciones</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-border divide-y text-sm">
-                    {filteredHcEntries.map((entry) => (
-                      <tr
-                        key={entry.patientId}
-                        onClick={() =>
-                          router.replace(
-                            `/hc-ingreso?patientId=${encodeURIComponent(entry.patientId)}`,
-                          )
-                        }
-                        className="hover:bg-muted/40 cursor-pointer transition-colors"
-                      >
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <span className="border-border bg-card text-foreground inline-block rounded-lg border px-2 py-0.5 font-mono text-xs tabular-nums">
-                            {entry.hcl}
-                          </span>
-                        </td>
-                        <td className="text-foreground px-4 py-3 font-bold">
-                          {entry.fullName}
-                        </td>
-                        <td className="text-muted-foreground px-4 py-3 text-xs whitespace-nowrap tabular-nums">
-                          {entry.admissionDate
-                            ? formatDateDMY(entry.admissionDate)
-                            : "—"}
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <Badge variant="neutral">{entry.section}</Badge>
-                        </td>
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <span className="border-border bg-card text-foreground inline-flex items-center gap-1.5 rounded-lg border px-2 py-0.5 text-xs font-semibold tabular-nums">
-                            <BedDouble
-                              className="text-muted-foreground h-3.5 w-3.5"
-                              strokeWidth={1.75}
-                            />
-                            <span>{entry.bed}</span>
-                          </span>
-                        </td>
-                        <td
-                          className="px-4 py-3 text-right whitespace-nowrap"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <div className="inline-flex items-center justify-end gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                router.replace(
-                                  `/hc-ingreso?patientId=${encodeURIComponent(entry.patientId)}`,
-                                )
-                              }
-                              title="Editar Historia Clínica"
-                              aria-label={`Editar HC de ${entry.fullName}`}
-                              className="border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition-colors"
-                            >
-                              <Pencil className="h-3.5 w-3.5" strokeWidth={1.85} />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setDeletingHcEntry({
-                                  patientId: entry.patientId,
-                                  fullName: entry.fullName,
-                                  hcl: entry.hcl,
-                                })
-                              }
-                              title="Eliminar HCL de Ingreso"
-                              aria-label={`Eliminar HC de ${entry.fullName}`}
-                              className="border-status-alert-border bg-status-alert-soft text-status-alert hover:bg-status-alert hover:text-status-alert-foreground inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border transition-colors"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Card>
-          )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsDiscardModalOpen(true)}
+              className="text-status-alert hover:bg-status-alert-soft hover:text-status-alert"
+            >
+              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.85} />
+              <span>Descartar</span>
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleContinueUnsavedDraft}
+            >
+              <Pencil className="h-3.5 w-3.5" strokeWidth={1.85} />
+              <span>Continuar editando</span>
+            </Button>
+          </div>
         </div>
-      ) : (
-        <HcIngresoWorkspace
-          key={
-            activePatient
-              ? activePatient.id
-              : recoverDraft
-                ? "recover-hc-ingreso"
-                : "new-hc-ingreso"
-          }
-          patient={activePatient}
-          recoverDraft={recoverDraft}
-          savedRecord={
-            activePatient ? hcIngresoRecords[activePatient.id] : undefined
-          }
-          allPatients={patients}
-          allHcRecords={hcIngresoRecords}
-          labRecords={labRecords}
-          patientTasks={activePatientTasks}
-          beds={beds}
-          onSaveExisting={saveHcIngreso}
-          onSaveNew={handleSaveNewHc}
-          onClear={clearHcIngreso}
-          onBackToList={handleBackToList}
-          onAddPendingToPatient={addPendingToPatient}
-        />
-      )}
+      ) : null}
+
+      <HcIngresoWorkspace
+        key={
+          activePatient
+            ? `${activePatient.id}-${requestedTab}`
+            : recoverDraft
+              ? "recover-hc-ingreso"
+              : "new-hc-ingreso"
+        }
+        patient={activePatient}
+        recoverDraft={recoverDraft}
+        initialTab={requestedTab}
+        savedRecord={
+          activePatient ? hcIngresoRecords[activePatient.id] : undefined
+        }
+        allPatients={patients}
+        allHcRecords={hcIngresoRecords}
+        labRecords={labRecords}
+        patientTasks={activePatientTasks}
+        beds={beds}
+        onSaveExisting={saveHcIngreso}
+        onSaveNew={handleSaveNewHc}
+        onClear={clearHcIngreso}
+        onBackToList={handleBackToList}
+        onSelectPatient={(patientId) =>
+          router.replace(`/hc-ingreso?patientId=${encodeURIComponent(patientId)}`)
+        }
+        onStartNewHc={handleStartNewHc}
+        onAddPendingToPatient={addPendingToPatient}
+      />
 
       <ConfirmDeleteModal
         open={isDiscardModalOpen}

@@ -32,6 +32,7 @@ export interface Patient {
   maritalStatus?: MaritalStatus;
   address?: string;
   sex?: PatientSex;
+  drugAllergies?: string;
   admissionNote?: string;
   attachments?: PendingAttachment[];
 }

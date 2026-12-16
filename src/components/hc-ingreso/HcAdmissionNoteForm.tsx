@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, RefreshCw } from "lucide-react";
+import { Check, FileDown, Printer, RefreshCw } from "lucide-react";
 import { Button } from "@/components/shared/ui/Button";
 import { Card } from "@/components/shared/ui/Card";
 import { cn } from "@/lib/cn";
@@ -14,6 +14,9 @@ import {
 export interface HcAdmissionNoteFormProps {
   record: HcIngresoRecord;
   onChange: (updater: (prev: HcIngresoRecord) => HcIngresoRecord) => void;
+  onExportWord?: () => void;
+  onOpenPreview?: () => void;
+  isExportingWord?: boolean;
 }
 
 const INPUT_CLASS =
@@ -25,6 +28,9 @@ const TEXTAREA_CLASS =
 export function HcAdmissionNoteForm({
   record,
   onChange,
+  onExportWord,
+  onOpenPreview,
+  isExportingWord = false,
 }: HcAdmissionNoteFormProps) {
   const [syncedJustNow, setSyncedJustNow] = useState(false);
   const note = record.admissionNote;
@@ -66,15 +72,37 @@ export function HcAdmissionNoteForm({
           </p>
         </div>
 
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={handleSyncFromHc}
-          className="shrink-0"
-        >
-          <RefreshCw className="h-3.5 w-3.5" strokeWidth={2} />
-          <span>Jalar datos de HC de Ingreso</span>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={handleSyncFromHc}
+          >
+            <RefreshCw className="h-3.5 w-3.5" strokeWidth={2} />
+            <span>Jalar datos de HCL</span>
+          </Button>
+          {onExportWord ? (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={isExportingWord}
+              onClick={onExportWord}
+            >
+              <FileDown className="h-3.5 w-3.5" strokeWidth={2} />
+              <span>{isExportingWord ? "Exportando..." : "Word (.docx)"}</span>
+            </Button>
+          ) : null}
+          {onOpenPreview ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onOpenPreview}
+            >
+              <Printer className="h-3.5 w-3.5" strokeWidth={2} />
+              <span>Imprimir</span>
+            </Button>
+          ) : null}
+        </div>
       </div>
 
       {syncedJustNow ? (
@@ -252,7 +280,7 @@ export function HcAdmissionNoteForm({
                 htmlFor="ni-te"
                 className="text-foreground block text-xs font-bold uppercase"
               >
-                TE:
+                TIEMPO DE ENFERMEDAD:
               </label>
               <input
                 id="ni-te"

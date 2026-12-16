@@ -298,24 +298,6 @@ export function WorkflowStepChecks({
                   <span>{formattedDate}</span>
                 </span>
 
-                {onAddAttachments ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsAttachOpen((prev) => !prev);
-                      setIsNoteOpen(false);
-                    }}
-                    className={cn(
-                      "inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold transition-colors",
-                      isAttachOpen
-                        ? "border-primary bg-primary-soft text-primary"
-                        : "border-border bg-muted text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    <Paperclip className="h-3 w-3 shrink-0" strokeWidth={1.75} />
-                    <span>Adjuntar</span>
-                  </button>
-                ) : null}
               </div>
             </div>
           </div>

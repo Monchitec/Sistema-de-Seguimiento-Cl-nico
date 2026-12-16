@@ -15,8 +15,10 @@ import {
   X,
 } from "lucide-react";
 import { Badge } from "@/components/shared/ui/Badge";
+import { SuggestInput } from "@/components/shared/ui/SuggestInput";
 import { Button } from "@/components/shared/ui/Button";
 import { ConfirmDeleteModal } from "@/components/shared/ui/ConfirmDeleteModal";
+import { Modal } from "@/components/shared/ui/Modal";
 import { cn } from "@/lib/cn";
 import { getAttachmentBlob } from "@/lib/attachmentStorage";
 import { formatDateDMY, getTodayIsoDate } from "@/lib/dates";
@@ -131,6 +133,10 @@ export function HcAuxiliaryAndPlanSection({
     }
     return collected;
   }, [patient, patientTasks]);
+
+  const [createdPendingBanner, setCreatedPendingBanner] = useState<string | null>(
+    null,
+  );
 
   function notify(msg: string) {
     setFeedbackMessage(msg);
@@ -436,7 +442,9 @@ export function HcAuxiliaryAndPlanSection({
         row.id === itemId ? { ...row, syncedToPending: true } : row,
       ),
     }));
-    notify(`Agregado a Lista de Pendientes: "${item.description.trim()}"`);
+    const createdTitle = item.description.trim();
+    setCreatedPendingBanner(createdTitle);
+    notify(`Se creó pendiente "${createdTitle}"`);
   }
 
   function handleUpdateWorkPlanItem(
@@ -595,20 +603,19 @@ export function HcAuxiliaryAndPlanSection({
                     }
                     className={cn(INPUT_CLASS, "tabular-nums md:col-span-3")}
                   />
-                  <select
-                    aria-label={`Categoría laboratorio ${index + 1}`}
-                    value={item.category}
-                    onChange={(event) =>
-                      handleUpdateLab(item.id, "category", event.target.value)
-                    }
-                    className={cn(INPUT_CLASS, "md:col-span-3")}
-                  >
-                    {HC_LAB_CATEGORY_OPTIONS.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="md:col-span-3">
+                    <SuggestInput
+                      value={item.category}
+                      onChange={(val) =>
+                        handleUpdateLab(item.id, "category", val)
+                      }
+                      suggestions={HC_LAB_CATEGORY_OPTIONS.filter(
+                        (cat) => cat.toUpperCase() !== "OTRO",
+                      )}
+                      customOptionLabel="Escribir otro..."
+                      placeholder="Seleccionar o escribir laboratorio..."
+                    />
+                  </div>
                   <div className="flex items-start gap-1.5 md:col-span-6">
                     <textarea
                       rows={2}
@@ -705,20 +712,19 @@ export function HcAuxiliaryAndPlanSection({
                     }
                     className={cn(INPUT_CLASS, "tabular-nums md:col-span-3")}
                   />
-                  <select
-                    aria-label={`Tipo de estudio ${index + 1}`}
-                    value={img.modality}
-                    onChange={(event) =>
-                      handleUpdateImage(img.id, "modality", event.target.value)
-                    }
-                    className={cn(INPUT_CLASS, "md:col-span-3")}
-                  >
-                    {HC_IMAGE_MODALITY_OPTIONS.map((mod) => (
-                      <option key={mod} value={mod}>
-                        {mod}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="md:col-span-3">
+                    <SuggestInput
+                      value={img.modality}
+                      onChange={(val) =>
+                        handleUpdateImage(img.id, "modality", val)
+                      }
+                      suggestions={HC_IMAGE_MODALITY_OPTIONS.filter(
+                        (mod) => mod.toUpperCase() !== "OTRO",
+                      )}
+                      customOptionLabel="Escribir otro..."
+                      placeholder="Seleccionar o escribir estudio..."
+                    />
+                  </div>
                   <div className="flex items-start gap-1.5 md:col-span-6">
                     <textarea
                       rows={2}
@@ -868,7 +874,7 @@ export function HcAuxiliaryAndPlanSection({
                       handleUpdateDiagnosis(
                         row.id,
                         "cie10",
-                        event.target.value.toUpperCase(),
+                        event.target.value,
                       )
                     }
                     placeholder="Ej. N20.0"
@@ -942,7 +948,12 @@ export function HcAuxiliaryAndPlanSection({
           </div>
         ) : (
           <div className="space-y-2">
-            {record.workPlan.map((item, index) => (
+            {record.workPlan.map((item, index) => {
+              const alreadyInPendings = patientTasks.some((t) =>
+                isSamePendingTitle(t.title, item.description),
+              );
+              const isLocked = Boolean(item.syncedToPending || alreadyInPendings);
+              return (
               <div
                 key={item.id}
                 className="border-border bg-card flex flex-col gap-2 rounded-xl border p-2.5 sm:flex-row sm:items-center"
@@ -950,6 +961,7 @@ export function HcAuxiliaryAndPlanSection({
                 <input
                   type="text"
                   value={item.description}
+                  disabled={isLocked}
                   onChange={(event) =>
                     handleUpdateWorkPlanItem(
                       item.id,
@@ -957,15 +969,31 @@ export function HcAuxiliaryAndPlanSection({
                       event.target.value,
                     )
                   }
-                  placeholder="Ej. PENDIENTE RESULTADOS PSA / SOLICITAR UROTEM SIN CONTRASTE"
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" && !isLocked) {
+                      event.preventDefault();
+                      handleSendPlanItemToPendings(item.id);
+                    }
+                  }}
+                  placeholder="Ej. PENDIENTE RESULTADOS PSA / Presiona Enter para crear pendiente"
                   aria-label={`Ítem de plan de trabajo ${index + 1}`}
-                  className={cn(INPUT_CLASS, "flex-1")}
+                  title={
+                    isLocked
+                      ? "Ya agregado a Pendientes; edítalo desde Lista de Pendientes"
+                      : "Presiona Enter para crear pendiente"
+                  }
+                  className={cn(
+                    INPUT_CLASS,
+                    "flex-1",
+                    isLocked && "bg-muted/50 text-muted-foreground cursor-not-allowed",
+                  )}
                 />
                 <div className="flex items-center gap-1.5">
                   <input
                     type="date"
                     aria-label={`Fecha plan ${index + 1}`}
                     value={item.date}
+                    disabled={isLocked}
                     onChange={(event) =>
                       handleUpdateWorkPlanItem(
                         item.id,
@@ -973,7 +1001,17 @@ export function HcAuxiliaryAndPlanSection({
                         event.target.value,
                       )
                     }
-                    className={cn(INPUT_CLASS, "w-36 tabular-nums")}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && !isLocked) {
+                        event.preventDefault();
+                        handleSendPlanItemToPendings(item.id);
+                      }
+                    }}
+                    className={cn(
+                      INPUT_CLASS,
+                      "w-36 tabular-nums",
+                      isLocked && "bg-muted/50 text-muted-foreground cursor-not-allowed",
+                    )}
                   />
 
                   {item.syncedToPending ? (
@@ -983,9 +1021,7 @@ export function HcAuxiliaryAndPlanSection({
                     >
                       En Pendientes
                     </Badge>
-                  ) : patientTasks.some((t) =>
-                      isSamePendingTitle(t.title, item.description),
-                    ) ? (
+                  ) : alreadyInPendings ? (
                     <Badge
                       variant="pending"
                       className="shrink-0 px-2 py-1 text-[11px]"
@@ -993,23 +1029,7 @@ export function HcAuxiliaryAndPlanSection({
                     >
                       Ya existe en Lista
                     </Badge>
-                  ) : (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={!item.description.trim() || !patient}
-                      onClick={() => handleSendPlanItemToPendings(item.id)}
-                      title={
-                        patient
-                          ? "Enviar este ítem a la Lista de Pendientes del paciente"
-                          : "Guarda primero la HC de Ingreso para enviar a Pendientes"
-                      }
-                      className="h-8 shrink-0 px-2 text-xs"
-                    >
-                      <Send className="h-3.5 w-3.5" strokeWidth={1.85} />
-                      <span className="hidden sm:inline">A Pendientes</span>
-                    </Button>
-                  )}
+                  ) : null}
 
                   <button
                     type="button"
@@ -1029,7 +1049,8 @@ export function HcAuxiliaryAndPlanSection({
                   </button>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -1166,6 +1187,40 @@ export function HcAuxiliaryAndPlanSection({
           </div>
         </div>
       </div>
+
+      {createdPendingBanner && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pendiente creado"
+          onClick={() => setCreatedPendingBanner(null)}
+          className="animate-in fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px] duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="border-border bg-card animate-in zoom-in-95 w-full max-w-[300px] rounded-2xl border p-5 text-center shadow-xl duration-200"
+          >
+            <div className="bg-status-done-soft text-status-done ring-status-done/20 animate-in zoom-in-50 mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full ring-4 duration-300">
+              <Check className="h-6 w-6" strokeWidth={2.5} />
+            </div>
+            <p className="text-foreground text-sm font-bold">
+              Se creó como pendiente:
+            </p>
+            <p className="text-muted-foreground mt-1 truncate text-xs font-medium">
+              {createdPendingBanner}
+            </p>
+            <Button
+              variant="primary"
+              size="sm"
+              autoFocus
+              onClick={() => setCreatedPendingBanner(null)}
+              className="mt-4 px-5"
+            >
+              Aceptar
+            </Button>
+          </div>
+        </div>
+      )}
 
       <ConfirmDeleteModal
         open={pendingDelete !== null}

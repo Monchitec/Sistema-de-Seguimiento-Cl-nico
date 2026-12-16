@@ -145,6 +145,9 @@ export function AddPatientModal({
   );
   const [phone, setPhone] = useState(editingPatient?.phone ?? "");
   const [address, setAddress] = useState(editingPatient?.address ?? "");
+  const [drugAllergies, setDrugAllergies] = useState(
+    editingPatient?.drugAllergies ?? "",
+  );
   const [admissionNote, setAdmissionNote] = useState(
     editingPatient?.admissionNote ?? "",
   );
@@ -205,6 +208,7 @@ export function AddPatientModal({
       maritalStatus: maritalStatus || undefined,
       address: address.trim() || undefined,
       sex,
+      drugAllergies: drugAllergies.trim() || undefined,
       admissionNote: admissionNote.trim() || undefined,
       hasDiabeticFoot: !isEditing ? hasDiabeticFoot : undefined,
     };
@@ -269,7 +273,7 @@ export function AddPatientModal({
               htmlFor="patient-dni"
               className="text-muted-foreground mb-1.5 block text-xs font-semibold tracking-wide uppercase"
             >
-              HCL (máx. 5 dígitos)
+              DNI
               <RequiredMark />
             </label>
             <Input
@@ -301,7 +305,6 @@ export function AddPatientModal({
                   }
                 }
               }}
-              placeholder="Ej. 45819"
               required
               className="font-mono tabular-nums"
             />
@@ -437,7 +440,6 @@ export function AddPatientModal({
                 type="text"
                 value={bedNumber}
                 onChange={(event) => setBedNumber(event.target.value)}
-                placeholder="Ej. 611"
                 required
                 className="tabular-nums"
               />
@@ -458,7 +460,6 @@ export function AddPatientModal({
             type="text"
             value={firstName}
             onChange={(event) => setFirstName(event.target.value)}
-            placeholder="Ej. Luis Alberto"
             required
           />
         </div>
@@ -477,7 +478,6 @@ export function AddPatientModal({
               type="text"
               value={paternalLastName}
               onChange={(event) => setPaternalLastName(event.target.value)}
-              placeholder="Ej. Morales"
               required
             />
           </div>
@@ -494,7 +494,6 @@ export function AddPatientModal({
               type="text"
               value={maternalLastName}
               onChange={(event) => setMaternalLastName(event.target.value)}
-              placeholder="Ej. Campos"
               required
             />
           </div>
@@ -605,7 +604,6 @@ export function AddPatientModal({
               type="text"
               value={occupation}
               onChange={(event) => setOccupation(event.target.value)}
-              placeholder="Ej. Docente, Comerciante"
             />
           </div>
           <div>
@@ -647,7 +645,6 @@ export function AddPatientModal({
               inputMode="tel"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
-              placeholder="Ej. 987 654 321"
               className="tabular-nums"
             />
           </div>
@@ -663,7 +660,6 @@ export function AddPatientModal({
               type="text"
               value={address}
               onChange={(event) => setAddress(event.target.value)}
-              placeholder="Ej. Av. Arequipa 1420"
             />
           </div>
         </div>
@@ -749,7 +745,6 @@ export function AddPatientModal({
                     type="text"
                     value={pendingTitle}
                     onChange={(event) => setPendingTitle(event.target.value)}
-                    placeholder="Ej. Tomografía s/c"
                     required
                     className="bg-card"
                   />
@@ -777,6 +772,20 @@ export function AddPatientModal({
         ) : null}
 
         <div className="pt-2">
+          <label
+            htmlFor="patient-drug-allergies"
+            className="text-muted-foreground mb-1.5 block text-xs font-semibold tracking-wide uppercase"
+          >
+            Alergia a fármacos (Opcional)
+          </label>
+          <Input
+            id="patient-drug-allergies"
+            value={drugAllergies}
+            onChange={(event) => setDrugAllergies(event.target.value)}
+          />
+        </div>
+
+        <div className="pt-2">
           <div className="mb-1.5 flex items-center justify-between gap-2">
             <label
               htmlFor="patient-admission-note"
@@ -799,7 +808,6 @@ export function AddPatientModal({
             rows={3}
             value={admissionNote}
             onChange={(event) => setAdmissionNote(event.target.value)}
-            placeholder="Observaciones iniciales al ingreso..."
             className="border-border bg-card text-foreground placeholder:text-muted-foreground/60 focus:border-primary focus:ring-primary/20 w-full rounded-xl border px-3 py-2 text-sm transition-colors focus:ring-2 focus:outline-none"
           />
         </div>

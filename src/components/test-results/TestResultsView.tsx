@@ -95,21 +95,23 @@ export function TestResultsView() {
         <Card className="animate-fade-up p-8 sm:p-12">
           <EmptyState
             icon={<Search className="h-7 w-7" strokeWidth={1.75} />}
-            title="Ingresa el nombre o HCL del paciente"
+            title="Ingresa el nombre o DNI del paciente"
             description="Busca y selecciona un paciente en la barra superior para visualizar sus resultados de laboratorio, sábana evolutiva y gráficos de tendencias."
           />
         </Card>
       ) : (
         <>
-          <LabPanelView
-            key={`lab-${activePatient.id}`}
-            patientId={activePatient.id}
-            records={activePatientLabRecords}
-            onOpenNewResult={handleOpenNewResult}
-            onQuickCreateRecord={addLabRecord}
-            onEditRecord={handleEditRecord}
-            onDeleteRecord={deleteLabRecord}
-          />
+          {!labModalState.open ? (
+            <LabPanelView
+              key={`lab-${activePatient.id}`}
+              patientId={activePatient.id}
+              records={activePatientLabRecords}
+              onOpenNewResult={handleOpenNewResult}
+              onQuickCreateRecord={addLabRecord}
+              onEditRecord={handleEditRecord}
+              onDeleteRecord={deleteLabRecord}
+            />
+          ) : null}
 
           <AddLabResultModal
             key={`${activePatient.id}-${labModalState.nonce}`}

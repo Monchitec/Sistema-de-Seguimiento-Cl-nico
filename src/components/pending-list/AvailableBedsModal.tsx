@@ -156,7 +156,12 @@ export function AvailableBedsModal({
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                 {items.map((bed) => {
                   const occupant = findOccupyingPatient(bed);
-                  const shortCode = bed.label.replace(/^Cama\s+/i, "");
+                  const rawCode = bed.label.replace(/^Cama\s+/i, "");
+                  const shortCode = /^(671|673|675|677|663|665|667|669)$/.test(
+                    rawCode,
+                  )
+                    ? `${rawCode}-I`
+                    : rawCode;
 
                   if (occupant) {
                     const isSelected = selectedOccupied?.bed.id === bed.id;
