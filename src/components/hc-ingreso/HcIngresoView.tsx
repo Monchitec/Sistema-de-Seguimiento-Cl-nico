@@ -362,6 +362,7 @@ function HcIngresoWorkspace({
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isExportingWord, setIsExportingWord] = useState(false);
   const [validationError, setValidationError] = useState("");
+  const [highlightIdentityFields, setHighlightIdentityFields] = useState(false);
   const [dniAutoFillNotice, setDniAutoFillNotice] = useState("");
   const [pendingDniAutoFill, setPendingDniAutoFill] = useState<{
     dni: string;
@@ -454,6 +455,17 @@ function HcIngresoWorkspace({
     updater: (prev: HcIngresoRecord) => HcIngresoRecord,
   ) {
     if (isPatientDischarged) return;
+    const activeEl =
+      typeof document !== "undefined" ? document.activeElement : null;
+    const isTextControl =
+      activeEl instanceof HTMLTextAreaElement ||
+      (activeEl instanceof HTMLInputElement &&
+        (activeEl.type === "text" ||
+          activeEl.type === "search" ||
+          activeEl.type === ""));
+    const selStart = isTextControl ? activeEl.selectionStart : null;
+    const selEnd = isTextControl ? activeEl.selectionEnd : null;
+
     setDraft((prev) => {
       let next = uppercaseHcStrings(updater(prev));
 
@@ -493,8 +505,28 @@ function HcIngresoWorkspace({
         }
       }
 
+      if (
+        highlightIdentityFields &&
+        next.dniNumber.trim() &&
+        next.paternalLastName.trim() &&
+        next.maternalLastName.trim() &&
+        next.firstName.trim()
+      ) {
+        setHighlightIdentityFields(false);
+      }
       return next;
     });
+    if (isTextControl && selStart !== null && selEnd !== null) {
+      requestAnimationFrame(() => {
+        if (document.activeElement === activeEl) {
+          try {
+            activeEl.setSelectionRange(selStart, selEnd);
+          } catch {
+            // Ignore for inputs that do not support selection
+          }
+        }
+      });
+    }
     setHasUnsavedChanges(true);
     if (validationError) setValidationError("");
   }
@@ -502,25 +534,33 @@ function HcIngresoWorkspace({
   function handleSave() {
     if (isNewMode) {
       const hasIdentity =
-        Boolean(draft.firstName.trim()) ||
-        Boolean(draft.paternalLastName.trim()) ||
-        Boolean(draft.hclNumber.trim());
+        Boolean(draft.dniNumber.trim()) &&
+        Boolean(draft.paternalLastName.trim()) &&
+        Boolean(draft.maternalLastName.trim()) &&
+        Boolean(draft.firstName.trim());
       if (!hasIdentity) {
-        setValidationError(
-          "Ingresa al menos el Nombre, Apellido Paterno o HCL en la tabla superior para guardar esta HCL de Ingreso.",
-        );
+        setHighlightIdentityFields(true);
         setActiveTab("hc");
+        const firstMissingId = !draft.dniNumber.trim()
+          ? "hc-id-paternal"
+          : !draft.paternalLastName.trim()
+            ? "hc-id-paternal"
+            : !draft.maternalLastName.trim()
+              ? "hc-id-maternal"
+              : "hc-id-firstname";
+        setTimeout(() => {
+          const el = document.getElementById(firstMissingId);
+          el?.scrollIntoView({ behavior: "smooth", block: "center" });
+          el?.focus();
+        }, 50);
         return;
       }
-      const summary = formatDraftSummary(draft);
+      setHighlightIdentityFields(false);
       const payload = buildNewPatientPayloadFromHc(draft, beds);
       clearNewHcDraftFromStorage();
       onSaveNew(draft, payload);
-      setDraft(createBlankHcIngresoRecord());
       setHasUnsavedChanges(false);
-      setActiveTab("hc");
       setValidationError("");
-      setCreatedModalInfo({ summary });
       return;
     }
 
@@ -1003,27 +1043,7 @@ function HcIngresoWorkspace({
             </div>
 
             {/* Contenido del sistema HCL / Nota de Ingreso debajo de la búsqueda dinámica */}
-            <div
-              className="space-y-4 p-3 sm:p-5"
-              onInputCapture={(e) => {
-                const el = e.target;
-                if (
-                  el instanceof HTMLTextAreaElement ||
-                  (el instanceof HTMLInputElement &&
-                    (el.type === "text" || el.type === "search" || el.type === ""))
-                ) {
-                  const upper = el.value.toUpperCase();
-                  if (el.value !== upper) {
-                    const start = el.selectionStart;
-                    const end = el.selectionEnd;
-                    el.value = upper;
-                    if (start !== null && end !== null) {
-                      el.setSelectionRange(start, end);
-                    }
-                  }
-                }
-              }}
-            >
+            <div className="space-y-4 p-3 sm:p-5">
               {dniAutoFillNotice ? (
                 <div
                   role="status"
@@ -1074,6 +1094,7 @@ function HcIngresoWorkspace({
                     latestLabOptions={latestLabOptions}
                     patientTasks={patientTasks}
                     onChange={handleDraftChange}
+                    highlightIdentityFields={highlightIdentityFields}
                     onAddPendingToPatient={onAddPendingToPatient}
                   />
                 </fieldset>
@@ -1353,6 +1374,15 @@ export function HcIngresoView() {
     payload: NewPatientPayload,
   ) {
     const newPatientId = addPatient(payload);
+    for (const item of record.workPlan) {
+      if (item.syncedToPending && item.description.trim()) {
+        addPendingToPatient(
+          newPatientId,
+          item.description.trim(),
+          item.date || getTodayIsoDate(),
+        );
+      }
+    }
     const savedRecord: HcIngresoRecord = {
       ...record,
       patientId: newPatientId,

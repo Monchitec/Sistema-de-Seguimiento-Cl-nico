@@ -44,6 +44,7 @@ export interface HcIngresoFormProps {
   latestLabOptions: LatestPatientLabOption[];
   patientTasks: PendingTask[];
   onChange: (updater: (prev: HcIngresoRecord) => HcIngresoRecord) => void;
+  highlightIdentityFields?: boolean;
   onAddPendingToPatient: (
     patientId: string,
     title: string,
@@ -279,6 +280,7 @@ export function HcIngresoForm({
   latestLabOptions,
   patientTasks,
   onChange,
+  highlightIdentityFields = false,
   onAddPendingToPatient,
 }: HcIngresoFormProps) {
   const { beds, patients } = usePendingStore();
@@ -422,7 +424,14 @@ export function HcIngresoForm({
                 className="text-foreground placeholder:text-muted-foreground/50 focus-visible:ring-primary w-full rounded px-1 py-1 text-center font-mono text-xs font-bold tabular-nums focus-visible:ring-2 focus-visible:outline-none"
               />
             </div>
-            <div className="border-border bg-muted text-foreground border-t px-1.5 py-1.5 text-center text-[10px] font-bold uppercase">
+            <div
+              className={cn(
+                "border-border bg-muted text-foreground border-t px-1.5 py-1.5 text-center text-[10px] font-bold uppercase",
+                highlightIdentityFields &&
+                  !record.dniNumber.trim() &&
+                  "text-status-alert",
+              )}
+            >
               DNI
             </div>
           </div>
@@ -430,6 +439,7 @@ export function HcIngresoForm({
           <div className="border-border flex flex-col">
             <div className="flex min-h-10 items-center justify-center p-1">
               <input
+                id="hc-id-paternal"
                 type="text"
                 aria-label="Apellido Paterno"
                 value={record.paternalLastName}
@@ -443,7 +453,14 @@ export function HcIngresoForm({
                 className="text-foreground placeholder:text-muted-foreground/50 focus-visible:ring-primary w-full rounded px-1 py-1 text-center text-xs font-bold uppercase focus-visible:ring-2 focus-visible:outline-none"
               />
             </div>
-            <div className="border-border bg-muted text-foreground border-t px-1.5 py-1.5 text-center text-[10px] font-bold uppercase">
+            <div
+              className={cn(
+                "border-border bg-muted text-foreground border-t px-1.5 py-1.5 text-center text-[10px] font-bold uppercase",
+                highlightIdentityFields &&
+                  !record.paternalLastName.trim() &&
+                  "text-status-alert",
+              )}
+            >
               APELLIDO PATERNO
             </div>
           </div>
@@ -451,6 +468,7 @@ export function HcIngresoForm({
           <div className="border-border flex flex-col">
             <div className="flex min-h-10 items-center justify-center p-1">
               <input
+                id="hc-id-maternal"
                 type="text"
                 aria-label="Apellido Materno"
                 value={record.maternalLastName}
@@ -464,7 +482,14 @@ export function HcIngresoForm({
                 className="text-foreground placeholder:text-muted-foreground/50 focus-visible:ring-primary w-full rounded px-1 py-1 text-center text-xs font-bold uppercase focus-visible:ring-2 focus-visible:outline-none"
               />
             </div>
-            <div className="border-border bg-muted text-foreground border-t px-1.5 py-1.5 text-center text-[10px] font-bold uppercase">
+            <div
+              className={cn(
+                "border-border bg-muted text-foreground border-t px-1.5 py-1.5 text-center text-[10px] font-bold uppercase",
+                highlightIdentityFields &&
+                  !record.maternalLastName.trim() &&
+                  "text-status-alert",
+              )}
+            >
               APELLIDO MATERNO
             </div>
           </div>
@@ -472,6 +497,7 @@ export function HcIngresoForm({
           <div className="border-border flex flex-col">
             <div className="flex min-h-10 items-center justify-center p-1">
               <input
+                id="hc-id-firstname"
                 type="text"
                 aria-label="Nombres"
                 value={record.firstName}
@@ -485,7 +511,14 @@ export function HcIngresoForm({
                 className="text-foreground placeholder:text-muted-foreground/50 focus-visible:ring-primary w-full rounded px-1 py-1 text-center text-xs font-bold uppercase focus-visible:ring-2 focus-visible:outline-none"
               />
             </div>
-            <div className="border-border bg-muted text-foreground border-t px-1.5 py-1.5 text-center text-[10px] font-bold uppercase">
+            <div
+              className={cn(
+                "border-border bg-muted text-foreground border-t px-1.5 py-1.5 text-center text-[10px] font-bold uppercase",
+                highlightIdentityFields &&
+                  !record.firstName.trim() &&
+                  "text-status-alert",
+              )}
+            >
               NOMBRES
             </div>
           </div>

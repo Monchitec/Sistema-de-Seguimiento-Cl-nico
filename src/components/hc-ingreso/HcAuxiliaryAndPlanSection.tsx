@@ -414,28 +414,24 @@ export function HcAuxiliaryAndPlanSection({
   }
 
   function handleSendPlanItemToPendings(itemId: string) {
-    if (!patient) {
-      notify(
-        "Guarda primero esta HC de Ingreso para enviar ítems a Lista de Pendientes.",
-      );
-      return;
-    }
     const item = record.workPlan.find((row) => row.id === itemId);
     if (!item || !item.description.trim()) return;
-    const duplicateInPendings = patientTasks.some((task) =>
-      isSamePendingTitle(task.title, item.description),
-    );
-    if (duplicateInPendings) {
-      notify(
-        `Ya existe "${item.description.trim()}" en Lista de Pacientes (pendientes).`,
+    if (patient) {
+      const duplicateInPendings = patientTasks.some((task) =>
+        isSamePendingTitle(task.title, item.description),
       );
-      return;
+      if (duplicateInPendings) {
+        notify(
+          `Ya existe "${item.description.trim()}" en Lista de Pacientes (pendientes).`,
+        );
+        return;
+      }
+      onAddPendingToPatient(
+        patient.id,
+        item.description.trim(),
+        item.date || getTodayIsoDate(),
+      );
     }
-    onAddPendingToPatient(
-      patient.id,
-      item.description.trim(),
-      item.date || getTodayIsoDate(),
-    );
     onChange((prev) => ({
       ...prev,
       workPlan: prev.workPlan.map((row) =>
