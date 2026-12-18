@@ -637,40 +637,30 @@ export function HcIngresoForm({
 
             {/* SEXO */}
             <div className="space-y-1">
-              <span className="text-foreground block text-xs font-bold uppercase">
-                SEXO
-              </span>
-              <div
-                role="radiogroup"
-                aria-label="Sexo del paciente"
-                className="grid grid-cols-2 gap-1.5"
+              <label
+                htmlFor="hc-sex"
+                className="text-foreground block text-xs font-bold uppercase"
               >
-                {SEX_CHOICES.map((opt) => {
-                  const active = record.sex === opt;
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() =>
-                        onChange((prev) => ({
-                          ...prev,
-                          sex: prev.sex === opt ? "" : opt,
-                        }))
-                      }
-                      className={cn(
-                        "focus-visible:ring-primary cursor-pointer rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:ring-2 focus-visible:outline-none",
-                        active
-                          ? "border-primary bg-primary text-primary-foreground shadow-2xs"
-                          : "border-border bg-muted/40 text-muted-foreground hover:text-foreground",
-                      )}
-                    >
-                      {opt}
-                    </button>
-                  );
-                })}
-              </div>
+                SEXO
+              </label>
+              <select
+                id="hc-sex"
+                value={record.sex}
+                onChange={(event) =>
+                  onChange((prev) => ({
+                    ...prev,
+                    sex: event.target.value as HcSexOption,
+                  }))
+                }
+                className={INPUT_CLASS}
+              >
+                <option value="">Seleccionar...</option>
+                {SEX_CHOICES.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
             </div>
 
             {/* RAZA */}

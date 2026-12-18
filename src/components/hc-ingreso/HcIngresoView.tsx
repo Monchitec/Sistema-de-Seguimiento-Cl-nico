@@ -180,6 +180,7 @@ interface HcIngresoWorkspaceProps {
   onBackToList: () => void;
   onSelectPatient: (patientId: string) => void;
   onStartNewHc: () => void;
+  onDeleteCurrentHc: (patientId: string, dni: string) => void;
   onAddPendingToPatient: (
     patientId: string,
     title: string,
@@ -283,7 +284,7 @@ function formatDraftSummary(draft: HcIngresoRecord): string {
     .join(" ");
   const parts: string[] = [];
   if (fullName) parts.push(fullName);
-  if (draft.hclNumber.trim()) parts.push(`HCL ${draft.hclNumber.trim()}`);
+  if (draft.dniNumber.trim()) parts.push(`DNI ${draft.dniNumber.trim()}`);
   if (draft.bedLabel.trim()) parts.push(draft.bedLabel.trim());
   return parts.length > 0 ? parts.join(" · ") : "Borrador sin identificación aún";
 }
@@ -318,6 +319,7 @@ function HcIngresoWorkspace({
   onBackToList,
   onSelectPatient,
   onStartNewHc,
+  onDeleteCurrentHc,
   onAddPendingToPatient,
 }: HcIngresoWorkspaceProps) {
   const isNewMode = patient === null;
@@ -360,6 +362,7 @@ function HcIngresoWorkspace({
     patient ? initialTab : "hc",
   );
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [isDeleteHcModalOpen, setIsDeleteHcModalOpen] = useState(false);
   const [isExportingWord, setIsExportingWord] = useState(false);
   const [validationError, setValidationError] = useState("");
   const [highlightIdentityFields, setHighlightIdentityFields] = useState(false);
@@ -655,7 +658,7 @@ function HcIngresoWorkspace({
       return {
         patient: p,
         fullName,
-        dni: rec?.hclNumber?.trim() || p.dni || "S/N",
+        dni: rec?.dniNumber?.trim() || p.dni || "S/N",
         bed: rec?.bedLabel?.trim() || p.bedNumber || "Sin cama",
         hasHc: Boolean(rec),
       };
@@ -897,12 +900,6 @@ function HcIngresoWorkspace({
                       <span className="text-foreground truncate text-xs font-bold sm:text-sm">
                         {getPatientFullName(patient)}
                       </span>
-                      <Badge
-                        variant="primary"
-                        className="shrink-0 rounded-md px-1.5 py-0 text-[11px]"
-                      >
-                        {patient.bedNumber}
-                      </Badge>
                     </div>
                     <button
                       type="button"
@@ -1002,12 +999,6 @@ function HcIngresoWorkspace({
                     ) : null}
                   </div>
                 )}
-
-                {!patient ? (
-                  <Badge variant="neutral" className="shrink-0">
-                    Nueva HC
-                  </Badge>
-                ) : null}
               </div>
 
               <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1039,6 +1030,18 @@ function HcIngresoWorkspace({
                   <Plus className="h-3.5 w-3.5" strokeWidth={2.25} />
                   <span>Nuevo HCL</span>
                 </Button>
+
+                {patient ? (
+                  <button
+                    type="button"
+                    onClick={() => setIsDeleteHcModalOpen(true)}
+                    title="Eliminar HCL y paciente"
+                    aria-label="Eliminar HCL y paciente"
+                    className="border-status-alert-border bg-status-alert-soft text-status-alert hover:bg-status-alert hover:text-status-alert-foreground inline-flex h-8 cursor-pointer items-center justify-center rounded-xl border px-3 text-xs font-semibold transition-colors"
+                  >
+                    Eliminar
+                  </button>
+                ) : null}
               </div>
             </div>
 
@@ -1073,46 +1076,78 @@ function HcIngresoWorkspace({
                 </div>
               ) : null}
 
-              {isPatientDischarged ? (
-                <div
-                  role="status"
-                  className="border-status-alert-border bg-status-alert-soft text-status-alert mx-auto flex max-w-4xl items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold"
-                >
-                  <span>
-                    Paciente dado de alta: esta HCL de Ingreso está bloqueada en
-                    modo solo lectura.
-                  </span>
-                </div>
-              ) : null}
+              <div className="relative mx-auto max-w-4xl">
+                {isPatientDischarged ? (
+                  <div
+                    role="status"
+                    aria-label="Historia clínica bloqueada por alta"
+                    className="pointer-events-none absolute top-5 right-6 z-10 -rotate-[10deg] select-none rounded-lg border-4 border-red-600 bg-transparent px-5 py-2.5 text-center shadow-none"
+                  >
+                    <span className="block text-xl leading-none font-black tracking-[0.22em] text-red-600 uppercase">
+                      BLOQUEADO
+                    </span>
+                    <span className="mt-1 block text-[11px] leading-none font-extrabold tracking-[0.18em] text-red-600 uppercase">
+                      PACIENTE DE ALTA
+                    </span>
+                  </div>
+                ) : null}
 
-              {activeTab === "hc" ? (
-                <fieldset disabled={isPatientDischarged} className="contents">
-                  <HcIngresoForm
-                    patient={patient}
-                    record={draft}
-                    labRecords={labRecords}
-                    latestLabOptions={latestLabOptions}
-                    patientTasks={patientTasks}
-                    onChange={handleDraftChange}
-                    highlightIdentityFields={highlightIdentityFields}
-                    onAddPendingToPatient={onAddPendingToPatient}
-                  />
-                </fieldset>
-              ) : (
-                <fieldset disabled={isPatientDischarged} className="contents">
-                  <HcAdmissionNoteForm
-                    record={draft}
-                    onChange={handleDraftChange}
-                    onExportWord={handleQuickExportWord}
-                    onOpenPreview={handleOpenPreview}
-                    isExportingWord={isExportingWord}
-                  />
-                </fieldset>
-              )}
+                <div
+                  className={cn(
+                    isPatientDischarged &&
+                      "pointer-events-none grayscale opacity-75 select-none",
+                  )}
+                >
+                  {activeTab === "hc" ? (
+                    <fieldset disabled={isPatientDischarged} className="contents">
+                      <HcIngresoForm
+                        patient={patient}
+                        record={draft}
+                        labRecords={labRecords}
+                        latestLabOptions={latestLabOptions}
+                        patientTasks={patientTasks}
+                        onChange={handleDraftChange}
+                        highlightIdentityFields={highlightIdentityFields}
+                        onAddPendingToPatient={onAddPendingToPatient}
+                      />
+                    </fieldset>
+                  ) : (
+                    <fieldset disabled={isPatientDischarged} className="contents">
+                      <HcAdmissionNoteForm
+                        record={draft}
+                        onChange={handleDraftChange}
+                        onExportWord={handleQuickExportWord}
+                        onOpenPreview={handleOpenPreview}
+                        isExportingWord={isExportingWord}
+                      />
+                    </fieldset>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
+
+      <ConfirmDeleteModal
+        open={isDeleteHcModalOpen && patient !== null}
+        title="¿Está seguro de eliminar esta HCL de Ingreso?"
+        description={
+          patient
+            ? `Se eliminará la HCL de Ingreso de "${getPatientFullName(patient)}" (DNI ${draft.dniNumber.trim() || patient.dni || "S/N"}). Si el paciente figura en Lista de Pacientes con este DNI, también se eliminará junto con su lista de pendientes. Esta acción no se puede deshacer.`
+            : "Esta acción no se puede deshacer."
+        }
+        confirmLabel="Sí, eliminar"
+        onConfirm={() => {
+          if (patient) {
+            onDeleteCurrentHc(
+              patient.id,
+              draft.dniNumber.trim() || patient.dni || "",
+            );
+          }
+        }}
+        onCancel={() => setIsDeleteHcModalOpen(false)}
+      />
 
       <HcIngresoPrintPreviewModal
         key={isPreviewOpen ? `hc-preview-${activeTab}` : "hc-preview-closed"}
@@ -1277,6 +1312,7 @@ export function HcIngresoView() {
     saveHcIngreso,
     clearHcIngreso,
     addPatient,
+    deletePatient,
     addPendingToPatient,
   } = usePendingStore();
 
@@ -1369,6 +1405,23 @@ export function HcIngresoView() {
     router.replace("/hc-ingreso");
   }
 
+  function handleDeleteHcAndPatient(patientId: string, dni: string) {
+    const cleanDni = dni.trim();
+    const matchedIds = new Set<string>([patientId]);
+    if (cleanDni) {
+      for (const p of patients) {
+        if (p.dni.trim() === cleanDni) {
+          matchedIds.add(p.id);
+        }
+      }
+    }
+    for (const id of matchedIds) {
+      clearHcIngreso(id);
+      deletePatient(id);
+    }
+    router.replace("/hc-ingreso");
+  }
+
   function handleSaveNewHc(
     record: HcIngresoRecord,
     payload: NewPatientPayload,
@@ -1423,11 +1476,11 @@ export function HcIngresoView() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-foreground text-xs font-bold tracking-wide uppercase">
-                  �ltimo HCL sin guardar
+                  Último borrador sin guardar
                 </span>
                 {formatDraftTime(unsavedDraft.updatedAt) ? (
                   <span className="text-muted-foreground text-[11px] font-medium tabular-nums">
-                    � {formatDraftTime(unsavedDraft.updatedAt)}
+                    · {formatDraftTime(unsavedDraft.updatedAt)}
                   </span>
                 ) : null}
               </div>
@@ -1485,12 +1538,13 @@ export function HcIngresoView() {
           router.replace(`/hc-ingreso?patientId=${encodeURIComponent(patientId)}`)
         }
         onStartNewHc={handleStartNewHc}
+        onDeleteCurrentHc={handleDeleteHcAndPatient}
         onAddPendingToPatient={addPendingToPatient}
       />
 
       <ConfirmDeleteModal
         open={isDiscardModalOpen}
-        title="¿Descartar el último HCL sin guardar?"
+        title="¿Descartar el Último borrador sin guardar?"
         description="Se eliminará el borrador temporal almacenado en este navegador. Esta acción no se puede deshacer."
         confirmLabel="Sí, descartar"
         onConfirm={handleConfirmDiscardDraft}
