@@ -363,6 +363,7 @@ function HcIngresoWorkspace({
   );
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isDeleteHcModalOpen, setIsDeleteHcModalOpen] = useState(false);
+  const [isNotaLockedAlertOpen, setIsNotaLockedAlertOpen] = useState(false);
   const [isExportingWord, setIsExportingWord] = useState(false);
   const [validationError, setValidationError] = useState("");
   const [highlightIdentityFields, setHighlightIdentityFields] = useState(false);
@@ -676,9 +677,7 @@ function HcIngresoWorkspace({
 
   function handleSelectFolderTab(tab: "hc" | "nota") {
     if (tab === "nota" && !isNotaUnlocked) {
-      setValidationError(
-        "Guarda primero la HCL de Ingreso para habilitar la Nota de Ingreso.",
-      );
+      setIsNotaLockedAlertOpen(true);
       return;
     }
     setValidationError("");
@@ -1128,6 +1127,40 @@ function HcIngresoWorkspace({
           </div>
         </div>
       </div>
+
+      {isNotaLockedAlertOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Nota de Ingreso bloqueada"
+          onClick={() => setIsNotaLockedAlertOpen(false)}
+          className="animate-in fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px] duration-200"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="border-border bg-card animate-in zoom-in-95 w-full max-w-[320px] rounded-2xl border p-5 text-center shadow-xl duration-200"
+          >
+            <div className="text-primary mx-auto mb-2 flex h-10 w-10 items-center justify-center">
+              <AlertCircle className="h-8 w-8" strokeWidth={2} />
+            </div>
+            <p className="text-foreground text-sm font-bold">
+              Nota de Ingreso
+            </p>
+            <p className="text-muted-foreground mt-1.5 text-xs leading-relaxed">
+              Necesita primero registrar un HCL de Ingreso.
+            </p>
+            <Button
+              variant="primary"
+              size="sm"
+              autoFocus
+              onClick={() => setIsNotaLockedAlertOpen(false)}
+              className="mt-4 px-5"
+            >
+              Entendido
+            </Button>
+          </div>
+        </div>
+      ) : null}
 
       <ConfirmDeleteModal
         open={isDeleteHcModalOpen && patient !== null}

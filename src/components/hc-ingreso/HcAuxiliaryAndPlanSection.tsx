@@ -580,8 +580,7 @@ export function HcAuxiliaryAndPlanSection({
 
           {record.auxiliaryLabs.length === 0 ? (
             <p className="text-muted-foreground py-2 text-center text-xs">
-              Sin resultados de laboratorio añadidos. Carga desde el combo de
-              Laboratorio o pulsa &ldquo;Agregar lab&rdquo;.
+              Sin resultados de laboratorio
             </p>
           ) : (
             <div className="space-y-2">
@@ -689,8 +688,7 @@ export function HcAuxiliaryAndPlanSection({
 
           {record.auxiliaryImages.length === 0 ? (
             <p className="text-muted-foreground py-2 text-center text-xs">
-              Sin estudios de imágenes añadidos. Carga desde los adjuntos del
-              paciente o pulsa &ldquo;Agregar imagen&rdquo;.
+              Sin estudios de imágenes añadidos
             </p>
           ) : (
             <div className="space-y-2">
@@ -939,8 +937,7 @@ export function HcAuxiliaryAndPlanSection({
 
         {record.workPlan.length === 0 ? (
           <div className="border-border bg-muted/25 text-muted-foreground rounded-xl border border-dashed px-4 py-4 text-center text-xs">
-            Sin ítems en Plan de Trabajo. Puedes agregar estudios o tareas y
-            enviarlas directamente a Lista de Pendientes.
+            Sin ítems en Plan de Trabajo
           </div>
         ) : (
           <div className="space-y-2">
